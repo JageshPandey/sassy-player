@@ -1,0 +1,47 @@
+# Test
+
+## Automatic checks
+
+Run these from the project folder. All must pass.
+
+```powershell
+cargo fmt --all -- --check
+cargo clippy --locked --workspace --all-targets -- -D warnings
+cargo test --locked --workspace
+node apps/desktop/scripts/verify-release.mjs
+python -X utf8 apps/desktop/scripts/verify-locales.py
+git diff --check
+```
+
+`libmpv-2.dll` must be on your `PATH`. See [Build](build.md).
+
+## Test profile
+
+To test without touching your own settings, set this first. Use any short name.
+
+```powershell
+$env:SASSY_PLAYER_WINDOWS_SMOKE_PROFILE = "my-test"
+```
+
+## Check by hand
+
+- Open a video by drop, by `Ctrl+O` and by double click.
+- Click the video to pause and play. Double click for full screen. The video
+  must keep playing after a double click.
+- Play, pause, seek, and use the two 10-second buttons.
+- Point at the seek bar. The preview must follow the mouse.
+- Stop moving the mouse. The controls must hide after 2 seconds.
+- Press `Ctrl+P` and drag every edge and corner of the small window. The
+  picture must keep its shape, with no black bars.
+- Turn the mouse wheel. Only the volume message appears at the top.
+- Rest the mouse on the speaker. The line slides out sideways, also in the small
+  window.
+- Press `K` twice. The video pauses and plays. Press `Up` and `Down` for volume.
+- Choose a light theme. Settings turns light. The player stays black.
+- Press `F` twice, `,`, `.`, `;` and `'`.
+- Change the subtitle size and position. Restart. They must be kept.
+- Zoom in, then press `Shift+Z`. The picture returns to normal.
+- Make the window narrow, wide and full screen. Nothing may overlap.
+- Close the app and open the same video. It must continue where you stopped.
+- Turn on Incognito mode. Nothing new may appear in history.
+- Try a broken file. The app must show a message, not crash.

@@ -1,0 +1,37 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  CARGO_INCREMENTAL: "0"
+  CARGO_PROFILE_DEV_DEBUG: "0"
+  CARGO_PROFILE_TEST_DEBUG: "0"
+
+jobs:
+  windows:
+    name: Check on Windows
+    runs-on: windows-latest
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - name: Get the video engine
+        shell: pwsh
+        run: |
+          ./apps/desktop/scripts/restore-windows-mpv.ps1
+          (Resolve-Path vendor/native/mpv/windows-x64).Path >> $env:GITHUB_PATH
+      - name: Check format, version and text
+        run: |
+          cargo fmt --all -- --check
+          node apps/desktop/scripts/verify-release.mjs
+          python -X utf8 apps/desktop/scripts/verify-locales.py
+      - run: cargo clippy --locked --workspace --all-targets -- -D warnings
+      - run: cargo test --locked --workspace
+      - run: cargo run --locked -p sassy-player -- --version

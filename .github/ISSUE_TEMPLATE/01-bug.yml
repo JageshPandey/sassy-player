@@ -1,0 +1,22 @@
+name: Bug report
+description: Something went wrong in Sassy Player
+body:
+  - type: input
+    id: environment
+    attributes:
+      label: Sassy Player version and Windows version
+      placeholder: "Sassy Player 3.10.2, Windows 11"
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: What did you do, and what happened?
+      description: A few lines are enough. Say what you expected to see.
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Screenshot or error text (optional)
+      description: Remove passwords, private links and personal details first.
