@@ -1,0 +1,28 @@
+[package]
+name = "sassy-setup"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+publish = false
+
+[target.'cfg(windows)'.dependencies]
+anyhow = "1"
+gpui = { package = "gpui-fast", version = "=0.1.24", default-features = false }
+gpui-platform = { package = "gpui-fast-platform", version = "=0.1.24", default-features = false, features = ["windows-manifest-provided-by-host"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tempfile = "3"
+windows-registry = "0.101"
+windows-sys = { version = "0.101", features = [
+  "Win32_Foundation",
+  "Win32_Security",
+  "Win32_System_JobObjects",
+  "Win32_System_LibraryLoader",
+  "Win32_System_Threading",
+  "Win32_UI_Shell",
+  "Win32_UI_WindowsAndMessaging",
+] }
+
+[target.'cfg(windows)'.build-dependencies]
+embed-resource = "3"

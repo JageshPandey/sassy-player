@@ -1,0 +1,33 @@
+{
+  "welcome": "Press play.",
+  "welcomeSub": "Your videos deserve better seats.\nNo ads, no account, no drama.",
+  "back": "Welcome back.",
+  "backSub": "Fresh paint, same seat. Your settings and history stay.\nIf the player is open, it closes first.",
+  "install": "Install",
+  "update": "Update",
+  "options": "Options",
+  "location": "Folder",
+  "change": "Change",
+  "thumbnails": "Video previews in File Explorer",
+  "thumbnailsHint": "Shows a clearer picture for MP4, MOV, MKV and WebM files",
+  "ready": "Done",
+  "lines": [
+    "Dimming the lights",
+    "Warming up the popcorn",
+    "Teaching pixels some manners",
+    "Telling the trailers to keep it short",
+    "Saving you the good seat",
+    "Asking the person in front to sit down",
+    "Untangling the subtitles",
+    "Rolling out the red carpet"
+  ],
+  "done": "It’s showtime.",
+  "doneSub": "Everything is in place. The popcorn is on you.",
+  "watch": "Start watching",
+  "defaultPlayer": "Make it my default player",
+  "failed": "Plot twist.",
+  "failedSub": "The setup could not finish. Close Sassy Player and any other setup window, then try again.",
+  "retry": "Try again",
+  "credit": "Directed by {name}",
+  "creditMore": "No popcorn was harmed"
+}

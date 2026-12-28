@@ -1,0 +1,21 @@
+[package]
+name = "sassy-mpv-pack"
+version = "0.1.0"
+edition = "2024"
+publish = false
+license = "GPL-3.0-only"
+
+# Packaging tools never enter the desktop dependency graph.
+[workspace]
+
+[dependencies]
+zstd = { version = "=0.14.6", default-features = false }
+sha2 = "0.11"
+tempfile = "3"
+
+[profile.release]
+trim-paths = "object"
+strip = true
+lto = "thin"
+codegen-units = 1
+panic = "abort"
