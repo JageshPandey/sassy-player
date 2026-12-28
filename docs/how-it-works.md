@@ -26,7 +26,8 @@ Sassy Player is written in Rust. It has no web page inside.
 
 `%APPDATA%\dev.sassyplayer.app`
 
-Delete this folder to reset the app. Close the app first.
+Delete this folder to reset the app. Close the app first. For every other folder, see
+[Install and remove](install.md).
 
 ## Starting fast
 

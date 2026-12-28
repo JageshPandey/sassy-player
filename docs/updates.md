@@ -74,9 +74,12 @@ New-UpdateKey
   version.
 - **You published a bad version.** Fix it and send a higher version. Delete the bad
   one on the Releases page, so nobody else gets it.
+- **The update does not finish on one computer.** The app is probably in Program Files.
+  See [Install and remove](install.md).
 - **"Please run gh auth login".** GitHub signed you out. Run `gh auth login` in
   PowerShell and follow the steps.
 
 ## What you need
 
-Everything from [Build](build.md), plus NSIS, Node.js, Python and the GitHub CLI.
+Everything from [Build](build.md), plus NSIS, Node.js, Python and the GitHub CLI. The
+[Handbook](handbook.md) shows how to set up a new computer.

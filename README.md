@@ -156,6 +156,8 @@ cargo run --release -p sassy-player --bin sassy-player
 
 | Guide | What is inside |
 | --- | --- |
+| [Handbook](docs/handbook.md) | Start here: everything about running this project |
+| [Install and remove](docs/install.md) | Where the app goes, and why |
 | [Build](docs/build.md) | Build the app and the installer |
 | [How it works](docs/how-it-works.md) | The parts of the app and its folders |
 | [Test](docs/testing.md) | Checks to run before a change |
