@@ -1,0 +1,64 @@
+{
+  "apiVersion": 2,
+  "id": "dev.openplayer.capture.tools",
+  "version": "2.2.0",
+  "name": {
+    "en": "Capture Tools"
+  },
+  "author": "Test fixture",
+  "description": {
+    "en": "Save video frames and record the current media with a choice of container and video codec."
+  },
+  "repository": {
+    "owner": "example",
+    "name": "sassy-player-plugins",
+    "manifest": "capture-tools.opplugin.json"
+  },
+  "permissions": [
+    "capture"
+  ],
+  "actions": [
+    {
+      "id": "save-screenshot",
+      "label": {
+        "en": "Save PNG screenshot"
+      },
+      "command": {
+        "type": "captureScreenshot"
+      }
+    },
+    {
+      "id": "open-capture",
+      "label": {
+        "en": "Open capture tools…"
+      },
+      "command": {
+        "type": "openPanel",
+        "panel": "capture"
+      }
+    }
+  ],
+  "playbackControl": {
+    "icon": "camera",
+    "actions": [
+      "open-capture"
+    ],
+    "defaultVisible": true
+  },
+  "panelContributions": [
+    {
+      "slot": "playerMenu",
+      "icon": "camera",
+      "actions": [
+        "open-capture"
+      ]
+    },
+    {
+      "slot": "shortcuts",
+      "actions": [
+        "save-screenshot",
+        "open-capture"
+      ]
+    }
+  ]
+}

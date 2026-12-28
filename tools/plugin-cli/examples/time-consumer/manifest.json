@@ -1,0 +1,40 @@
+{
+  "apiVersion": 3,
+  "id": "example.time-consumer",
+  "version": "1.0.0",
+  "minimumHostVersion": "3.2.0",
+  "name": {
+    "en": "Time conversion"
+  },
+  "description": {
+    "en": "Try a local plugin call with a number you enter."
+  },
+  "author": "Jagesh Pandey",
+  "ai": {
+    "supported": false
+  },
+  "runtime": "wasm",
+  "permissions": [
+    "nativeView"
+  ],
+  "actions": [
+    {
+      "id": "open",
+      "label": {
+        "en": "Convert time"
+      },
+      "command": {
+        "type": "openView",
+        "view": {
+          "minimumHostVersion": "3.2.0"
+        }
+      }
+    }
+  ],
+  "requires": [
+    {
+      "capability": "example.time.format",
+      "version": "^1.0"
+    }
+  ]
+}

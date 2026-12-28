@@ -1,0 +1,119 @@
+{
+  "apiVersion": 2,
+  "id": "dev.openplayer.dlssnr",
+  "version": "2.2.0",
+  "runtime": "native",
+  "name": {
+    "en": "DLSS NR"
+  },
+  "author": "Test fixture",
+  "description": {
+    "en": "Adjust DLSS Neural Rendering and compare its output with the source frame."
+  },
+  "repository": {
+    "owner": "example",
+    "name": "sassy-player-plugins",
+    "manifest": "dlssnr.opplugin.json"
+  },
+  "permissions": [
+    "neuralRendering"
+  ],
+  "actions": [
+    {
+      "id": "open-neural-rendering",
+      "label": {
+        "en": "Open DLSS NR settings…"
+      },
+      "command": {
+        "type": "openPanel",
+        "panel": "neuralRendering"
+      }
+    }
+  ],
+  "playbackControl": {
+    "icon": "sparkles",
+    "actions": [
+      "open-neural-rendering"
+    ],
+    "defaultVisible": true
+  },
+  "videoSettings": [
+    {
+      "id": "strength",
+      "label": {
+        "en": "Strength"
+      },
+      "widget": {
+        "kind": "slider",
+        "min": 0,
+        "max": 100,
+        "step": 1,
+        "value": 75
+      }
+    },
+    {
+      "id": "detail",
+      "label": {
+        "en": "Texture detail"
+      },
+      "widget": {
+        "kind": "slider",
+        "min": 0,
+        "max": 100,
+        "step": 1,
+        "value": 100
+      }
+    },
+    {
+      "id": "tone",
+      "label": {
+        "en": "Local tone"
+      },
+      "widget": {
+        "kind": "slider",
+        "min": 0,
+        "max": 100,
+        "step": 1,
+        "value": 100
+      }
+    },
+    {
+      "id": "skin-detail",
+      "label": {
+        "en": "Skin detail"
+      },
+      "widget": {
+        "kind": "slider",
+        "min": 0,
+        "max": 100,
+        "step": 1,
+        "value": 50
+      }
+    },
+    {
+      "id": "skin-mask",
+      "label": {
+        "en": "Automatic skin mask"
+      },
+      "widget": {
+        "kind": "switch",
+        "checked": false
+      }
+    },
+    {
+      "id": "style",
+      "label": {
+        "en": "Style"
+      },
+      "widget": {
+        "kind": "segmentedControl",
+        "index": 0,
+        "options": [
+          "Standard",
+          "Natural",
+          "Cinema"
+        ]
+      }
+    }
+  ]
+}

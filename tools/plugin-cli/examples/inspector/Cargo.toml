@@ -1,0 +1,19 @@
+[package]
+name = "sassy-inspector"
+version = "2.2.0"
+edition = "2024"
+publish = false
+
+[workspace]
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+sassy-plugin-sdk = { path = "../../../../crates/sassy-plugin-sdk" }
+
+[profile.release]
+opt-level = "z"
+strip = true
+lto = true
+panic = "abort"

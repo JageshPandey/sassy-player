@@ -1,0 +1,49 @@
+{
+  "apiVersion": 2,
+  "id": "dev.openplayer.segment.export",
+  "version": "2.1.0",
+  "name": {
+    "en": "Segment Export"
+  },
+  "author": "Test fixture",
+  "description": {
+    "en": "Mark a range in a local video and export it as MP4 or MKV."
+  },
+  "repository": {
+    "owner": "example",
+    "name": "sassy-player-plugins",
+    "manifest": "segment-export.opplugin.json"
+  },
+  "runtime": "wasm",
+  "permissions": [
+    "nativeView",
+    "storage",
+    "playbackRead",
+    "export"
+  ],
+  "actions": [
+    {
+      "id": "open",
+      "label": {
+        "en": "Segment Export"
+      },
+      "command": {
+        "type": "openView",
+        "view": {
+          "minimumHostVersion": "2.1.0",
+          "placement": "panel",
+          "events": [
+            "loaded",
+            "ended"
+          ]
+        }
+      }
+    }
+  ],
+  "playbackControl": {
+    "icon": "frames",
+    "actions": [
+      "open"
+    ]
+  }
+}

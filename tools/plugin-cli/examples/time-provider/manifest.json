@@ -1,0 +1,87 @@
+{
+  "apiVersion": 3,
+  "id": "example.time-provider",
+  "version": "1.0.0",
+  "minimumHostVersion": "3.2.0",
+  "name": {
+    "en": "Time formatter"
+  },
+  "description": {
+    "en": "Convert milliseconds to minutes and seconds in an isolated local view."
+  },
+  "author": "Jagesh Pandey",
+  "ai": {
+    "supported": false
+  },
+  "runtime": "wasm",
+  "permissions": [
+    "nativeView"
+  ],
+  "actions": [
+    {
+      "id": "open",
+      "label": {
+        "en": "About this provider"
+      },
+      "command": {
+        "type": "openView",
+        "view": {
+          "minimumHostVersion": "3.2.0"
+        }
+      }
+    }
+  ],
+  "provides": [
+    {
+      "capability": "example.time.format",
+      "version": "1.0.0",
+      "tool": "format"
+    }
+  ],
+  "tools": [
+    {
+      "id": "format",
+      "action": "open",
+      "description": {
+        "en": "Format elapsed milliseconds as MM:SS."
+      },
+      "permissions": [
+        "nativeView"
+      ],
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "milliseconds": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "milliseconds"
+        ],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "time": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "time"
+        ],
+        "additionalProperties": false
+      },
+      "examples": [
+        {
+          "input": {
+            "milliseconds": 83000
+          },
+          "output": {
+            "time": "01:23"
+          }
+        }
+      ]
+    }
+  ]
+}

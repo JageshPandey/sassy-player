@@ -1,0 +1,33 @@
+{
+  "apiVersion": 2,
+  "id": "example.smart-capture",
+  "version": "1.0.0",
+  "name": {
+    "en": "Smart capture"
+  },
+  "runtime": "wasm",
+  "permissions": [
+    "capture",
+    "openStream"
+  ],
+  "actions": [
+    {
+      "id": "capture",
+      "label": {
+        "en": "Capture or open stream"
+      },
+      "command": {
+        "type": "captureScreenshot"
+      }
+    },
+    {
+      "id": "open",
+      "label": {
+        "en": "Open stream"
+      },
+      "command": {
+        "type": "openStreamDialog"
+      }
+    }
+  ]
+}

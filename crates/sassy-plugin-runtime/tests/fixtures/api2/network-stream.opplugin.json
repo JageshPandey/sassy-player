@@ -1,0 +1,31 @@
+{
+  "apiVersion": 2,
+  "id": "dev.openplayer.network.stream",
+  "version": "2.0.0",
+  "name": {
+    "en": "Network Stream"
+  },
+  "author": "Test fixture",
+  "description": {
+    "en": "Open and play media from a network URL."
+  },
+  "repository": {
+    "owner": "example",
+    "name": "sassy-player-plugins",
+    "manifest": "network-stream.opplugin.json"
+  },
+  "permissions": [
+    "openStream"
+  ],
+  "actions": [
+    {
+      "id": "open-stream",
+      "label": {
+        "en": "Open network stream…"
+      },
+      "command": {
+        "type": "openStreamDialog"
+      }
+    }
+  ]
+}

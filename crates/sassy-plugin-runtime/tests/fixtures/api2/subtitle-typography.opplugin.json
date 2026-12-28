@@ -1,0 +1,78 @@
+{
+  "apiVersion": 2,
+  "id": "dev.openplayer.subtitle.typography",
+  "version": "2.0.0",
+  "name": {
+    "en": "Subtitle Typography"
+  },
+  "author": "Test fixture",
+  "description": {
+    "en": "Adjust fonts, colors, position and styling from the Tracks & Subtitles panel."
+  },
+  "repository": {
+    "owner": "example",
+    "name": "sassy-player-plugins",
+    "manifest": "subtitle-typography.opplugin.json"
+  },
+  "runtime": "wasm",
+  "permissions": [
+    "subtitleStyle"
+  ],
+  "actions": [
+    {
+      "id": "smaller",
+      "label": {
+        "en": "Decrease subtitle size"
+      },
+      "command": {
+        "type": "setSubtitleScale",
+        "scale": 0.8
+      }
+    },
+    {
+      "id": "reset",
+      "label": {
+        "en": "Reset subtitle size"
+      },
+      "command": {
+        "type": "setSubtitleScale",
+        "scale": 1.0
+      }
+    },
+    {
+      "id": "larger",
+      "label": {
+        "en": "Increase subtitle size"
+      },
+      "command": {
+        "type": "setSubtitleScale",
+        "scale": 1.25
+      }
+    },
+    {
+      "id": "open-typography",
+      "label": {
+        "en": "Open subtitle typography…"
+      },
+      "command": {
+        "type": "openPanel",
+        "panel": "subtitleStyle"
+      }
+    }
+  ],
+  "playbackControl": {
+    "icon": "typography",
+    "actions": [
+      "open-typography"
+    ]
+  },
+  "panelContributions": [
+    {
+      "slot": "tracks",
+      "icon": "typography",
+      "actions": [
+        "open-typography"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+[package]
+name = "sassy-plugin"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+anyhow = "1"
+hex = "0.4"
+sassy-plugin-runtime = { path = "../../crates/sassy-plugin-runtime" }
+sassy-plugin-sdk = { path = "../../crates/sassy-plugin-sdk" }
+serde_json = "1"
+sha2 = "0.11"
+tempfile = "3"

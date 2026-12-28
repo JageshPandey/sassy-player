@@ -1,0 +1,47 @@
+{
+  "apiVersion": 3,
+  "id": "example.http-source",
+  "version": "1.0.0",
+  "minimumHostVersion": "3.2.0",
+  "name": {
+    "en": "Independent video source"
+  },
+  "author": "Jagesh Pandey",
+  "runtime": "wasm",
+  "ai": {
+    "supported": false
+  },
+  "permissions": [
+    "nativeView",
+    "storage",
+    "mediaList",
+    "playbackRead",
+    "network",
+    "browserSelection",
+    "openStream"
+  ],
+  "mediaSources": [
+    {
+      "id": "shows",
+      "name": {
+        "en": "Video server"
+      },
+      "protocol": "plugin"
+    }
+  ],
+  "actions": [
+    {
+      "id": "open",
+      "label": {
+        "en": "Browse server"
+      },
+      "command": {
+        "type": "openView",
+        "view": {
+          "minimumHostVersion": "3.2.0",
+          "placement": "workspace"
+        }
+      }
+    }
+  ]
+}

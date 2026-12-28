@@ -1,0 +1,46 @@
+{
+  "apiVersion": 2,
+  "id": "dev.openplayer.iptv",
+  "version": "2.1.0",
+  "name": {
+    "en": "IPTV"
+  },
+  "author": "Test fixture",
+  "description": {
+    "en": "Load an M3U list, browse groups and switch live streams."
+  },
+  "repository": {
+    "owner": "example",
+    "name": "sassy-player-plugins",
+    "manifest": "iptv.opplugin.json"
+  },
+  "runtime": "wasm",
+  "permissions": [
+    "nativeView",
+    "storage",
+    "network",
+    "openStream"
+  ],
+  "actions": [
+    {
+      "id": "open",
+      "label": {
+        "en": "IPTV"
+      },
+      "command": {
+        "type": "openView",
+        "view": {
+          "minimumHostVersion": "2.1.0",
+          "placement": "sidebar",
+          "events": []
+        }
+      }
+    }
+  ],
+  "playbackControl": {
+    "icon": "stream",
+    "actions": [
+      "open"
+    ]
+  }
+}
