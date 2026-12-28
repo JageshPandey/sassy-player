@@ -1,0 +1,9 @@
+[package]
+name = "sassy-core"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+sassy-media = { path = "../sassy-media" }

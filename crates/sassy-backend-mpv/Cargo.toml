@@ -1,0 +1,14 @@
+[package]
+name = "sassy-backend-mpv"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+libmpv2 = { version = "7.0.1", default-features = false }
+libmpv2-sys = "4"
+sassy-media = { path = "../sassy-media" }
+
+[target.'cfg(windows)'.build-dependencies]
+cc = "1"
