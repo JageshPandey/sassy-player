@@ -1,0 +1,21 @@
+# Build output
+target/
+
+# The video engine, downloaded by restore-windows-mpv.ps1
+/vendor/native/
+*.dll
+!/crates/sassy-plugin-runtime/tests/fixtures/api2/dlssnr.dll
+!/crates/sassy-plugin-runtime/tests/fixtures/api2/xefg.dll
+
+# Never share the private update key
+update-key.txt
+
+# Logs and local files
+*.log
+.env
+.env.*
+Thumbs.db
+.DS_Store
+.idea/
+.vscode/
+__pycache__/

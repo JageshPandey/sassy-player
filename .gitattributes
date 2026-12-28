@@ -1,0 +1,9 @@
+/LICENSE text eol=lf
+/NOTICE text eol=lf
+/docs/native-deps/LGPL-3.0.txt text eol=lf
+*.sh text eol=lf
+*.desktop text eol=lf
+*.opplugin.json text eol=lf
+*.wasm binary
+# These embedded speech licenses must match the byte digests in runtime.sha256.
+apps/desktop/native/src/player/player_view/plugins/models/*-license.txt text eol=lf
