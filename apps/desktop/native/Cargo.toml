@@ -1,0 +1,139 @@
+[package]
+name = "sassy-player"
+default-run = "sassy-player"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+
+[lib]
+name = "sassy_player_lib"
+
+[dependencies]
+sassy-catalog = { path = "../../../crates/sassy-catalog" }
+sassy-tasks = { path = "../../../crates/sassy-tasks" }
+sassy-metadata = { path = "../../../crates/sassy-metadata" }
+sassy-sources = { path = "../../../crates/sassy-sources" }
+sassy-automation = { path = "../../../crates/sassy-automation" }
+sassy-integration = { path = "../../../crates/sassy-integration" }
+sassy-media-tools = { path = "../../../crates/sassy-media-tools" }
+base64 = "0.23"
+redb = "5"
+sassy-control = { path = "../../../crates/sassy-control" }
+reqwest = { version = "0.13.3", default-features = false, features = ["http2", "native-tls", "system-proxy"] }
+sassy-updater = { path = "../../../crates/sassy-updater" }
+sassy-plugin-runtime = { path = "../../../crates/sassy-plugin-runtime" }
+sassy-renderer = { path = "../../../crates/sassy-renderer" }
+sassy-backend-mpv = { path = "../../../crates/sassy-backend-mpv" }
+sassy-core = { path = "../../../crates/sassy-core" }
+sassy-media = { path = "../../../crates/sassy-media" }
+sassy-plugin-sdk = { path = "../../../crates/sassy-plugin-sdk" }
+dirs = "7"
+anyhow = "1"
+gpui = { package = "gpui-fast", version = "=0.1.24", default-features = false }
+gpui-platform = { package = "gpui-fast-platform", version = "=0.1.24", default-features = false }
+gpui-base = { version = "=1.1.0", default-features = false, features = ["gpui-fast"] }
+gpui-ce-motion = { version = "=0.4.0", default-features = false }
+hex = "0.4"
+getrandom = "0.4"
+httparse = "1"
+ignore = "0.4.35"
+image = { version = "0.25", default-features = false, features = ["jpeg", "png", "webp"] }
+libmpv2 = { version = "7.0.1", default-features = false }
+libmpv2-sys = "4"
+raw-window-handle = "0.6"
+sassy-storage = { path = "../../../crates/sassy-storage" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.11"
+futures-util = { version = "0.3", default-features = false, features = ["std"] }
+tempfile = "3"
+tokio = { version = "1", features = ["time", "sync", "rt", "net", "io-util", "macros"] }
+unicode-normalization = "0.1"
+
+[target.'cfg(unix)'.dependencies]
+jiff = "1"
+
+[target.'cfg(target_os = "linux")'.dependencies]
+gpui-platform = { package = "gpui-fast-platform", version = "=0.1.24", default-features = false, features = ["x11", "wayland"] }
+libc = "0.2"
+x11rb = "0.13"
+ashpd = { version = "0.14", default-features = false, features = ["async-io", "inhibit"] }
+url = "2"
+
+[target.'cfg(target_os = "macos")'.dependencies]
+gpui-platform = { package = "gpui-fast-platform", version = "=0.1.24", default-features = false, features = ["font-kit", "runtime_shaders"] }
+libc = "0.2"
+security-framework = "3"
+objc2 = "0.6"
+objc2-core-foundation = {version = "0.3", default-features=false, features=["CFCGTypes","objc2"]}
+objc2-foundation = { version = "0.3", default-features = false, features = ["NSProcessInfo"] }
+gpui-apple = { package = "gpui-fast-apple", version = "=0.1.24", default-features = false }
+url = "2"
+
+[target.'cfg(windows)'.dependencies]
+# Share the scheduler's date types and use Windows' timezone rules.
+time = { version = "0.3", features = ["local-offset"] }
+windows-registry = "0.101"
+zip = { version = "9.8.2", default-features = false, features = ["deflate-flate2"] }
+sassy-video-effects = { path = "../../../crates/sassy-video-effects" }
+gpui-platform = { package = "gpui-fast-platform", version = "=0.1.24", default-features = false, features = ["windows-manifest-provided-by-host"] }
+rusty-leveldb = { version = "4.0.2", default-features = false }
+windows = { version = "0.62", features = [
+  "Win32_Foundation",
+  "Win32_Graphics_Direct3D",
+  "Win32_Graphics_Direct3D11",
+  "Win32_Graphics_DirectComposition",
+  "Win32_Graphics_DirectWrite",
+  "Win32_Graphics_Dxgi",
+  "Win32_Graphics_Dxgi_Common",
+  "Win32_Graphics_Gdi",
+  "Win32_Security",
+  "Win32_System_Com",
+  "Win32_System_Ole",
+  "Win32_System_Power",
+  "Win32_System_SystemServices",
+  "Win32_System_Threading",
+  "Win32_System_Variant",
+  "Win32_UI_Accessibility",
+  "Win32_UI_Shell",
+  "Win32_UI_Shell_Common",
+  "Win32_UI_WindowsAndMessaging",
+] }
+
+[target.'cfg(windows)'.dependencies.windows-sys]
+version = "0.101"
+features = [
+  "Win32_Foundation",
+  "Win32_Globalization",
+  "Win32_Graphics_Dwm",
+  "Win32_UI_HiDpi",
+  "Win32_System_SystemServices",
+  "Win32_Graphics_Gdi",
+  "Win32_Storage_FileSystem",
+  "Win32_System_Com",
+  "Win32_System_LibraryLoader",
+  "Win32_System_Pipes",
+  "Win32_System_DataExchange",
+  "Win32_System_Memory",
+  "Win32_System_Registry",
+  "Win32_System_SystemInformation",
+  "Win32_System_JobObjects",
+  "Win32_System_Threading",
+  "Win32_System_Diagnostics_ToolHelp",
+  "Win32_Security",
+  "Win32_Security_Credentials",
+  "Win32_UI_Input_KeyboardAndMouse",
+  "Win32_UI_Shell",
+  "Win32_UI_Shell_Common",
+  "Win32_UI_WindowsAndMessaging",
+]
+
+[target.'cfg(windows)'.build-dependencies]
+embed-resource = "3"
+
+[target.'cfg(windows)'.dev-dependencies]
+windows-sys = { version = "0.101", features = ["Win32_System_ProcessStatus"] }
+
+[dev-dependencies]
+http = "1"
