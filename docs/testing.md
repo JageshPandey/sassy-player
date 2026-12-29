@@ -38,6 +38,9 @@ $env:SASSY_PLAYER_WINDOWS_SMOKE_PROFILE = "my-test"
   window.
 - Press `K` twice. The video pauses and plays. Press `Up` and `Down` for volume.
 - Choose a light theme. Settings turns light. The player stays black.
+- Pause, play and skip with a Bluetooth headset or the media keys, also while
+  another app is in front. The Windows media popup must show the same state.
+- Play a video in Incognito mode. The media popup must not show its name.
 - Press `F` twice, `,`, `.`, `;` and `'`.
 - Change the subtitle size and position. Restart. They must be kept.
 - Zoom in, then press `Shift+Z`. The picture returns to normal.

@@ -15,6 +15,8 @@ pub(super) mod controls;
 mod media_details;
 pub(super) use media_details::MediaDetails;
 mod live_buttons;
+#[cfg(windows)]
+mod media_keys;
 mod media_properties;
 mod mini_player;
 mod monitor;
@@ -150,6 +152,8 @@ pub(super) struct PlayerView {
     fit_pending: bool,
     fit_scheduled: bool,
     power: power::PlaybackPower,
+    #[cfg(windows)]
+    media_keys: media_keys::MediaKeys,
     last_activity: Instant,
     last_pointer: Option<Point<Pixels>>,
     was_hovered: bool,
@@ -403,6 +407,8 @@ impl PlayerView {
             fit_pending: false,
             fit_scheduled: false,
             power: Default::default(),
+            #[cfg(windows)]
+            media_keys: media_keys::MediaKeys::new(hwnd(window).ok()),
             last_activity: now,
             last_pointer: None,
             was_hovered: false,
@@ -857,6 +863,8 @@ impl PlayerView {
             self.preferences.dirty.set(true);
         }
         self.sync_playback_power(cx);
+        #[cfg(windows)]
+        self.sync_media_keys(cx);
         self.sync_catalog_playback(cx);
         self.sync_text_track();
         if locale_changed {

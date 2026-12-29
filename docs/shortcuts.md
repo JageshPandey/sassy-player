@@ -28,6 +28,14 @@ Change any key in **Settings > Shortcuts**.
 
 Change these in **Settings > Shortcuts** too.
 
+## Headset and media keys
+
+The play, pause, stop, next and previous buttons on Bluetooth headsets, speakers and
+keyboards work, also while you use another app. They control the video that is open. The
+Windows media popup shows its name. For private videos it shows only "Sassy Player".
+
+When several apps play media, Windows chooses which one gets the button.
+
 ## Sound
 
 | Key | Action |
