@@ -19,10 +19,9 @@ use std::{
 
 use gpui::{Context, Entity, KeyDownEvent, Task, UniformListScrollHandle, Window};
 use gpui_ce_motion::MotionState;
-use sassy_core::PlaybackCommand;
 use serde_json::json;
 
-use super::PlayerView;
+use super::{FileRequest, PlayerView};
 use crate::{
     media_paths::is_supported_media_path,
     player::{
@@ -708,17 +707,28 @@ impl PlayerView {
         paths: Vec<PathBuf>,
         cx: &mut Context<Self>,
     ) {
+        // The playlist keeps the order of the list on the screen.
+        let seen = self
+            .quick_open
+            .as_ref()
+            .and_then(|picker| match picker.visible_entries() {
+                DirectoryEntries::Ready(entries) => Some(
+                    entries
+                        .range(0, entries.len())
+                        .map(|entry| entry.path.to_string_lossy().into_owned())
+                        .collect(),
+                ),
+                _ => None,
+            });
         self.close_quick_open(cx);
-        let paths = paths
+        let paths: Vec<_> = paths
             .iter()
             .map(|path| path.to_string_lossy().into_owned())
             .collect();
-        let command = if mode == QuickOpenMode::Open {
-            PlaybackCommand::Open(paths)
-        } else {
-            PlaybackCommand::Append(paths)
-        };
-        self.playback(command, cx);
+        if !paths.is_empty() {
+            let append = mode != QuickOpenMode::Open;
+            self.open_files(FileRequest::picked(paths, seen), append, cx);
+        }
     }
 
     pub(super) fn reset_quick_previews(&mut self, cx: &mut Context<Self>) {

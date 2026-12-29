@@ -661,7 +661,7 @@ impl Controller {
                     let before = self.media_generation;
                     self.execute(PlaybackCommand::Open(vec![path]))?;
                     if self.media_generation != before {
-                        self.follow_folder();
+                        self.follow_folder(None);
                     }
                 }
             }
@@ -1165,6 +1165,12 @@ fn open_parent_directory(media: &Path) -> Result<()> {
 mod reveal_windows;
 #[cfg(windows)]
 use reveal_windows::reveal_item;
+#[cfg(windows)]
+pub(in crate::player) use reveal_windows::shown_order;
+#[cfg(not(windows))]
+pub(in crate::player) fn shown_order(_: &Path) -> Option<Vec<String>> {
+    None
+}
 
 #[cfg(target_os = "macos")]
 fn reveal_item(media: &Path) -> bool {

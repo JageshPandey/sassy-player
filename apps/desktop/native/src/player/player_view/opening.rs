@@ -1,7 +1,10 @@
 //! Directory enumeration and natural sorting can take seconds on network drives.
 //! Only commit a complete request to the queue while it still owns the selection.
 use super::{Context, PlayerView, Task};
-use crate::media_paths::{Rejected, collect_media_files_cancellable, rejection};
+use crate::{
+    media_paths::{Rejected, collect_media_files_cancellable, rejection},
+    player::controller::media::arrange,
+};
 use std::{collections::VecDeque, rc::Rc};
 use tokio::sync::oneshot::{self, error::TryRecvError};
 
@@ -9,6 +12,7 @@ type Files = Result<Found, String>;
 
 struct Found {
     paths: Vec<String>,
+    seen: Option<Vec<String>>,
     rejected: Option<(Rejected, String)>,
 }
 
@@ -16,14 +20,27 @@ pub(in crate::player) struct FileRequest(oneshot::Receiver<Files>);
 
 impl FileRequest {
     pub(in crate::player) fn start(paths: Vec<String>) -> Self {
+        Self::picked(paths, None)
+    }
+
+    /// `seen` is the file list the paths were picked from, in its order.
+    pub(super) fn picked(paths: Vec<String>, seen: Option<Vec<String>>) -> Self {
         let (tx, rx) = oneshot::channel();
         if let Err(error) = std::thread::Builder::new()
             .name("open-media".into())
             .spawn(move || {
                 let files = collect_media_files_cancellable(&paths, || tx.is_closed());
-                let _ = tx.send(files.map(|found| Found {
-                    rejected: found.is_empty().then(|| rejection(&paths)).flatten(),
-                    paths: found,
+                let _ = tx.send(files.map(|mut found| {
+                    let mut seen = seen;
+                    if let [first, _, ..] = found.as_slice() {
+                        let first = first.clone();
+                        arrange(&mut found, &first, seen.take());
+                    }
+                    Found {
+                        rejected: found.is_empty().then(|| rejection(&paths)).flatten(),
+                        paths: found,
+                        seen,
+                    }
                 }));
             })
         {
@@ -109,7 +126,7 @@ impl PlayerView {
             let single = !append && files.paths.len() == 1;
             self.controller.open_ordered(files.paths, append)?;
             if single {
-                self.controller.follow_folder();
+                self.controller.follow_folder(files.seen);
             }
             Ok(())
         });

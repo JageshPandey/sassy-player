@@ -19,6 +19,9 @@ replace it, or use the plus to add one more.
 
 Right click the video and choose **Loop** to repeat this video or the playlist.
 
+Open one video and the rest of its folder becomes the playlist, in the order your folder
+window shows. The window must still be open. Without one, the files go by name.
+
 ## Loop sections of a video
 
 Mark the parts you want. They play one after another, and then start again.

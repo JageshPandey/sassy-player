@@ -946,7 +946,7 @@ fn a_single_file_queues_its_folder_but_an_explicit_queue_is_kept() -> Result<()>
     };
     c.execute(PlaybackCommand::Open(vec![path("ep 2.mp4")]))?;
     let generation = c.media_generation();
-    c.follow_folder();
+    c.follow_folder(None);
     assert_eq!(names(&c), ["ep 2.mp4"]);
     drain_folder(&mut c)?;
     assert_eq!(names(&c), ["ep 1.mp4", "ep 2.mp4", "ep 10.mp4"]);
@@ -959,11 +959,11 @@ fn a_single_file_queues_its_folder_but_an_explicit_queue_is_kept() -> Result<()>
 
     let chosen = vec![path("ep 10.mp4"), path("ep 1.mp4")];
     c.execute(PlaybackCommand::Open(chosen))?;
-    c.follow_folder();
+    c.follow_folder(None);
     assert!(!c.folder.pending());
     // Files added while the scan runs win over its result.
     c.execute(PlaybackCommand::Open(vec![path("ep 2.mp4")]))?;
-    c.follow_folder();
+    c.follow_folder(None);
     c.execute(PlaybackCommand::Append(vec![path("theme.mp3")]))?;
     drain_folder(&mut c)?;
     assert_eq!(names(&c), ["ep 2.mp4", "theme.mp3"]);

@@ -1,7 +1,9 @@
+#[cfg(windows)]
+mod arke_order;
 mod capture;
 pub(super) mod geometry;
 mod marks;
-mod media;
+pub(super) mod media;
 mod preferences;
 pub(super) mod sections;
 #[cfg(test)]
@@ -1351,12 +1353,13 @@ impl Controller {
     }
 
     /// Queue the rest of the folder after a single file was opened. Playback
-    /// never waits for the scan. An explicit queue is left alone.
-    pub(super) fn follow_folder(&mut self) {
+    /// never waits for the scan. An explicit queue is left alone. `seen` is the
+    /// file list it was picked from, if that was inside the player.
+    pub(super) fn follow_folder(&mut self, seen: Option<Vec<String>>) {
         if let [only] = self.queue.entries()
             && !only.network
         {
-            self.folder.request(only.source.clone());
+            self.folder.request(only.source.clone(), seen);
         }
     }
 

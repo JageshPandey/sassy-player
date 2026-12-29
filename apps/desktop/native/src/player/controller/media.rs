@@ -35,6 +35,36 @@ pub(super) fn same_local_path(left: &Path, right: &Path) -> bool {
     left == right || path_key(left) == path_key(right)
 }
 
+/// Puts `files` in the order the person saw when choosing `chosen`: the list of
+/// the player's own browser, or else the file manager. Files that were not
+/// on that list keep their place by name after the others.
+pub(in crate::player) fn arrange(files: &mut [String], chosen: &str, seen: Option<Vec<String>>) {
+    let chosen = Path::new(chosen);
+    let seen = seen.filter(|seen| {
+        seen.iter()
+            .any(|file| same_local_path(Path::new(file), chosen))
+    });
+    // The windows open on this computer must not decide how a test ends.
+    if seen.is_none() && cfg!(test) {
+        return;
+    }
+    let Some(seen) = seen.or_else(|| super::ui::shown_order(chosen)) else {
+        #[cfg(windows)]
+        super::arke_order::sort_as_shown(files, chosen);
+        return;
+    };
+    let mut places = HashMap::new();
+    for (place, file) in seen.iter().enumerate() {
+        places.entry(path_key(Path::new(file))).or_insert(place);
+    }
+    files.sort_by_cached_key(|file| {
+        places
+            .get(&path_key(Path::new(file)))
+            .copied()
+            .unwrap_or(usize::MAX)
+    });
+}
+
 /// Finds the other files beside a single opened one, after playback started.
 #[derive(Default)]
 pub(super) struct FolderScan(Option<PendingFolder>);
@@ -46,7 +76,7 @@ struct PendingFolder {
 }
 
 impl FolderScan {
-    pub fn request(&mut self, source: String) {
+    pub fn request(&mut self, source: String, seen: Option<Vec<String>>) {
         self.cancel();
         let cancelled = Arc::new(AtomicBool::new(false));
         let (tx, files) = mpsc::channel();
@@ -55,7 +85,11 @@ impl FolderScan {
         match std::thread::Builder::new()
             .name("folder-playlist".into())
             .spawn(move || {
-                let _ = tx.send(folder_neighbors(&path, || token.load(Ordering::Acquire)));
+                let mut files = folder_neighbors(&path, || token.load(Ordering::Acquire));
+                if files.len() > 1 {
+                    arrange(&mut files, &path.to_string_lossy(), seen);
+                }
+                let _ = tx.send(files);
             }) {
             Ok(_) => {
                 self.0 = Some(PendingFolder {
@@ -298,6 +332,20 @@ mod tests {
     use sassy_media::Media;
 
     use super::*;
+
+    #[test]
+    fn a_playlist_follows_the_order_on_the_screen() {
+        let mut files = ["a", "b", "c", "d"].map(|name| format!(r"C:\Clips\{name}.mp4"));
+        let seen = ["poster.jpg", "D.MP4", "b.mp4", "a.mp4"]
+            .map(|name| format!(r"c:\clips\{name}"))
+            .to_vec();
+        arrange(&mut files, r"C:\Clips\b.mp4", Some(seen));
+        // The file that was not on the list comes last.
+        assert_eq!(
+            files,
+            ["d", "b", "a", "c"].map(|name| format!(r"C:\Clips\{name}.mp4"))
+        );
+    }
 
     #[test]
     fn only_current_media_can_deliver_sidecar_results() {
