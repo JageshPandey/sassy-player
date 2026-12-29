@@ -1,11 +1,9 @@
-//! Persist only the normal window size and a known destination, never a
-//! query, an open editor or a plugin identifier.
+//! Persist only the normal window size. Settings always open on the first page.
 use crate::player::ui_state::UiState;
 use gpui::{AnyWindowHandle, Pixels, Size};
 use serde::{Deserialize, Serialize};
 
-#[derive(Serialize, Deserialize, Debug, Clone, Copy, PartialEq, Eq, Default)]
-#[serde(rename_all = "camelCase")]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub(in crate::player) enum Section {
     #[default]
     Appearance,
@@ -75,14 +73,12 @@ impl Section {
 pub(in crate::player) struct WindowPreferences {
     pub width: u16,
     pub height: u16,
-    pub section: Section,
 }
 impl Default for WindowPreferences {
     fn default() -> Self {
         Self {
             width: 960,
             height: 696,
-            section: Section::default(),
         }
     }
 }
@@ -151,21 +147,24 @@ impl PreferencesView {
 mod tests {
     use super::*;
     #[test]
-    fn remembers_known_sections_and_valid_sizes_only() {
+    fn knows_every_section_and_remembers_valid_sizes_only() {
         for &(section, _, _) in Section::ALL {
             assert_eq!(Section::from_id(section.id()), section);
-            let v = WindowPreferences {
-                section,
-                ..Default::default()
-            };
-            assert_eq!(
-                WindowPreferences::restore(Some(&serde_json::to_string(&v).unwrap())),
-                v
-            );
         }
+        let v = WindowPreferences {
+            width: 1000,
+            height: 700,
+        };
         assert_eq!(
-            WindowPreferences::restore(Some(&r#"{"section":"file:///tmp/plugin"}"#.into())),
-            WindowPreferences::default()
+            WindowPreferences::restore(Some(&serde_json::to_string(&v).unwrap())),
+            v
+        );
+        // Older versions also saved the last page.
+        assert_eq!(
+            WindowPreferences::restore(Some(
+                &r#"{"width":1000,"height":700,"section":"storage"}"#.into()
+            )),
+            v
         );
         let dims = WindowPreferences::restore(Some(&r#"{"width":20,"height":64000}"#.into()));
         assert_eq!((dims.width, dims.height), (560, 2160));

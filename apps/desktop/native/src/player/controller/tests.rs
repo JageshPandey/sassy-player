@@ -149,7 +149,7 @@ fn late_subtitle_discovery_keeps_manual_selection_and_cancels_on_stop() -> Resul
     controller.execute(PlaybackCommand::SetPaused(true))?;
     let path = controller.current.as_ref().unwrap().source.clone();
     fs::write(
-        profile.path().join("scene-zh.srt"),
+        profile.path().join("scene-es.srt"),
         b"1\n00:00:00,000 --> 00:00:02,000\nHello\n",
     )?;
     controller
@@ -377,8 +377,8 @@ fn frame_generation_resolution_defaults_to_original_and_survives_restart() -> Re
 fn plugin_playback_control_preferences_survive_restart_independently() -> Result<()> {
     let profile = tempfile::tempdir()?;
     let mut controller = test_controller(profile.path())?;
-    let hidden = "dev.openplayer.xefg";
-    let shown = "dev.openplayer.capture.tools";
+    let hidden = "dev.sassyplayer.xefg";
+    let shown = "dev.sassyplayer.capture.tools";
     assert!(controller.plugin_playback_control_visible(hidden, true));
     assert!(!controller.plugin_playback_control_visible(shown, false));
 
@@ -401,7 +401,7 @@ fn playback_bar_reset_restores_native_and_plugin_defaults_across_restarts() -> R
     let profile = tempfile::tempdir()?;
     let mut controller = test_controller(profile.path())?;
     let control = NativePlaybackControl::Tracks;
-    let plugin = "dev.openplayer.capture.tools";
+    let plugin = "dev.sassyplayer.capture.tools";
     assert!(controller.native_playback_control_visible(control));
 
     controller.action("toggleNativePlaybackControl", json!(control.action()))?;
@@ -756,6 +756,7 @@ fn context_menu_is_compact_configurable_and_independent_of_playback_bar() -> Res
             "openMedia",
             "openNetworkStream",
             "togglePlaylist",
+            "cycleLoop",
             "toggleFullscreen",
             "toggleAlwaysOnTop",
             "openSettings"
@@ -770,6 +771,7 @@ fn context_menu_is_compact_configurable_and_independent_of_playback_bar() -> Res
             "openMedia",
             "openNetworkStream",
             "togglePlaylist",
+            "cycleLoop",
             "openFileLocation",
             "mediaProperties",
             "takeScreenshot",
@@ -794,6 +796,7 @@ fn context_menu_is_compact_configurable_and_independent_of_playback_bar() -> Res
         "openSettings",
         "togglePlayback",
         "togglePlaylist",
+        "cycleLoop",
         "toggleFullscreen",
         plugin,
     ] {
@@ -821,6 +824,39 @@ fn context_menu_is_compact_configurable_and_independent_of_playback_bar() -> Res
     let mut restored = Controller::with_storage(profile.path().to_owned(), Vec::new());
     assert!(!restored.ui.menu.visible(plugin));
     assert_eq!(menu(&mut restored)?, defaults);
+    Ok(())
+}
+
+#[test]
+fn the_menu_shows_and_changes_the_loop_mode_and_stays_open() -> Result<()> {
+    let profile = tempfile::tempdir()?;
+    let mut c = test_controller(profile.path())?;
+    c.action("loop", json!("off"))?;
+    c.action("context", json!({"x":1,"y":2}))?;
+    let shown = |c: &Controller| {
+        let menu = c.ui.context.as_ref().unwrap();
+        let item = menu.items.iter().find(|i| i.id == "cycleLoop").unwrap();
+        (c.ui.loop_mode.clone(), item.shortcut.clone().unwrap())
+    };
+    for (mode, name) in [("one", "This video"), ("all", "Playlist"), ("off", "Off")] {
+        c.action("contextItem", json!("cycleLoop"))?;
+        assert_eq!(shown(&c), (mode.to_owned(), name.to_owned()));
+    }
+    Ok(())
+}
+
+#[test]
+fn settings_always_open_on_the_first_page() -> Result<()> {
+    let profile = tempfile::tempdir()?;
+    let mut c = test_controller(profile.path())?;
+    c.action("openSettings", Value::Null)?;
+    c.action("settingsSection", json!("storage"))?;
+    // Asking again while the window is open keeps the page.
+    c.action("openSettings", Value::Null)?;
+    assert_eq!(c.ui.settings.as_deref(), Some("storage"));
+    c.action("closeSettings", Value::Null)?;
+    c.action("openSettings", Value::Null)?;
+    assert_eq!(c.ui.settings.as_deref(), Some("appearance"));
     Ok(())
 }
 

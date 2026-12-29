@@ -8,8 +8,8 @@ use std::{
 use anyhow::bail;
 use anyhow::{Result, anyhow};
 use gpui::Pixels;
-use sassy_core::PlaybackCommand;
-use serde_json::Value;
+use sassy_core::{PlaybackCommand, Repeat};
+use serde_json::{Value, json};
 #[cfg(windows)]
 use std::{iter::once, ptr};
 #[cfg(windows)]
@@ -38,7 +38,10 @@ use crate::player::{
 use super::preferences::{APPEARANCE, LAYOUT, MENU_ORDER, SETTINGS_WINDOW, TOOLBAR_ORDER};
 use crate::player::theme::catalog;
 use crate::player::window_layout::placement::Layout;
-use crate::player::{settings::WindowPreferences, toolbar::Order};
+use crate::player::{
+    settings::{Section, WindowPreferences},
+    toolbar::Order,
+};
 
 #[derive(Clone)]
 pub(in crate::player) enum LayoutSnapshot {
@@ -459,6 +462,16 @@ impl Controller {
         });
     }
 
+    /// The short name of the loop mode, shown beside the menu item.
+    fn loop_name(&self) -> String {
+        let key = match self.repeat() {
+            Repeat::Off => "loopOff",
+            Repeat::One => "loopOne",
+            Repeat::All => "loopAll",
+        };
+        locale::label(&self.ui.language, &format!("contextMenu.{key}")).into()
+    }
+
     fn context_menu(&mut self, position: MenuPosition) {
         let mut items = Vec::new();
         let mut previous = None;
@@ -515,9 +528,12 @@ impl Controller {
                     locale::label(&self.ui.language, &format!("contextMenu.{label}")).into(),
                 ),
                 icon: Some(icon.into()),
-                shortcut: row
-                    .shortcut
-                    .and_then(|action| self.ui.shortcut_bindings.get(action).cloned()),
+                shortcut: if row.action == "cycleLoop" {
+                    Some(self.loop_name())
+                } else {
+                    row.shortcut
+                        .and_then(|action| self.ui.shortcut_bindings.get(action).cloned())
+                },
                 disabled: !enabled,
                 divider: false,
             });
@@ -756,7 +772,7 @@ impl Controller {
             "openSettings" => {
                 self.ui
                     .settings
-                    .get_or_insert_with(|| self.ui.settings_window.section.id().into());
+                    .get_or_insert_with(|| Section::default().id().into());
             }
             "openPlugins" => self.ui.settings = Some("plugins".into()),
             "openPluginDirectory" => {
@@ -956,6 +972,21 @@ impl Controller {
                 }
             }
             "closeContext" => self.ui.context = None,
+            "cycleLoop" => {
+                let next = match self.repeat() {
+                    Repeat::Off => "one",
+                    Repeat::One => "all",
+                    Repeat::All => "off",
+                };
+                self.action("loop", json!(next))?;
+            }
+            // The menu stays open, so the new mode can be read right there.
+            "contextItem" if value == "cycleLoop" => {
+                self.action("cycleLoop", Value::Null)?;
+                if let Some(menu) = self.ui.context.take() {
+                    self.context_menu(menu.position);
+                }
+            }
             "contextItem" => {
                 self.ui.context = None;
                 if let Some(action) = value.as_str() {

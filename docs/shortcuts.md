@@ -17,6 +17,8 @@ Change any key in **Settings > Shortcuts**.
 | `X` / `C` / `Z` | Slower, faster, normal speed |
 | `I` / `O` / `Alt+X` | Loop start, loop end, clear loop |
 
+Right click the video and choose **Loop** to repeat this video or the playlist.
+
 ## Mouse
 
 | Mouse | Action |
@@ -35,6 +37,10 @@ keyboards work, also while you use another app. They control the video that is o
 Windows media popup shows its name. For private videos it shows only "Sassy Player".
 
 When several apps play media, Windows chooses which one gets the button.
+
+If the headset or speaker in use is switched off or loses its connection, the video pauses, so
+it never suddenly plays out loud. Press play to go on. When the headset connects again, Windows
+sends the sound back to it.
 
 ## Sound
 

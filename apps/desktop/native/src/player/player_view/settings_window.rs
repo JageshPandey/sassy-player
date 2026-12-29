@@ -1,7 +1,7 @@
 //! The player owns the preference values. The non-modal window owns its own
 //! focus tree, input, scrolling and animations and is closed with its player.
 use super::*;
-use crate::player::settings::{Section, WindowPreferences};
+use crate::player::settings::WindowPreferences;
 use gpui::{Bounds, TitlebarOptions, WeakEntity, WindowBounds, WindowOptions, size};
 
 struct SettingsWindow {
@@ -54,10 +54,9 @@ impl SettingsWindow {
             }
             let size = window.viewport_size();
             let _ = this.owner.update(cx, |player, _| {
-                if let Some(section) = player.ui.settings.as_deref() {
+                if player.ui.settings.is_some() {
                     let mut prefs = player.preferences.placement;
                     if prefs.resize(size) {
-                        prefs.section = Section::from_id(section);
                         player.preferences.placement = prefs;
                         player.controller.remember_settings_window(prefs);
                     }
@@ -226,7 +225,6 @@ impl PlayerView {
         if first {
             self.preferences.placement = self.ui.settings_window;
         }
-        self.preferences.placement.section = Section::from_id(section);
         self.controller
             .remember_settings_window(self.preferences.placement);
         self.preferences.section_changed();

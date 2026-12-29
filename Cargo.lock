@@ -5075,6 +5075,7 @@ dependencies = [
  "unicode-normalization",
  "url",
  "windows",
+ "windows-core",
  "windows-registry 0.101.0",
  "windows-sys 0.101.0",
  "x11rb",

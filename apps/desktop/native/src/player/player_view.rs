@@ -14,6 +14,8 @@ pub(super) use opening::FileRequest;
 pub(super) mod controls;
 mod media_details;
 pub(super) use media_details::MediaDetails;
+#[cfg(windows)]
+mod headset;
 mod live_buttons;
 #[cfg(windows)]
 mod media_keys;
@@ -154,6 +156,8 @@ pub(super) struct PlayerView {
     power: power::PlaybackPower,
     #[cfg(windows)]
     media_keys: media_keys::MediaKeys,
+    #[cfg(windows)]
+    headset: Option<headset::Headset>,
     last_activity: Instant,
     last_pointer: Option<Point<Pixels>>,
     was_hovered: bool,
@@ -409,6 +413,8 @@ impl PlayerView {
             power: Default::default(),
             #[cfg(windows)]
             media_keys: media_keys::MediaKeys::new(hwnd(window).ok()),
+            #[cfg(windows)]
+            headset: None,
             last_activity: now,
             last_pointer: None,
             was_hovered: false,

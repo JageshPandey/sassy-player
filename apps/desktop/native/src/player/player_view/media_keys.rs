@@ -138,6 +138,7 @@ impl PlayerView {
             eprintln!("Sassy Player media keys: {error}");
             return;
         }
+        self.watch_headset(cx);
         self.media_keys.updates = Some(updates);
         self.media_keys.presses = Some(cx.spawn(async move |view, cx| {
             while let Some(press) = pressed.recv().await {
@@ -149,6 +150,11 @@ impl PlayerView {
                 }
             }
         }));
+    }
+
+    /// The headset is gone. Wait instead of playing out loud somewhere else.
+    pub(super) fn headset_lost(&mut self, cx: &mut Context<Self>) {
+        self.media_key(Press::Pause, cx);
     }
 
     fn media_key(&mut self, press: Press, cx: &mut Context<Self>) {

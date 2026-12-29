@@ -91,6 +91,14 @@ pub(super) const ITEMS: &[Item] = &[
         default: true,
     },
     Item {
+        action: "cycleLoop",
+        label: "loop",
+        icon: "repeat",
+        shortcut: None,
+        group: 1,
+        default: true,
+    },
+    Item {
         action: "openFileLocation",
         label: "openFileLocation",
         icon: "folder",
