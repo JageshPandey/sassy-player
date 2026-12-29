@@ -76,7 +76,7 @@ impl PlayerView {
         };
         let ok = json!({"ok":true});
         let result = match (id, op) {
-            ("dev.openplayer.iptv", "search" | "search-many") => {
+            ("dev.sassyplayer.iptv", "search" | "search-many") => {
                 require(&[P::NativeView, P::Network, P::Storage])?;
                 let preference = self
                     .controller
@@ -104,7 +104,7 @@ impl PlayerView {
                     channels(&list, &queries, limit, many)
                 }));
             }
-            ("dev.openplayer.iptv" | "dev.openplayer.network.stream", "open") => {
+            ("dev.sassyplayer.iptv" | "dev.sassyplayer.network.stream", "open") => {
                 require(&[P::OpenStream])?;
                 let url = self.stream_input(&input["url"])?;
                 self.controller
@@ -113,7 +113,7 @@ impl PlayerView {
                 self.after_command(cx);
                 json!({"status":"accepted"})
             }
-            ("dev.openplayer.multi.stream.wall", "open" | "focus") => {
+            ("dev.sassyplayer.multi.stream.wall", "open" | "focus") => {
                 require(&[P::NativeView, P::VideoSessions])?;
                 let HostAction::OpenView { view } = action else {
                     return Err("Missing wall view".into());
@@ -135,7 +135,7 @@ impl PlayerView {
                     .map_err(|e| e.to_string())?;
                 ok
             }
-            ("dev.openplayer.capture.tools", _) => {
+            ("dev.sassyplayer.capture.tools", _) => {
                 require(&[P::Capture])?;
                 let mut opts = self.controller.capture_options().clone();
                 let mut output = json!(opts.output);
@@ -189,7 +189,7 @@ impl PlayerView {
                     _ => return Err("Capture operation not available".into()),
                 }
             }
-            ("dev.openplayer.segment.export", "queue") => {
+            ("dev.sassyplayer.segment.export", "queue") => {
                 require(&[P::Export, P::PlaybackRead])?;
                 let job_id = input["jobId"].as_u64().ok_or("Missing jobId")?;
                 if let Some(action) = input.get("action") {
@@ -209,7 +209,7 @@ impl PlayerView {
                     .ok_or("Unknown export")?;
                 json!({"jobId":job_id,"state":entry.state,"progress":entry.progress()})
             }
-            ("dev.openplayer.segment.export", "export") => {
+            ("dev.sassyplayer.segment.export", "export") => {
                 require(&[P::Export, P::PlaybackRead])?;
                 let (_, source) = self.controller.plugin_media().ok_or("Open a video first")?;
                 let spec = serde_json::from_value(input.clone())
@@ -238,7 +238,7 @@ impl PlayerView {
                     Ok(ok)
                 }));
             }
-            ("dev.openplayer.subtitle.typography", "scale") => {
+            ("dev.sassyplayer.subtitle.typography", "scale") => {
                 require(&[P::SubtitleStyle])?;
                 let value = input["scale"].as_f64().ok_or("Missing scale")?;
                 self.controller
@@ -247,7 +247,7 @@ impl PlayerView {
                 self.schedule_samples(cx);
                 ok
             }
-            ("dev.openplayer.ai.subtitles", _) => {
+            ("dev.sassyplayer.ai.subtitles", _) => {
                 require(&[P::Service])?;
                 require(match op {
                     "recognize" => &[P::AudioRead, P::PlaybackRead, P::SubtitleWrite],

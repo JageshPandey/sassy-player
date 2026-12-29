@@ -47,7 +47,7 @@ if (createHash("sha256").update(gpl).digest("hex") !== "3972dc9744f6499f0f9b2dbf
   fail("LICENSE must match the GNU GPLv3 text");
 }
 const notice = await readText("NOTICE");
-if (!notice.includes(license) || !notice.includes("MIT License") || !notice.includes("OpenPlayer contributors")) {
+if (!notice.includes(license) || !notice.includes("MIT License") || (notice.match(/^Copyright \(c\) 2026 .+ contributors\r?$/gm) ?? []).length !== 2) {
   fail("NOTICE must keep the original copyright line and MIT notice");
 }
 const cargoLock = await readText("Cargo.lock");

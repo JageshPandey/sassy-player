@@ -1,6 +1,6 @@
 {
   "apiVersion": 2,
-  "id": "dev.openplayer.capture.tools",
+  "id": "dev.sassyplayer.capture.tools",
   "version": "2.2.0",
   "name": {
     "en": "Capture Tools"

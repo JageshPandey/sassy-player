@@ -46,7 +46,7 @@ pub const OK: i32 = 0;
 pub const ERROR: i32 = -1;
 pub const BUSY: i32 = -2;
 pub const UNSUPPORTED: i32 = -3;
-pub const ENTRY: &std::ffi::CStr = c"openplayer_video_v2";
+pub const ENTRY: &std::ffi::CStr = c"sassyplayer_video_v2";
 pub type Entry = unsafe extern "C" fn(*mut Call) -> i32;
 
 pub mod op {
@@ -239,7 +239,7 @@ macro_rules! export_video_provider {
         /// # Safety
         /// Must be called according to the Sassy Player native video ABI.
         #[unsafe(no_mangle)]
-        pub unsafe extern "C" fn openplayer_video_v2(call: *mut $crate::native::Call) -> i32 {
+        pub unsafe extern "C" fn sassyplayer_video_v2(call: *mut $crate::native::Call) -> i32 {
             unsafe { $crate::native::dispatch::<$provider>(call) }
         }
     };

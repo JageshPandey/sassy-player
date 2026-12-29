@@ -124,8 +124,8 @@ pub enum ViewEvent {
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct ViewRequest {
     pub action: String,
-    // Always false. Plugins made for earlier hosts expect this wire name.
-    #[serde(rename = "chinese")]
+    // Always false. Compiled plugins require this field.
+    #[serde(rename = "oldflag")]
     pub older_flag: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub locale: Option<String>,
@@ -854,14 +854,14 @@ macro_rules! export_view {
             static VIEW_BYTES: std::cell::RefCell<Vec<u8>> = const {std::cell::RefCell::new(Vec::new())};
         }
         #[unsafe(no_mangle)]
-        pub extern "C" fn openplayer_view_buffer_v2(len:u32)->u32{
+        pub extern "C" fn sassyplayer_view_buffer_v2(len:u32)->u32{
             VIEW_BYTES.with_borrow_mut(|bytes|{
                 bytes.resize(len as usize,0);
                 bytes.as_mut_ptr() as u32
             })
         }
         #[unsafe(no_mangle)]
-        pub extern "C" fn openplayer_view_event_v2(len:u32)->u64{
+        pub extern "C" fn sassyplayer_view_event_v2(len:u32)->u64{
             VIEW_BYTES.with_borrow_mut(|bytes|{
                 if len as usize!=bytes.len(){return 0}
                 *bytes=$crate::dispatch_view(bytes,$handle);

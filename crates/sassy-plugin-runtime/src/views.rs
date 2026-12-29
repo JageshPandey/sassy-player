@@ -95,8 +95,8 @@ pub(super) fn check_exports(module: &Module) -> Result<(), String> {
         return Err("missing view memory".into());
     }
     for (name, result) in [
-        ("openplayer_view_buffer_v2", ValType::I32),
-        ("openplayer_view_event_v2", ValType::I64),
+        ("sassyplayer_view_buffer_v2", ValType::I32),
+        ("sassyplayer_view_event_v2", ValType::I64),
     ] {
         if !matches!(module.get_export(name),Some(ExternType::Func(f)) if f.params()==[ValType::I32]&&f.results()==[result])
         {
@@ -108,7 +108,7 @@ pub(super) fn check_exports(module: &Module) -> Result<(), String> {
 
 impl Guest {
     fn dispatch(&self, input: &[u8]) -> Result<ViewResponse> {
-        self.dispatch_json(input, "openplayer_view_event_v2", LIMIT)
+        self.dispatch_json(input, "sassyplayer_view_event_v2", LIMIT)
     }
 
     fn dispatch_json<T: serde::de::DeserializeOwned>(
@@ -137,7 +137,7 @@ impl Guest {
         let memory = instance
             .get_memory(&store, "memory")
             .context("missing view memory")?;
-        let allocate = instance.get_typed_func::<u32, u32>(&store, "openplayer_view_buffer_v2")?;
+        let allocate = instance.get_typed_func::<u32, u32>(&store, "sassyplayer_view_buffer_v2")?;
         let handle = instance.get_typed_func::<u32, u64>(&store, entry)?;
         let len = input.len() as u32;
         let offset = allocate.call(&mut store, len)?;
@@ -181,7 +181,7 @@ impl PluginRegistry {
             .context("Missing guest")?
             .dispatch_json(
             &serde_json::to_vec(&(declaration, request))?,
-            "openplayer_source_v3",
+            "sassyplayer_source_v3",
             16 * 1024,
         )?;
         plan.validate().map_err(anyhow::Error::msg)?;

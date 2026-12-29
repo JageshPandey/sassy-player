@@ -146,7 +146,7 @@ fn ffmpeg_multiple_embedded_tracks() {
                 "-metadata:s:s:0",
                 "language=eng",
                 "-metadata:s:s:1",
-                "language=zho",
+                "language=spa",
                 "-c:v",
                 "mpeg4",
                 "-c:s",
@@ -174,7 +174,7 @@ fn ffmpeg_multiple_embedded_tracks() {
                     assert_eq!(cue.text, "Hello Olá");
                     assert_eq!((page.cues[1].start_ms, page.cues[1].end_ms), (2000, 2800));
                 }
-                Some("zho") => {
+                Some("spa") => {
                     assert_eq!(page.total, 1);
                     assert_eq!((cue.start_ms, cue.end_ms), (750, 2500));
                     assert_eq!(cue.text, "Second,\nOlá");

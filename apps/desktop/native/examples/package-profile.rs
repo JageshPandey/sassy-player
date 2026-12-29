@@ -98,7 +98,7 @@ fn seed(playback: &Database, storage: &Path, media: &str) -> Result<(), Box<dyn 
             )?;
             table.insert(
                 "nativePluginEnablement",
-                r#"{"dev.openplayer.capture.tools":false}"#,
+                r#"{"dev.sassyplayer.capture.tools":false}"#,
             )?;
             table.insert("incognitoMode", "false")?;
             table.insert(FAVORITES, serde_json::to_string(&[media])?.as_str())?;

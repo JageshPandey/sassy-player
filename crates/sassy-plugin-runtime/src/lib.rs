@@ -56,7 +56,7 @@ impl Guest {
         if module.imports().next().is_some() {
             return Err("SDK 2 guests cannot import external functions or memory".into());
         }
-        let Some(ExternType::Func(invoke)) = module.get_export("openplayer_invoke_v2") else {
+        let Some(ExternType::Func(invoke)) = module.get_export("sassyplayer_invoke_v2") else {
             return Err("SDK 2 guest is missing its entry point".into());
         };
         let parameters = [
@@ -93,7 +93,7 @@ impl Guest {
         store.set_fuel(100_000)?;
         let instance = Linker::new(module.engine()).instantiate_and_start(&mut store, module)?;
         let run = instance
-            .get_typed_func::<(u32, u32, u64, u64, f64), i32>(&store, "openplayer_invoke_v2")?;
+            .get_typed_func::<(u32, u32, u64, u64, f64), i32>(&store, "sassyplayer_invoke_v2")?;
         let index = run.call(
             &mut store,
             (
@@ -549,7 +549,7 @@ fn check_native(code: &[u8]) -> Result<(), String> {
     }
     let entry = sassy_plugin_sdk::native::ENTRY.to_bytes_with_nul();
     if !code.windows(entry.len()).any(|s| s == entry) {
-        return Err("missing openplayer_video_v2 symbol".into());
+        return Err("missing sassyplayer_video_v2 symbol".into());
     }
     Ok(())
 }
@@ -567,9 +567,9 @@ fn check_module(manifest: &PluginManifest, code: &[u8]) -> Result<(), String> {
                 .media_sources
                 .iter()
                 .any(|s| s.protocol == sassy_plugin_sdk::SourceProtocol::Plugin)
-                && !matches!(module.get_export("openplayer_source_v3"), Some(ExternType::Func(f)) if f.params()==[ValType::I32] && f.results()==[ValType::I64])
+                && !matches!(module.get_export("sassyplayer_source_v3"), Some(ExternType::Func(f)) if f.params()==[ValType::I32] && f.results()==[ValType::I64])
             {
-                return Err("Missing or invalid openplayer_source_v3".into());
+                return Err("Missing or invalid sassyplayer_source_v3".into());
             }
             Ok(())
         }

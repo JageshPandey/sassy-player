@@ -670,7 +670,7 @@ mod tests {
         let archive = root.path().join("localized.opplugin");
         let installed = root.path().join("installed");
         fs::create_dir(&installed)?;
-        let label = "x".repeat(198);
+        let label = "x".repeat(254);
         let translated = crate::LocalizedText {
             en: label.clone(),
             ja: label.clone(),
@@ -678,9 +678,7 @@ mod tests {
             es: label.clone(),
             pt_br: label.clone(),
             fr: label.clone(),
-            de: label.clone(),
-            older: label.clone(),
-            older_alt: label,
+            de: label,
         };
         while manifest.actions.len() < 32 {
             let mut action = manifest.actions[0].clone();

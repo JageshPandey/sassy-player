@@ -1,6 +1,6 @@
 {
   "apiVersion": 2,
-  "id": "dev.openplayer.subtitle.typography",
+  "id": "dev.sassyplayer.subtitle.typography",
   "version": "2.0.0",
   "name": {
     "en": "Subtitle Typography"

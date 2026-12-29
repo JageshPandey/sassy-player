@@ -104,12 +104,11 @@ The app must be in its normal folder. See [Install and remove](install.md).
 
 They look strange, but they are needed.
 
-- **Names with `openplayer_` and `dev.openplayer.`** Plugins find the app by them.
+- **Names with `sassyplayer_` and `dev.sassyplayer.`** Plugins find the app by them.
 - **Storage names and the folder `dev.sassyplayer.app`.** People would lose their
   settings and history.
-- **The credits in `NOTICE` and the GPL-3.0 license.** Sassy Player builds on the
-  OpenPlayer project, and its license asks for this. Anyone who shares the app must also
-  share its code.
+- **The copyright lines in `NOTICE` and the GPL-3.0 license.** The law asks for them.
+  Anyone who shares the app must also share its code.
 - **`update-key.pub`.** Installed apps would refuse every new update.
 - **The names of the files on the Releases page.** Installed apps look for them.
 

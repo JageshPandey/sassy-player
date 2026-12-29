@@ -1,6 +1,6 @@
 {
   "apiVersion": 2,
-  "id": "dev.openplayer.dlssnr",
+  "id": "dev.sassyplayer.dlssnr",
   "version": "2.2.0",
   "runtime": "native",
   "name": {

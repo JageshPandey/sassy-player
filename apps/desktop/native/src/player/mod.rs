@@ -458,7 +458,7 @@ fn market_protocol_is_for_navigation_only() {
 }
 #[test]
 fn startup_routes_only_a_single_supported_stream() {
-    let url = "https://example.org/media.mp4?part=1&lang=zh";
+    let url = "https://example.org/media.mp4?part=1&lang=es";
     assert_eq!(startup_stream(&[url.into()]).as_deref(), Some(url));
     assert_eq!(
         startup_stream(&["HTTP://127.0.0.1/live".into()]).as_deref(),

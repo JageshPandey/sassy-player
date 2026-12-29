@@ -1,4 +1,4 @@
-//! Display-relative placement. Thanks to takagen99 for the window memory proposal (PR #12).
+//! Display-relative placement. Thanks to takagen99 for the window memory proposal.
 use super::{MIN_HEIGHT, MIN_WIDTH};
 use anyhow::{Result, ensure};
 use gpui::{App, Bounds, DisplayId, Pixels, Window, WindowBounds, point, px, size};

@@ -152,7 +152,7 @@ const TARGETS: [(&str, &str); 5] = [
     ("French", "French"),
     ("German", "German"),
 ];
-const LANGUAGES: &str = "en zh de es ru ko fr ja pt tr pl ca nl ar sv it id hi fi vi he uk el ms cs ro da hu ta no th ur hr bg lt la mi ml cy sk te fa lv bn sr az sl kn et mk br eu is hy ne mn bs kk sq sw gl mr pa si km sn yo so af oc ka be tg sd gu am yi lo uz fo ht ps tk nn mt sa lb my bo tl mg as tt haw ln ha ba jw su yue";
+const LANGUAGES: &str = "en de es ru ko fr ja pt tr pl ca nl ar sv it id hi fi vi he uk el ms cs ro da hu ta no th ur hr bg lt la mi ml cy sk te fa lv bn sr az sl kn et mk br eu is hy ne mn bs kk sq sw gl mr pa si km sn yo so af oc ka be tg sd gu am yi lo uz fo ht ps tk nn mt sa lb my bo tl mg as tt haw ln ha ba jw su";
 fn valid_language(code: &str) -> bool {
     LANGUAGES.split_whitespace().any(|lang| lang == code)
 }
@@ -2684,7 +2684,7 @@ pub(in crate::player::player_view) async fn probe_studio(
     use sassy_core::PlaybackCommand as Cmd;
     use std::time::Instant;
     let delay = |cx: &gpui::AsyncApp| cx.background_executor().timer(Duration::from_millis(100));
-    let id = "dev.openplayer.ai.subtitles";
+    let id = "dev.sassyplayer.ai.subtitles";
     let example = "example.inspector";
     let online = std::env::var("SASSY_PLAYER_TEST_TRANSLATE").ok();
     window.update(cx, |v, _, cx| {
@@ -2704,7 +2704,7 @@ pub(in crate::player::player_view) async fn probe_studio(
     delay(cx).await;
     super::super::search_box::probe_search_boxes(window, cx).await?;
     delay(cx).await;
-    let typography = "dev.openplayer.subtitle.typography";
+    let typography = "dev.sassyplayer.subtitle.typography";
     let with_style = std::env::var_os("SASSY_PLAYER_TEST_TYPOGRAPHY").is_some();
     for (id, var) in [
         (id, "SASSY_PLAYER_TEST_LOCAL_PACKAGE"),
@@ -3319,13 +3319,13 @@ pub(in crate::player::player_view) async fn probe_studio(
         if speech && std::env::var_os("SASSY_PLAYER_TEST_SUBTITLE_LAYER").is_some() {
             // Switch an already visible live translation to the enhanced path while paused.
             window.update(cx, |v, _, cx| {
-                for provider in ["dev.openplayer.dlssnr", "dev.openplayer.xefg"] {
+                for provider in ["dev.sassyplayer.dlssnr", "dev.sassyplayer.xefg"] {
                     v.toggle_plugin(provider, cx);
                 }
             })?;
             for (provider, action) in [
-                ("dev.openplayer.xefg", "open-frame-generation"),
-                ("dev.openplayer.dlssnr", "open-neural-rendering"),
+                ("dev.sassyplayer.xefg", "open-frame-generation"),
+                ("dev.sassyplayer.dlssnr", "open-neural-rendering"),
             ] {
                 window.update(cx, |v, _, cx| {
                     v.send("runPluginAction", json!([provider, action]), cx)
@@ -3688,8 +3688,8 @@ mod tests {
 
     #[test]
     fn language_codes_and_translation_targets() {
-        assert_eq!(LANGUAGES.split_whitespace().count(), 100);
-        for code in ["fr", "yue", "haw", "es"] {
+        assert_eq!(LANGUAGES.split_whitespace().count(), 98);
+        for code in ["fr", "haw", "es"] {
             assert!(valid_language(code));
         }
         for name in [

@@ -44,7 +44,7 @@ pub(super) fn label(key: &str, language: &str) -> String {
         "plugin" => "contextMenu.plugins".into(),
         "schedule" => "settings.nav.automation".into(),
         _ if key.starts_with("plugin:") => {
-            let short = key.strip_prefix("plugin:dev.openplayer.").unwrap_or(key);
+            let short = key.strip_prefix("plugin:dev.sassyplayer.").unwrap_or(key);
             return short.strip_suffix(":icon").unwrap_or(short).to_owned();
         }
         _ => format!("iconNames.{key}"),
@@ -474,7 +474,7 @@ mod tests {
         src.assets
             .insert("LICENSE".into(), b"Example author".as_slice().into());
         let mut out = ThemeBundle::default();
-        let slot = "plugin:dev.openplayer.demo:toolbar";
+        let slot = "plugin:dev.sassyplayer.demo:toolbar";
         Selection {
             pack: Some(Theme::new("demo", "Demo", Arc::new(src))),
             key: "play".into(),

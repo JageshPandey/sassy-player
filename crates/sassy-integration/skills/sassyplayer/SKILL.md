@@ -50,7 +50,7 @@ Use a zero-based earlier step and a JSON pointer for data or a condition such as
 
 ## Media libraries, matching and episode summaries
 
-Look up `dev.openplayer.media.library` in `plugin_list` and check the enabled version's guide. On 3.1 start with `plugin_media_library_sources`. List the selected library with `plugin_media_library_list`, search by title with `plugin_media_library_search`, or use a returned show group with `plugin_media_library_episodes`. Follow `nextOffset` for pages of up to 20 records. Keep each account and library separate, including matching titles and playback history.
+Look up `dev.sassyplayer.media.library` in `plugin_list` and check the enabled version's guide. On 3.1 start with `plugin_media_library_sources`. List the selected library with `plugin_media_library_list`, search by title with `plugin_media_library_search`, or use a returned show group with `plugin_media_library_episodes`. Follow `nextOffset` for pages of up to 20 records. Keep each account and library separate, including matching titles and playback history.
 
 For an approved new local folder, inspect `media_roots` and `media_scan` first. Calling `plugin_media_library_scan` indexes the **entire subtree**. Preview one result using `list` with limit 1 after indexing. Connect servers and configure TMDB only in the player. Search candidates only when sharing the query with TMDB is authorized. Use the returned movie or series type with the selected numeric ID. Leave uncertain season assignments for review.
 

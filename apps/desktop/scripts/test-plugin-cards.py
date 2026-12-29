@@ -89,9 +89,9 @@ def run():
     if not (args.gallery or args.library or args.wall):
         parser.error("select at least one package")
     for variant, package, name, plugin_id in [
-        ("shelf-scroll", args.library, "media-library", "dev.openplayer.media.library"),
+        ("shelf-scroll", args.library, "media-library", "dev.sassyplayer.media.library"),
         ("ui-gallery", args.gallery, "example.ui.gallery", "example.ui.gallery"),
-        ("views240", args.wall, "multi-stream-wall", "dev.openplayer.multi.stream.wall"),
+        ("views240", args.wall, "multi-stream-wall", "dev.sassyplayer.multi.stream.wall"),
     ]:
         if package:
             exercise(args.binary, variant, package, name, plugin_id)

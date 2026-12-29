@@ -77,7 +77,7 @@ def run(executable, packages, profile, suffix):
         if os.environ.get("SASSY_PLAYER_TEST_MARKET"):
             page = call("plugin_catalog", testing=True)
             assert len(page["plugins"]) == 17, page
-            target = "dev.openplayer.theme.midnight.blue"
+            target = "dev.sassyplayer.theme.midnight.blue"
             item = call("plugin_catalog", testing=True, id=target)["plugins"][0]
             assert not item["requiresRiskAcceptance"]
             assert call("plugin_catalog", open=True, id=target)["opened"]
@@ -101,8 +101,8 @@ def run(executable, packages, profile, suffix):
             print("Installed", manifest["id"], flush=True)
         info = call("theme_list")
         assert len(info["themes"]) >= 8, info["themes"]
-        name = "dev.openplayer.theme.midnight.blue"
-        pack = "dev.openplayer.theme.rounded"
+        name = "dev.sassyplayer.theme.midnight.blue"
+        pack = "dev.sassyplayer.theme.rounded"
         choice = call("theme_apply", selected=name, icons=pack, accent="#5ed2af")["choice"]
         assert choice["selected"] == name and choice["icons"] == pack, choice
         call("theme_design", action="create", base=name, name="Smoke test", author="QA")

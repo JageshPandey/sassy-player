@@ -141,7 +141,7 @@ impl PlayerView {
                 }else{
                     if req.page!=0 {return Err("Unknown page".into())}
                     let mut list=catalog::discover(&source).map_err(|e|e.to_string())?;
-                    list.retain(|e|(target.is_empty() || target==e.manifest.id) && (source==OFFICIAL || !e.manifest.id.starts_with("dev.openplayer.")) && !snap.as_ref().is_some_and(|s|s.revoked(&e.manifest.id)));
+                    list.retain(|e|(target.is_empty() || target==e.manifest.id) && (source==OFFICIAL || !e.manifest.id.starts_with("dev.sassyplayer.")) && !snap.as_ref().is_some_and(|s|s.revoked(&e.manifest.id)));
                     list
                 };
                 if !install {

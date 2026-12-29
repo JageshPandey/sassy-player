@@ -54,6 +54,6 @@ once. So there are no black bars and no late picture.
 
 ## Names that stay the same
 
-Plugins find the app by fixed names that start with `openplayer_` and
-`dev.openplayer.`. Changing them would break every existing plugin, so they
+Plugins find the app by fixed names that start with `sassyplayer_` and
+`dev.sassyplayer.`. Changing them would break every existing plugin, so they
 stay in the code. Users do not see them.

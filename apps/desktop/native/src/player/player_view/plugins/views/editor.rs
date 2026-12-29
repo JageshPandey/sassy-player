@@ -1186,7 +1186,7 @@ pub(super) async fn probe_export(
     wait(window, cx, "background exports", |v| {
         v.plugins
             .exports
-            .list("dev.openplayer.segment.export", false)
+            .list("dev.sassyplayer.segment.export", false)
             .filter(|e| matches!(e.state, State::Failed | State::Saved))
             .count()
             == 2
@@ -1197,7 +1197,7 @@ pub(super) async fn probe_export(
         for e in v
             .plugins
             .exports
-            .list("dev.openplayer.segment.export", false)
+            .list("dev.sassyplayer.segment.export", false)
         {
             ensure!(
                 e.output.as_ref().is_some_and(|p| p.is_file()),

@@ -547,7 +547,7 @@ def exercise_media_plugins(mcp, generation, other_video, subtitles, captures):
 
 
 def exercise_plugins(mcp, root):
-    library = "dev.openplayer.media.library"
+    library = "dev.sassyplayer.media.library"
     wait_for("Media Library did not register", lambda: "plugin_media_library_scan" in mcp.tools())
     installed = mcp.call("plugin_list")["plugins"]
     check(any(p["id"] == library for p in installed), "Missing library")
@@ -628,7 +628,7 @@ def run(binaries, base, plugins, packages, helper):
             mcp.call("plugin_install", denied=True, path=str(bad), id="dev.invalid")
             package = str(packages / "media-library.opplugin")
             entry = mcp.call("plugin_catalog", path=package)["plugins"][0]
-            check(entry["id"] == "dev.openplayer.media.library" and entry["installed"] is None,
+            check(entry["id"] == "dev.sassyplayer.media.library" and entry["installed"] is None,
                   "Unexpected package metadata")
             mcp.call("plugin_install", denied=True, path=package, id="dev.invalid")
             mcp.call("plugin_install", denied=True, path=package, id=entry["id"], version="1.0.1-invalid")

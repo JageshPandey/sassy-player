@@ -88,8 +88,8 @@ mod tests {
         Ok(())
     }
 
-    const SUBTITLES: &str = "dev.openplayer.subtitle.typography";
-    const CAPTURE: &str = "dev.openplayer.capture.tools";
+    const SUBTITLES: &str = "dev.sassyplayer.subtitle.typography";
+    const CAPTURE: &str = "dev.sassyplayer.capture.tools";
 
     #[test]
     fn independent_packages_dispatch_native_and_rust_wasm_actions() {
@@ -143,19 +143,19 @@ mod tests {
                 .default_visible
         );
         assert_eq!(
-            registry.invoke("dev.openplayer.network.stream", "open-stream", context),
+            registry.invoke("dev.sassyplayer.network.stream", "open-stream", context),
             Ok(HostAction::OpenStreamDialog)
         );
         #[cfg(all(windows, target_arch = "x86_64"))]
         assert_eq!(
-            registry.invoke("dev.openplayer.xefg", "open-frame-generation", context),
+            registry.invoke("dev.sassyplayer.xefg", "open-frame-generation", context),
             Ok(HostAction::OpenPanel {
                 panel: NativePanel::FrameGeneration
             })
         );
         #[cfg(all(windows, target_arch = "x86_64"))]
         assert_eq!(
-            registry.invoke("dev.openplayer.dlssnr", "open-neural-rendering", context),
+            registry.invoke("dev.sassyplayer.dlssnr", "open-neural-rendering", context),
             Ok(HostAction::OpenPanel {
                 panel: NativePanel::NeuralRendering
             })
@@ -204,8 +204,8 @@ mod tests {
             }),
             ..Default::default()
         };
-        let clip = "dev.openplayer.segment.export";
-        let iptv = "dev.openplayer.iptv";
+        let clip = "dev.sassyplayer.segment.export";
+        let iptv = "dev.sassyplayer.iptv";
         assert!(matches!(
             registry.invoke(clip, "open", request.playback.unwrap()),
             Ok(HostAction::OpenView { .. })

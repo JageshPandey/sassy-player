@@ -252,7 +252,7 @@ impl PlayerView {
                     }
                     return Ok(registry.catalog_update(&snap.listing(&card)?));
                 }
-                if requested.starts_with("dev.openplayer.") {
+                if requested.starts_with("dev.sassyplayer.") {
                     return Ok(None);
                 }
             }
@@ -301,7 +301,7 @@ impl PlayerView {
             if market::configured(testing) {
                 let snap =
                     market::Snapshot::open(&directory.with_file_name("market-state"), testing)?;
-                if requested.starts_with("dev.openplayer.") || snap.find(&requested)?.is_some() {
+                if requested.starts_with("dev.sassyplayer.") || snap.find(&requested)?.is_some() {
                     snap.check_update(&candidate)?;
                 }
             }

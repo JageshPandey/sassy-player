@@ -252,10 +252,10 @@ impl PlayerView {
             return panel.child(img(image.clone()).size_full().object_fit(fit));
         }
         let (bg, bar, tint) = match tile.id.as_str() {
-            "dev.openplayer.theme.midnight.blue" => (0x091323, 0x101f34, 0x66d9eb),
-            "dev.openplayer.theme.oled.black" => (0, 0x131313, 0xf5ac66),
-            "dev.openplayer.theme.arctic.white" => (0xf3f7fa, 0xe1ebf4, 0x12639b),
-            "dev.openplayer.theme.lavender" => (0x1b1626, 0x36294c, 0xd7b6ff),
+            "dev.sassyplayer.theme.midnight.blue" => (0x091323, 0x101f34, 0x66d9eb),
+            "dev.sassyplayer.theme.oled.black" => (0, 0x131313, 0xf5ac66),
+            "dev.sassyplayer.theme.arctic.white" => (0xf3f7fa, 0xe1ebf4, 0x12639b),
+            "dev.sassyplayer.theme.lavender" => (0x1b1626, 0x36294c, 0xd7b6ff),
             _ => {
                 return panel.bg(p.accent_soft).child(if tile.kind == "icons" {
                     row().gap_4().children(

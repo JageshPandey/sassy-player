@@ -632,17 +632,17 @@ async fn exercise(
         return super::plugins::probe_studio(window, cx).await;
     }
     let interpolation = std::env::var("SASSY_PLAYER_BENCH_INTERPOLATOR")
-        .unwrap_or_else(|_| "dev.openplayer.xefg".to_owned());
+        .unwrap_or_else(|_| "dev.sassyplayer.xefg".to_owned());
     // The isolated benchmark profile receives external fixtures from the script.
     // Never grant implicit trust to the same IDs in a normal player profile.
     window.update(cx, |v, _, cx| {
         for id in [
-            "dev.openplayer.capture.tools",
-            "dev.openplayer.network.stream",
-            "dev.openplayer.subtitle.typography",
-            "dev.openplayer.segment.export",
-            "dev.openplayer.iptv",
-            "dev.openplayer.dlssnr",
+            "dev.sassyplayer.capture.tools",
+            "dev.sassyplayer.network.stream",
+            "dev.sassyplayer.subtitle.typography",
+            "dev.sassyplayer.segment.export",
+            "dev.sassyplayer.iptv",
+            "dev.sassyplayer.dlssnr",
             interpolation.as_str(),
         ] {
             v.toggle_plugin(id, cx);
@@ -650,10 +650,10 @@ async fn exercise(
     })?;
     if matches!(variant, "providers" | "providers-recover") {
         ensure!(
-            interpolation == "dev.openplayer.lsfg4",
+            interpolation == "dev.sassyplayer.lsfg4",
             "Stage LSFG4 with -Interpolator"
         );
-        window.update(cx, |v, _, cx| v.toggle_plugin("dev.openplayer.xefg", cx))?;
+        window.update(cx, |v, _, cx| v.toggle_plugin("dev.sassyplayer.xefg", cx))?;
     }
     if variant == "disclosure" {
         window.update(cx, |v, _, cx| {
@@ -664,9 +664,9 @@ async fn exercise(
             .timer(Duration::from_millis(500))
             .await;
         for (id, open) in [
-            ("dev.openplayer.capture.tools", true),
-            ("dev.openplayer.dlssnr", true),
-            ("dev.openplayer.dlssnr", false),
+            ("dev.sassyplayer.capture.tools", true),
+            ("dev.sassyplayer.dlssnr", true),
+            ("dev.sassyplayer.dlssnr", false),
         ] {
             window.update(cx, |v, _, cx| {
                 v.send("expandPluginSettings", json!(id), cx);
@@ -725,7 +725,7 @@ async fn exercise(
         window,
         cx,
         "runPluginAction",
-        json!(["dev.openplayer.dlssnr", "open-neural-rendering"]),
+        json!(["dev.sassyplayer.dlssnr", "open-neural-rendering"]),
     )?;
     cx.background_executor()
         .timer(Duration::from_millis(500))
@@ -1109,7 +1109,7 @@ async fn probe_output(
                 mpv.get_property::<i64>("current-tracks/audio/ff-index")
             );
             v.start_recording(
-                "dev.openplayer.capture.tools",
+                "dev.sassyplayer.capture.tools",
                 Some(&source),
                 RecordingFormat::Mp4,
                 RecordingEncoding::default(),
@@ -1254,8 +1254,8 @@ async fn provider_switches(
     cx: &mut AsyncApp,
     recover: bool,
 ) -> Result<()> {
-    const LS: &str = "dev.openplayer.lsfg4";
-    const XE: &str = "dev.openplayer.xefg";
+    const LS: &str = "dev.sassyplayer.lsfg4";
+    const XE: &str = "dev.sassyplayer.xefg";
     command(window, cx, "setNeuralRendering", json!(true))?;
     command(window, cx, "setFrameGeneration", json!(3))?;
     let steps = if recover {

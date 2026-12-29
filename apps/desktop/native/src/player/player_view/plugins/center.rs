@@ -153,7 +153,7 @@ fn categories(plugin: &PluginManifest) -> Vec<&'static str> {
     if plugin.runtime == Some(Runtime::Theme) {
         return vec![if matches!(
             plugin.id.as_str(),
-            "dev.openplayer.theme.outline" | "dev.openplayer.theme.rounded"
+            "dev.sassyplayer.theme.outline" | "dev.sassyplayer.theme.rounded"
         ) {
             "icons"
         } else {
@@ -414,7 +414,7 @@ impl PlayerView {
                                             .snapshot
                                             .as_ref()
                                             .is_some_and(|s| s.revoked(id))
-                                        || (id.starts_with("dev.openplayer.")
+                                        || (id.starts_with("dev.sassyplayer.")
                                             && !source.eq_ignore_ascii_case(OFFICIAL))
                                     {
                                         continue;

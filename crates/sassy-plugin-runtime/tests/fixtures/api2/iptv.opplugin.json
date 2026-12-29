@@ -1,6 +1,6 @@
 {
   "apiVersion": 2,
-  "id": "dev.openplayer.iptv",
+  "id": "dev.sassyplayer.iptv",
   "version": "2.1.0",
   "name": {
     "en": "IPTV"

@@ -107,7 +107,7 @@ impl PlaybackContext {
 macro_rules! export_plugin {
     ($invoke:path) => {
         #[unsafe(no_mangle)]
-        pub extern "C" fn openplayer_invoke_v2(
+        pub extern "C" fn sassyplayer_invoke_v2(
             action: u32,
             flags: u32,
             position_ms: u64,

@@ -24,7 +24,7 @@ const PACKAGES: &[(&str, &str)] = &[
     ("media-library", "media.library"),
 ];
 
-const WALL: &str = "dev.openplayer.multi.stream.wall";
+const WALL: &str = "dev.sassyplayer.multi.stream.wall";
 const ENABLEMENT: &str = "nativePluginEnablement";
 
 fn seed_plan(root: &Path, port: u16, scheduled: bool, iptv: &str) -> Result<()> {
@@ -129,7 +129,7 @@ fn main() -> Result<()> {
         let package = LocalPackage::read(&file).with_context(|| file.display().to_string())?;
         let manifest = package.manifest();
         ensure!(
-            manifest.id == format!("dev.openplayer.{suffix}") && manifest.api_version == 3,
+            manifest.id == format!("dev.sassyplayer.{suffix}") && manifest.api_version == 3,
             "Unexpected package {stem}"
         );
         registry.install_local(&root, package)?;
@@ -185,7 +185,7 @@ fn main() -> Result<()> {
             port,
             scheduled,
             registry
-                .approval_key("dev.openplayer.iptv")
+                .approval_key("dev.sassyplayer.iptv")
                 .context("Missing IPTV")?,
         )?;
     }

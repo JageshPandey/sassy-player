@@ -179,15 +179,15 @@ pub(super) async fn exercise(window: WindowHandle<PlayerView>, cx: &mut AsyncApp
         (
             None,
             [
-                ("iptv", "dev.openplayer.iptv"),
-                ("multi-stream-wall", "dev.openplayer.multi.stream.wall"),
+                ("iptv", "dev.sassyplayer.iptv"),
+                ("multi-stream-wall", "dev.sassyplayer.multi.stream.wall"),
             ],
         ),
         (
             Some("shortcuts"),
             [
-                ("media-library", "dev.openplayer.media.library"),
-                ("segment-export", "dev.openplayer.segment.export"),
+                ("media-library", "dev.sassyplayer.media.library"),
+                ("segment-export", "dev.sassyplayer.segment.export"),
             ],
         ),
     ];

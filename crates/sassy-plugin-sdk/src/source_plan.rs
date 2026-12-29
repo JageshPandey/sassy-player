@@ -87,7 +87,7 @@ impl SourcePlan {
 macro_rules! export_source {
     ($handle:path) => {
         #[unsafe(no_mangle)]
-        pub extern "C" fn openplayer_source_v3(len: u32) -> u64 {
+        pub extern "C" fn sassyplayer_source_v3(len: u32) -> u64 {
             VIEW_BYTES.with_borrow_mut(|bytes| {
                 if len as usize != bytes.len() {
                     return 0;

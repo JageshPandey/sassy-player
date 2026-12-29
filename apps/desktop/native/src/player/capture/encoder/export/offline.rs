@@ -62,7 +62,7 @@ impl Plan {
                 .native_module(&p.id, &p.approval)
                 .context("Video provider changed")?;
             let folder = match p.id.as_str() {
-                "dev.openplayer.dlssnr" | "dev.openplayer.xefg" => effect.runtime_folder(),
+                "dev.sassyplayer.dlssnr" | "dev.sassyplayer.xefg" => effect.runtime_folder(),
                 id => id,
             };
             let directory = root.join("video-runtimes").join(folder);

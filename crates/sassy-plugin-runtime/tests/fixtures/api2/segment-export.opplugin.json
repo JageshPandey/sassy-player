@@ -1,6 +1,6 @@
 {
   "apiVersion": 2,
-  "id": "dev.openplayer.segment.export",
+  "id": "dev.sassyplayer.segment.export",
   "version": "2.1.0",
   "name": {
     "en": "Segment Export"

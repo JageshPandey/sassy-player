@@ -96,7 +96,7 @@ pub(in crate::player::player_view) async fn probe_views(
         !v.plugins.busy && v.plugins.registry.is_some()
     })
     .await?;
-    open(window, cx, "dev.openplayer.segment.export").await?;
+    open(window, cx, "dev.sassyplayer.segment.export").await?;
     if window.update(cx, |v, _, _| {
         v.plugins.view.as_ref().unwrap().export_options.is_some()
     })? {
@@ -112,7 +112,7 @@ pub(in crate::player::player_view) async fn probe_views(
             .any(|e| e.path().extension().is_some_and(|ext| ext == "mkv")),
         "missing exported clip"
     );
-    open(window, cx, "dev.openplayer.iptv").await?;
+    open(window, cx, "dev.sassyplayer.iptv").await?;
     let listener = TcpListener::bind("127.0.0.1:0")?;
     let url = format!("http://{}/test.m3u", listener.local_addr()?);
     std::thread::spawn(move || -> std::io::Result<()> {
@@ -145,7 +145,7 @@ pub(in crate::player::player_view) async fn probe_views(
                 .any(|c| matches!(c,Component::Row{label,..} if label=="Test")),
             "missing channel"
         );
-        v.toggle_plugin("dev.openplayer.iptv", cx);
+        v.toggle_plugin("dev.sassyplayer.iptv", cx);
         ensure!(v.plugins.view.is_none(), "disable left the view open");
         Ok::<_, anyhow::Error>(())
     })??;
@@ -433,7 +433,7 @@ pub(in crate::player::player_view) async fn probe_240(
     cx: &mut AsyncApp,
 ) -> Result<()> {
     use sassy_plugin_sdk::{SessionCommand as Cmd, VideoState};
-    const WALL: &str = "dev.openplayer.multi.stream.wall";
+    const WALL: &str = "dev.sassyplayer.multi.stream.wall";
     window.update(cx, |v, _, cx| {
         v.send("openPlugins", serde_json::Value::Null, cx)
     })?;
@@ -812,7 +812,7 @@ pub(in crate::player::player_view) async fn probe_240(
     Ok(())
 }
 
-const LIBRARY: &str = "dev.openplayer.media.library";
+const LIBRARY: &str = "dev.sassyplayer.media.library";
 
 /// The caller stages the independently built Wasm in the isolated cadence profile.
 async fn open_workspace(window: Handle, cx: &mut AsyncApp) -> Result<()> {

@@ -14,7 +14,7 @@ pub(super) fn handles(name: &str) -> bool {
 fn label(id: &str, tool: &str) -> String {
     format!(
         "plugin_{}_{}",
-        id.strip_prefix("dev.openplayer.").unwrap_or(id),
+        id.strip_prefix("dev.sassyplayer.").unwrap_or(id),
         tool
     )
     .replace(['.', '-'], "_")
@@ -230,11 +230,11 @@ impl PlayerView {
             && request.tool == "open"
             && matches!(
                 id.as_str(),
-                "dev.openplayer.multi.stream.wall"
-                    | "dev.openplayer.iptv"
-                    | "dev.openplayer.network.stream"
+                "dev.sassyplayer.multi.stream.wall"
+                    | "dev.sassyplayer.iptv"
+                    | "dev.sassyplayer.network.stream"
             ) {
-            let source = "dev.openplayer.iptv";
+            let source = "dev.sassyplayer.iptv";
             self.tool_access(&registry, source, remote)
                 .ok()
                 .filter(|_| {
@@ -309,7 +309,7 @@ impl PlayerView {
                         return Err("Permission changed".to_string());
                     }
                     let mut result = data;
-                    if id == "dev.openplayer.iptv"
+                    if id == "dev.sassyplayer.iptv"
                         && let Some(streams) =
                             result.get_mut("streams").and_then(Value::as_array_mut)
                     {

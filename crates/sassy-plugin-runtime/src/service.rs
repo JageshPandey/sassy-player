@@ -415,7 +415,7 @@ mod tests {
         let manifest = std::env::var_os("SASSY_PLAYER_SPEECH_MANIFEST").context("manifest")?;
         let registry = PluginRegistry::load_single(std::path::Path::new(&manifest))
             .map_err(anyhow::Error::msg)?;
-        let id = "dev.openplayer.ai.subtitles";
+        let id = "dev.sassyplayer.ai.subtitles";
         assert!(registry.start_service(id, "wrong").is_err());
         let mut worker =
             registry.start_service(id, registry.approval_key(id).context("approval")?)?;

@@ -298,7 +298,7 @@ impl PlayerView {
                 })
                 .unwrap_or_default();
             // Preserve existing 2.x neural-rendering preferences on first use.
-            if plugin == "dev.openplayer.dlssnr" && saved.is_empty() {
+            if plugin == "dev.sassyplayer.dlssnr" && saved.is_empty() {
                 let nr = self.controller.neural_rendering_parameters();
                 for (key, value) in [
                     ("strength", nr.strength.to_string()),
@@ -1200,7 +1200,7 @@ impl PlayerView {
         let fg = status(VideoEffect::FrameGeneration);
         let xefg = fg
             .as_ref()
-            .filter(|v| v["provider"] == "dev.openplayer.xefg");
+            .filter(|v| v["provider"] == "dev.sassyplayer.xefg");
         json!({"dlssnr":status(VideoEffect::NeuralRendering),"xefg":xefg,"frameGeneration":fg})
     }
 
@@ -1210,7 +1210,7 @@ impl PlayerView {
             (plugin.runtime == Some(sassy_plugin_sdk::Runtime::Native)
                 && !matches!(
                     panel.plugin.as_str(),
-                    "dev.openplayer.dlssnr" | "dev.openplayer.xefg"
+                    "dev.sassyplayer.dlssnr" | "dev.sassyplayer.xefg"
                 ))
             .then_some(panel.plugin.as_str())
         });
@@ -1676,10 +1676,10 @@ impl PlayerView {
 // provider still validates the actual libraries when creating its GPU context.
 fn runtime_present(id: &str, directory: &std::path::Path) -> bool {
     match id {
-        "dev.openplayer.xefg" => {
+        "dev.sassyplayer.xefg" => {
             directory.join("libxess_fg.dll").is_file() && directory.join("libxell.dll").is_file()
         }
-        "dev.openplayer.dlssnr" => directory.join("nvngx_dlssnr.dll").is_file(),
+        "dev.sassyplayer.dlssnr" => directory.join("nvngx_dlssnr.dll").is_file(),
         _ => true,
     }
 }

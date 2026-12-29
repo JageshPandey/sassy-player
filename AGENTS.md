@@ -5,7 +5,7 @@
 - Put app text in `player/locale/en-US.json`. Use simple English.
 - Keep saved data safe. Do not rename storage keys. Close the database quickly.
 - Incognito mode must never write history.
-- Keep plugin names that start with `openplayer_` and `dev.openplayer.`.
+- Keep plugin names that start with `sassyplayer_` and `dev.sassyplayer.`. Plugins find the app by them.
 - Do not ship plugins with the app.
 - Do not log private paths, links or passwords.
 - Add a test when you fix a bug.

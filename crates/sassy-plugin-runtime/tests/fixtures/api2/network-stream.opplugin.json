@@ -1,6 +1,6 @@
 {
   "apiVersion": 2,
-  "id": "dev.openplayer.network.stream",
+  "id": "dev.sassyplayer.network.stream",
   "version": "2.0.0",
   "name": {
     "en": "Network Stream"

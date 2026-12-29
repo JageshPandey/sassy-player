@@ -221,7 +221,7 @@ mod tests {
             assert!(rgba(v).is_none());
         }
         assert!(valid_icon_key(
-            "plugin:dev.openplayer.capture.tools:action:open-capture"
+            "plugin:dev.sassyplayer.capture.tools:action:open-capture"
         ));
         for name in [
             "../x.svg",

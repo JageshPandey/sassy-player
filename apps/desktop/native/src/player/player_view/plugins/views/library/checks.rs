@@ -241,7 +241,7 @@ fn seed_independent_catalog_preview() -> Result<()> {
     let plugins = root.join("plugins");
     let package = LocalPackage::read(&app.join("media-library.opplugin"))?;
     let id = package.manifest().id.clone();
-    ensure!(id == "dev.openplayer.media.library");
+    ensure!(id == "dev.sassyplayer.media.library");
     PluginRegistry::default().install_local(&plugins, package)?;
     let registry = PluginRegistry::load(&plugins);
     let approval = registry.approval_key(&id).context("Missing approval")?;

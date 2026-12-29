@@ -57,9 +57,9 @@ pub(in crate::player::player_view) async fn probe_panel_open(
     cx: &mut AsyncApp,
 ) -> Result<()> {
     const IDS: [&str; 3] = [
-        "dev.openplayer.lsfg4",
-        "dev.openplayer.dlssnr",
-        "dev.openplayer.ai.subtitles",
+        "dev.sassyplayer.lsfg4",
+        "dev.sassyplayer.dlssnr",
+        "dev.sassyplayer.ai.subtitles",
     ];
     let wait = |cx: &AsyncApp, ms| cx.background_executor().timer(Duration::from_millis(ms));
     let main = window.update(cx, |_, w, _| w.window_handle())?;
@@ -89,7 +89,7 @@ pub(in crate::player::player_view) async fn probe_panel_open(
     TRACE.replace(Some(Trace::default()));
     let playing = window.update(cx, |v, _, cx| {
         v.send("controlsIdle", json!(0), cx);
-        for id in IDS.into_iter().chain(["dev.openplayer.xefg"]) {
+        for id in IDS.into_iter().chain(["dev.sassyplayer.xefg"]) {
             v.toggle_plugin(id, cx);
         }
         v.ui.advancing

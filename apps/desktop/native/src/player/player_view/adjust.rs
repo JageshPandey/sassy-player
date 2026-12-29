@@ -70,7 +70,6 @@ fn language_name(code: &str) -> Option<&'static str> {
         "pa" | "pan" => "ਪੰਜਾਬੀ (Punjabi)",
         "ur" | "urd" => "اردو (Urdu)",
         "ne" | "nep" => "नेपाली (Nepali)",
-        "zh" | "zho" | "chi" => "Chinese",
         "ja" | "jpn" => "Japanese",
         "ko" | "kor" => "Korean",
         "es" | "spa" => "Español",

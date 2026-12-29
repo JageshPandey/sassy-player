@@ -580,9 +580,9 @@ fn existing_wasm_package_and_entry_point_keep_the_same_contract() {
     assert_eq!(manifest.actions[0].command, HostAction::CaptureScreenshot);
     assert_eq!(manifest.actions[1].command, HostAction::OpenStreamDialog);
 
-    assert_eq!(smart_capture::openplayer_invoke_v2(0, 1, 0, 0, 1.0), 0);
-    assert_eq!(smart_capture::openplayer_invoke_v2(0, 0, 0, 0, 1.0), 1);
-    assert_eq!(smart_capture::openplayer_invoke_v2(2, 1, 0, 0, 1.0), -1);
+    assert_eq!(smart_capture::sassyplayer_invoke_v2(0, 1, 0, 0, 1.0), 0);
+    assert_eq!(smart_capture::sassyplayer_invoke_v2(0, 0, 0, 0, 1.0), 1);
+    assert_eq!(smart_capture::sassyplayer_invoke_v2(2, 1, 0, 0, 1.0), -1);
 }
 
 #[test]

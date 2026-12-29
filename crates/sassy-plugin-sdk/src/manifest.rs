@@ -43,19 +43,6 @@ pub struct LocalizedText {
         skip_serializing_if = "String::is_empty"
     )]
     pub de: String,
-    // Wire names used by packages made for earlier hosts. Shown only when nothing else is set.
-    #[serde(
-        rename = "zhCn",
-        deserialize_with = "translation",
-        skip_serializing_if = "String::is_empty"
-    )]
-    pub older: String,
-    #[serde(
-        rename = "zhHant",
-        deserialize_with = "translation",
-        skip_serializing_if = "String::is_empty"
-    )]
-    pub older_alt: String,
 }
 
 // Distinguish an omitted translation from an explicitly empty JSON string.
@@ -104,8 +91,6 @@ impl LocalizedText {
             &self.pt_br,
             &self.fr,
             &self.de,
-            &self.older,
-            &self.older_alt,
         ]
         .into_iter()
         .map(String::as_str)

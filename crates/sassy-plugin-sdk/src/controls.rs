@@ -158,9 +158,6 @@ pub struct VideoSetting {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tooltip: Option<crate::LocalizedText>,
     pub widget: Widget,
-    // Checked but not shown. Packages made for earlier hosts may still carry it.
-    #[serde(default, rename = "zhOptions", skip_serializing_if = "Vec::is_empty")]
-    pub older_options: Vec<String>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub localized_options: Vec<crate::LocalizedText>,
 }
@@ -207,13 +204,12 @@ impl VideoSetting {
             {
                 return false;
             }
-            // Validate the base widget and older options even if they are shadowed.
+            // Validate the base widget even if its options are shadowed.
             let mut base = self.clone();
             base.localized_options.clear();
             return base.valid();
         }
-        (self.older_options.is_empty() || self.older_options.len() == option_count)
-            && self.label.valid_with_limit(512)
+        self.label.valid_with_limit(512)
             && self
                 .tooltip
                 .as_ref()
@@ -251,8 +247,7 @@ mod tests {
             "id":"mode",
             "label":{"en":"Mode","es":"Modo"},
             "tooltip":{"en":"Choose a mode","fr":"Choisir un mode"},
-            "widget":{"kind":"select","index":0,"options":["Auto"]},
-            "zhOptions":["Auto B"]
+            "widget":{"kind":"select","index":0,"options":["Auto"]}
         }))
         .unwrap();
         assert!(setting.valid());
