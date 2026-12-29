@@ -52,6 +52,15 @@ struct Setup {
     logo: Arc<Image>,
     focus: FocusHandle,
     calm: bool,
+    /// Windows was asked about the default player.
+    asked: bool,
+}
+
+#[derive(Clone, Copy)]
+enum Choice {
+    Default,
+    Icons,
+    Desktop,
 }
 
 pub fn run() -> Result<()> {
@@ -133,6 +142,7 @@ impl Setup {
             logo: Arc::new(Image::from_bytes(ImageFormat::Png, logo.to_vec())),
             focus: cx.focus_handle(),
             calm: animations_are_off(),
+            asked: false,
         }
     }
 
@@ -202,6 +212,15 @@ impl Setup {
         let now = Instant::now();
         let dt = now.duration_since(self.last).as_secs_f32().min(0.05);
         self.last = now;
+        // Let the good news land before Windows opens its page over it.
+        if self.page == Page::Done
+            && self.plan.default_player
+            && !self.asked
+            && self.since.elapsed().as_secs_f32() > 1.8
+        {
+            self.asked = true;
+            let _ = engine::choose_default_player(&self.plan);
+        }
         let riding = matches!(self.page, Page::Working);
         let goal = if riding { 1. } else { 0. };
         self.ride += (goal - self.ride) * (1. - (-dt * 5.5).exp());
@@ -302,6 +321,47 @@ impl Setup {
             .child(words.to_owned())
     }
 
+    /// A tick box with its words.
+    fn choice(&self, choice: Choice, cx: &mut Context<Self>) -> Stateful<Div> {
+        let (id, words, on) = match choice {
+            Choice::Default => (
+                "choose-default",
+                &self.text.choose_default,
+                self.plan.default_player,
+            ),
+            Choice::Icons => ("choose-icons", &self.text.choose_icons, self.plan.icons),
+            Choice::Desktop => (
+                "choose-desktop",
+                &self.text.choose_desktop,
+                self.plan.desktop,
+            ),
+        };
+        div()
+            .id(id)
+            .h(px(34.))
+            .px(px(8.))
+            .flex()
+            .flex_none()
+            .items_center()
+            .gap(px(9.))
+            .rounded(px(10.))
+            .text_size(px(14.))
+            .text_color(rgb(if on { TEXT } else { MUTED }))
+            .cursor_pointer()
+            .hover(|el| el.bg(rgba(0xffffff12)))
+            .child(tick(on))
+            .child(words.clone())
+            .on_click(cx.listener(move |view, _, _, cx| {
+                let value = match choice {
+                    Choice::Default => &mut view.plan.default_player,
+                    Choice::Icons => &mut view.plan.icons,
+                    Choice::Desktop => &mut view.plan.desktop,
+                };
+                *value = !*value;
+                cx.notify();
+            }))
+    }
+
     fn page(&self, cx: &mut Context<Self>) -> Div {
         let text = &self.text;
         let row = || div().flex().items_center().gap(px(6.)).mt(px(26.));
@@ -322,6 +382,17 @@ impl Setup {
                             .child(self.quiet_button("options", &text.options).on_click(
                                 cx.listener(|view, _, _, cx| view.go(Page::Options, cx)),
                             )),
+                    )
+                    .child(
+                        div()
+                            .flex()
+                            .gap(px(8.))
+                            .mt(px(18.))
+                            .ml(px(-8.))
+                            .w(px(560.))
+                            .child(self.choice(Choice::Default, cx))
+                            .child(self.choice(Choice::Icons, cx))
+                            .child(self.choice(Choice::Desktop, cx)),
                     )
             }
             Page::Options => block
@@ -393,13 +464,21 @@ impl Setup {
             }
             Page::Done => block
                 .child(self.heading(&text.done, 50.))
-                .child(self.small(&text.done_sub).mt(px(14.)))
+                .child(
+                    self.small(if self.plan.default_player {
+                        &text.done_default
+                    } else {
+                        &text.done_sub
+                    })
+                    .mt(px(14.)),
+                )
                 .child(
                     row().child(self.button(&text.watch, cx)).child(
                         self.quiet_button("default", &text.default_player)
-                            .on_click(|_, _, _| {
-                                let _ = engine::choose_default_player();
-                            }),
+                            .on_click(cx.listener(|view, _, _, _| {
+                                view.asked = true;
+                                let _ = engine::choose_default_player(&view.plan);
+                            })),
                     ),
                 ),
             Page::Failed => block
@@ -547,6 +626,35 @@ fn label(title: &str, more: &str) -> Div {
                 .truncate()
                 .child(more.to_owned()),
         )
+}
+
+fn tick(on: bool) -> Div {
+    let square = div()
+        .size(px(19.))
+        .flex_none()
+        .rounded(px(6.))
+        .border_1()
+        .border_color(if on { rgb(RED) } else { rgba(0xffffff4d) })
+        .bg(if on { rgb(RED) } else { rgba(0xffffff0d) });
+    if !on {
+        return square;
+    }
+    square.child(
+        canvas(
+            |_, _, _| {},
+            |bounds, _, window, _| {
+                let at = |x: f32, y: f32| point(bounds.left() + px(x), bounds.top() + px(y));
+                let mut path = gpui::PathBuilder::stroke(px(2.));
+                path.move_to(at(4.2, 8.8));
+                path.line_to(at(7.4, 12.));
+                path.line_to(at(13., 5.6));
+                if let Ok(path) = path.build() {
+                    window.paint_path(path, rgb(0xffffff));
+                }
+            },
+        )
+        .size_full(),
+    )
 }
 
 fn switch(on: bool) -> Div {

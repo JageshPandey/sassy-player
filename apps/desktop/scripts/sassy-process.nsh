@@ -61,6 +61,8 @@ done:
 FunctionEnd
 
 Function ${PREFIX}RequestSassyPlayerClose
+  # Another open window keeps playing. The update is tried again next time.
+  StrCmp $OnClose 1 done
   GetFullPathName $2 "$INSTDIR\sassy-player.exe"
   System::Call 'user32::GetDesktopWindow()p.R0'
   System::Call 'user32::FindWindowExW(p R0, p 0, p 0, p 0)p.r3'

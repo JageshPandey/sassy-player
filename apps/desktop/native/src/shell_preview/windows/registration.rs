@@ -76,6 +76,12 @@ pub(crate) fn apply_default_formats(
     })
 }
 
+/// For the setup, right after an installation.
+pub(crate) fn make_default_player() -> Result<(), String> {
+    let result = apply_default_formats(crate::media_paths::SUPPORTED_MEDIA_EXTENSIONS.to_vec())?;
+    result.open_error.map_or(Ok(()), Err)
+}
+
 pub(in crate::shell_preview) fn register_shell_previews(
     formats: &[ShellPreviewFormat],
 ) -> Result<ShellPreviewRegistrationSummary, String> {
@@ -203,6 +209,14 @@ fn register_preview(format: &ShellPreviewFormat) -> Result<(), String> {
     Ok(())
 }
 
+/// The setup asks whether every file type gets an icon of its own.
+fn own_icons() -> bool {
+    !windows_registry::CURRENT_USER
+        .open(r"Software\SassyPlayer\Files")
+        .and_then(|key| key.get_u32("OwnIcons"))
+        .is_ok_and(|value| value == 0)
+}
+
 fn register_playback(
     format: &ShellPreviewFormat,
     handler: &SassyPlayerHandlerRegistration,
@@ -215,10 +229,17 @@ fn register_playback(
         &format!("{} media file", format.extension.to_ascii_uppercase()),
     )?;
     if let Some(icon) = format_icon(format.extension) {
+        // 0 is the icon of the player itself.
+        let icon = if own_icons() {
+            icon.to_string()
+        } else {
+            "0".into()
+        };
+        let sign = if icon == "0" { "" } else { "-" };
         write_reg_string(
             &format!("{class_key}\\DefaultIcon"),
             "",
-            &format!("{},-{icon}", handler.executable),
+            &format!("{},{sign}{icon}", handler.executable),
         )?;
     }
     write_reg_string(&format!("{class_key}\\shell"), "", "open")?;

@@ -3,7 +3,7 @@ mod defaults;
 #[cfg(windows)]
 mod picker;
 #[cfg(windows)]
-pub(crate) use registration::{AssociationResult, apply_default_formats};
+pub(crate) use registration::{AssociationResult, apply_default_formats, make_default_player};
 #[cfg(windows)]
 mod play_verb;
 #[cfg(windows)]

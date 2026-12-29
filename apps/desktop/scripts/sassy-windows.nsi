@@ -5,6 +5,7 @@
 !include "sassy-media-shell.nsh"
 !define UNINSTALL_KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\SassyPlayer"
 !define CAPABILITIES "Software\SassyPlayer\Capabilities"
+!define FILE_CHOICES "Software\SassyPlayer\Files"
 !define MEDIA_CLASS "SassyPlayer.Media"
 !define REGISTERED_APP_NAME "Sassy Player"
 
@@ -27,6 +28,10 @@ VIAddVersionKey /LANG=1033 "LegalCopyright" "Copyright (c) 2026 Jagesh Pandey an
 Var IsUpdate
 Var SetupMutex
 Var ReuseMpv
+# The player has closed by itself, so its other windows must stay open.
+Var OnClose
+# Every type looks the same when its own icon was not wanted.
+Var PlainIcons
 
 !define MUI_ICON "${APP_ICON}"
 !define MUI_UNICON "${APP_ICON}"
@@ -44,7 +49,6 @@ Var ReuseMpv
 !define MUI_FINISHPAGE_SHOWREADME
 !define MUI_FINISHPAGE_SHOWREADME_TEXT "$(SassyPlayerFinishDefault)"
 !define MUI_FINISHPAGE_SHOWREADME_FUNCTION OpenDefaultPlayerSettings
-!define MUI_FINISHPAGE_SHOWREADME_NOTCHECKED
 !insertmacro MUI_PAGE_FINISH
 !insertmacro MUI_UNPAGE_CONFIRM
 !insertmacro MUI_UNPAGE_INSTFILES
@@ -53,6 +57,10 @@ Var ReuseMpv
 LangString SassyPlayerFinishLaunch ${LANG_ENGLISH} "Launch Sassy Player now"
 LangString SassyPlayerFinishDefault ${LANG_ENGLISH} "Choose default apps in Windows Settings"
 LangString SassyPlayerComponent ${LANG_ENGLISH} "Sassy Player with the built-in media browser."
+LangString SassyPlayerDesktop ${LANG_ENGLISH} "Desktop shortcut"
+LangString SassyPlayerDesktopDescription ${LANG_ENGLISH} "Put Sassy Player on the desktop."
+LangString SassyPlayerIcons ${LANG_ENGLISH} "Icons for video and music files"
+LangString SassyPlayerIconsDescription ${LANG_ENGLISH} "Files that open with Sassy Player show an icon with their type."
 LangString SassyPlayerThumbnails ${LANG_ENGLISH} "File Explorer thumbnails"
 LangString SassyPlayerThumbnailsMissing ${LANG_ENGLISH} "File Explorer thumbnails (requires Media Feature Pack)"
 LangString SassyPlayerThumbnailsDescription ${LANG_ENGLISH} "Pick a clearer frame for MP4, M4V, MOV, MKV and WebM using Windows codecs. Keeps third-party providers and default apps."
@@ -94,7 +102,13 @@ Function .onInit
   SetShellVarContext current
   SetRegView 64
   Call SelectInstalledComponents
+  Call SelectShortcutAndIcons
   ${GetParameters} $0
+  ClearErrors
+  ${GetOptions} $0 "/ONCLOSE" $1
+  ${IfNot} ${Errors}
+    StrCpy $OnClose 1
+  ${EndIf}
   ClearErrors
   ${GetOptions} $0 "/UPDATE" $1
   ${IfNot} ${Errors}
@@ -132,7 +146,14 @@ Function .onInstSuccess
     ${GetOptions} $0 "/RELAUNCH" $1
     ${IfNot} ${Errors}
       SetOutPath "$INSTDIR"
-      Exec '"$INSTDIR\sassy-player.exe"'
+      ClearErrors
+      ${GetOptions} $0 "/ELEVATED" $1
+      ${If} ${Errors}
+        Exec '"$INSTDIR\sassy-player.exe"'
+      ${Else}
+        # Explorer starts the player without this setup's administrator rights.
+        Exec '"$WINDIR\explorer.exe" "$INSTDIR\sassy-player.exe"'
+      ${EndIf}
     ${EndIf}
   ${EndIf}
 FunctionEnd
@@ -167,7 +188,11 @@ FunctionEnd
 # Every type gets a file class of its own, so Explorer can show its own icon.
 !macro RegisterMediaExtension EXT ID NAME ICON
   WriteRegStr HKCU "Software\Classes\${MEDIA_CLASS}.${ID}" "" "${NAME} media file"
-  WriteRegStr HKCU "Software\Classes\${MEDIA_CLASS}.${ID}\DefaultIcon" "" "$INSTDIR\sassy-player.exe,-${ICON}"
+  ${If} $PlainIcons == 1
+    WriteRegStr HKCU "Software\Classes\${MEDIA_CLASS}.${ID}\DefaultIcon" "" "$INSTDIR\sassy-player.exe,0"
+  ${Else}
+    WriteRegStr HKCU "Software\Classes\${MEDIA_CLASS}.${ID}\DefaultIcon" "" "$INSTDIR\sassy-player.exe,-${ICON}"
+  ${EndIf}
   WriteRegStr HKCU "Software\Classes\${MEDIA_CLASS}.${ID}\shell" "" "open"
   WriteRegStr HKCU "Software\Classes\${MEDIA_CLASS}.${ID}\shell\open" "" "Open with Sassy Player"
   WriteRegStr HKCU "Software\Classes\${MEDIA_CLASS}.${ID}\shell\open\command" "" '"$INSTDIR\sassy-player.exe" "%1"'
@@ -219,6 +244,7 @@ Section "Sassy Player" SEC_PLAYER
   SetShellVarContext current
   SetRegView 64
   Call EnsureSassyPlayerStopped
+  Call KeepIconChoice
   Call InstallBundledMpv
   SetOutPath "$INSTDIR"
   Call InstallSassyPlayerMcp
@@ -258,6 +284,16 @@ Section "Sassy Player" SEC_PLAYER
   Call InstallPluginPackage
 SectionEnd
 
+Section "$(SassyPlayerDesktop)" SEC_DESKTOP
+  # An update never brings back a shortcut that was deleted.
+  ${If} $IsUpdate != 1
+    CreateShortcut "$DESKTOP\Sassy Player.lnk" "$INSTDIR\sassy-player.exe" "" "$INSTDIR\sassy-shortcut.ico" 0
+  ${EndIf}
+SectionEnd
+
+Section "$(SassyPlayerIcons)" SEC_ICONS
+SectionEnd
+
 Section /o "$(SassyPlayerThumbnails)" SEC_THUMBNAILS
   Call InstallThumbnailProvider
 SectionEnd
@@ -270,6 +306,44 @@ Section -ShellMetadata
   ${EndIf}
   System::Call 'shell32::SHChangeNotify(i 0x08000000, i 0, p 0, p 0)'
 SectionEnd
+
+# The setup window (tools/windows-setup) passes the choices made there.
+Function SelectShortcutAndIcons
+  ClearErrors
+  ReadRegDWORD $1 HKCU "${FILE_CHOICES}" "OwnIcons"
+  ${IfNot} ${Errors}
+  ${AndIf} $1 == 0
+    !insertmacro UnselectSection ${SEC_ICONS}
+  ${EndIf}
+  ${GetParameters} $0
+  ClearErrors
+  ${GetOptions} $0 "/ICONS=" $1
+  ${IfNot} ${Errors}
+    ${If} $1 == 0
+      !insertmacro UnselectSection ${SEC_ICONS}
+    ${Else}
+      !insertmacro SelectSection ${SEC_ICONS}
+    ${EndIf}
+  ${EndIf}
+  ClearErrors
+  ${GetOptions} $0 "/DESKTOP=" $1
+  ${IfNot} ${Errors}
+  ${AndIf} $1 == 0
+    !insertmacro UnselectSection ${SEC_DESKTOP}
+  ${EndIf}
+  ClearErrors
+FunctionEnd
+
+# The player reads this value too when it registers its file types.
+Function KeepIconChoice
+  ${If} ${SectionIsSelected} ${SEC_ICONS}
+    StrCpy $PlainIcons 0
+    DeleteRegValue HKCU "${FILE_CHOICES}" "OwnIcons"
+  ${Else}
+    StrCpy $PlainIcons 1
+    WriteRegDWORD HKCU "${FILE_CHOICES}" "OwnIcons" 0
+  ${EndIf}
+FunctionEnd
 
 Function SelectInstalledComponents
   # Windows N may be missing Media Foundation. Check the native x64 DLLs
@@ -302,6 +376,8 @@ FunctionEnd
 
 !insertmacro MUI_FUNCTION_DESCRIPTION_BEGIN
   !insertmacro MUI_DESCRIPTION_TEXT ${SEC_PLAYER} "$(SassyPlayerComponent)"
+  !insertmacro MUI_DESCRIPTION_TEXT ${SEC_DESKTOP} "$(SassyPlayerDesktopDescription)"
+  !insertmacro MUI_DESCRIPTION_TEXT ${SEC_ICONS} "$(SassyPlayerIconsDescription)"
   !insertmacro MUI_DESCRIPTION_TEXT ${SEC_THUMBNAILS} "$(SassyPlayerThumbnailsDescription)"
 !insertmacro MUI_FUNCTION_DESCRIPTION_END
 
@@ -313,6 +389,8 @@ Section "Uninstall"
   Call un.RemoveThumbnailProvider
   Call un.RemovePluginPackage
   Delete "$SMPROGRAMS\Sassy Player.lnk"
+  Delete "$DESKTOP\Sassy Player.lnk"
+  DeleteRegKey HKCU "${FILE_CHOICES}"
   DeleteRegKey HKCU "${UNINSTALL_KEY}"
   DeleteRegValue HKCU "Software\RegisteredApplications" "${REGISTERED_APP_NAME}"
   DeleteRegKey HKCU "${CAPABILITIES}"

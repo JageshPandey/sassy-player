@@ -40,6 +40,11 @@ pub struct Plan {
     pub folder: PathBuf,
     /// Installed before in this folder.
     pub existing: bool,
+    /// Ask Windows to open videos and music with the player.
+    pub default_player: bool,
+    /// An own icon for every file type.
+    pub icons: bool,
+    pub desktop: bool,
     pub thumbnails: bool,
     /// Windows N has no video codecs, so there is nothing to choose.
     pub can_thumbnail: bool,
@@ -53,13 +58,22 @@ impl Plan {
             .and_then(|key| key.get_string("InstallLocation"))
             .ok()
             .map(PathBuf::from)
-            .filter(|folder| folder.join(PLAYER).is_file());
+            .filter(|folder| folder.join(PLAYER).is_file())
+            // The preview can show what someone new sees.
+            .filter(|_| cfg!(engine) || std::env::var_os("SASSY_SETUP_FRESH").is_none());
         let system =
             std::env::var_os("SystemRoot").map(|root| PathBuf::from(root).join("System32"));
         let can_thumbnail = system.is_some_and(|folder| {
             folder.join("mfplat.dll").is_file() && folder.join("mfreadwrite.dll").is_file()
         });
         Self {
+            // Someone who has the player already made these choices.
+            default_player: installed.is_none(),
+            icons: !user
+                .open(r"Software\SassyPlayer\Files")
+                .and_then(|key| key.get_u32("OwnIcons"))
+                .is_ok_and(|value| value == 0),
+            desktop: installed.is_none() || desktop_shortcut().is_some_and(|link| link.is_file()),
             existing: installed.is_some(),
             folder: installed.unwrap_or_else(|| {
                 PathBuf::from(std::env::var_os("LOCALAPPDATA").unwrap_or_default())
@@ -86,6 +100,14 @@ impl Plan {
             picked.join("SassyPlayer")
         };
     }
+}
+
+fn desktop_shortcut() -> Option<PathBuf> {
+    windows_registry::CURRENT_USER
+        .open(r"Software\Microsoft\Windows\CurrentVersion\Explorer\Shell Folders")
+        .and_then(|key| key.get_string("Desktop"))
+        .ok()
+        .map(|folder| PathBuf::from(folder).join("Sassy Player.lnk"))
 }
 
 /// Shared with the window while the setup runs.
@@ -144,17 +166,27 @@ fn work(_: &Plan, progress: &Progress) -> Result<()> {
     Ok(())
 }
 
-#[cfg(engine)]
-fn work(plan: &Plan, progress: &Progress) -> Result<()> {
-    let mut args = vec![
-        OsString::from("/S"),
-        format!("/THUMBNAILS={}", u8::from(plan.thumbnails)).into(),
-    ];
+/// What the NSIS setup is told.
+#[cfg_attr(not(any(engine, test)), allow(dead_code))]
+fn arguments(plan: &Plan) -> Vec<OsString> {
+    let mut args = vec![OsString::from("/S")];
+    for (name, on) in [
+        ("THUMBNAILS", plan.thumbnails),
+        ("ICONS", plan.icons),
+        ("DESKTOP", plan.desktop),
+    ] {
+        args.push(format!("/{name}={}", u8::from(on)).into());
+    }
     // NSIS wants the folder last and without quotes.
     let mut folder = OsString::from("/D=");
     folder.push(&plan.folder);
     args.push(folder);
-    let code = run(&args, |written| {
+    args
+}
+
+#[cfg(engine)]
+fn work(plan: &Plan, progress: &Progress) -> Result<()> {
+    let code = run(&arguments(plan), |written| {
         progress.set(written as f32 / expected(&plan.folder) as f32 * 0.97);
     })?;
     ensure!(code == 0, "setup ended with code {code}");
@@ -271,7 +303,20 @@ pub fn start_player(plan: &Plan) -> Result<()> {
     Ok(())
 }
 
-pub fn choose_default_player() -> Result<()> {
+/// The player takes every type that has no app yet. For the others Windows
+/// wants to hear it from the user, so its page opens.
+pub fn choose_default_player(plan: &Plan) -> Result<()> {
+    if !cfg!(engine) {
+        eprintln!("preview: ask Windows about the default player");
+        return Ok(());
+    }
+    if Command::new(plan.folder.join(PLAYER))
+        .arg("--make-default")
+        .spawn()
+        .is_ok()
+    {
+        return Ok(());
+    }
     let wide = |text: &str| text.encode_utf16().chain([0]).collect::<Vec<_>>();
     let page = wide("ms-settings:defaultapps?registeredAppUser=Sassy Player");
     let result = unsafe {
@@ -300,6 +345,9 @@ mod tests {
         let mut plan = Plan {
             folder: PathBuf::new(),
             existing: false,
+            default_player: true,
+            icons: true,
+            desktop: false,
             thumbnails: false,
             can_thumbnail: false,
         };
@@ -309,5 +357,15 @@ mod tests {
         assert_eq!(plan.folder, Path::new(r"D:\Apps\sassyplayer"));
         plan.choose(r"D:\".into());
         assert_eq!(plan.folder, Path::new(r"D:\SassyPlayer"));
+        assert_eq!(
+            arguments(&plan),
+            [
+                "/S",
+                "/THUMBNAILS=0",
+                "/ICONS=1",
+                "/DESKTOP=0",
+                r"/D=D:\SassyPlayer"
+            ]
+        );
     }
 }
