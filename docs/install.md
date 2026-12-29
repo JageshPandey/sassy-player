@@ -4,7 +4,14 @@
 
 1. Get **setup.exe** from the
    [latest release](https://github.com/JageshPandey/sassy-player/releases/latest).
-2. Open it and press **Install**.
+2. Open it. Three things are already ticked. Click one to leave it out.
+   - **Default player** opens your videos and music with Sassy Player. File types without an
+     app are set at once. For the others, Windows opens a page after the setup, because it only
+     accepts this choice from you.
+   - **File icons** gives every file type an icon of its own. You see them on files that open with
+     Sassy Player.
+   - **Desktop shortcut** puts the player on the desktop.
+3. Press **Install**.
 
 If Windows shows a blue warning, click **More info**, then **Run anyway**.
 
@@ -27,7 +34,7 @@ installs their own copy.
 
 **Please keep the normal folder.** The setup window lets you choose another one, and any
 folder that you can write to works. Program Files does not work well: the setup needs
-administrator rights there, and updates inside the app cannot finish.
+administrator rights there, and Windows asks for permission before every update.
 
 ## Move the app out of Program Files
 

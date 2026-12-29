@@ -1,6 +1,7 @@
 # Shortcuts
 
-Change any key in **Settings > Shortcuts**.
+Change any key in **Settings > Shortcuts**. An action can have several keys: click a key to
+replace it, or use the plus to add one more.
 
 ## Play
 
@@ -15,9 +16,33 @@ Change any key in **Settings > Shortcuts**.
 | `PageUp` / `PageDown` | Previous or next video |
 | `R` | Start again |
 | `X` / `C` / `Z` | Slower, faster, normal speed |
-| `I` / `O` / `Alt+X` | Loop start, loop end, clear loop |
 
 Right click the video and choose **Loop** to repeat this video or the playlist.
+
+## Loop sections of a video
+
+Mark the parts you want. They play one after another, and then start again.
+
+| Key | Action |
+| --- | --- |
+| `I` | A section starts here |
+| `O` | It ends here |
+| `Alt+L` | Turn the loop on or off. The sections stay |
+| `Shift+J` / `Shift+L` | Previous or next section |
+| `Alt+Z` | Undo the last change |
+| `Alt+X` | Clear all sections |
+
+1. Press `I` where a part starts and `O` where it ends. It repeats at once.
+2. Jump to another place and press `I` and `O` again. Both parts now play in turn.
+3. To mark many parts while you watch, turn the loop off with `Alt+L` first. Turn it on
+   again when you are done.
+
+- `O` without a new `I` moves the end of the section before it.
+- To correct a section, mark it again inside the old one. Sections never overlap.
+- The loop button on the player bar shows the list. There you can jump to a section, move its
+  start and end by a tenth of a second, or remove it.
+- Sections are saved with the video, but not in Incognito mode. The next time they show on the
+  seek bar, and the loop stays off until you turn it on.
 
 ## Mouse
 
@@ -50,6 +75,7 @@ sends the sound back to it.
 | `M` | Mute |
 | `A` | Next audio track |
 | `[` / `]` | Audio earlier or later |
+| `E` | Equalizer |
 
 ## Picture and window
 

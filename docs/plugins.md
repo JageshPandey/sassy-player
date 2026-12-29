@@ -1,6 +1,7 @@
 # Plugins
 
-Plugins add features. Sassy Player comes with none.
+Plugins add features. Sassy Player comes with none, and works fully without them. There is no
+public plugin shop yet, so the player hides its shop and "Browse themes" until one exists.
 
 ## Install
 

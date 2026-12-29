@@ -41,6 +41,13 @@ $env:SASSY_PLAYER_WINDOWS_SMOKE_PROFILE = "my-test"
 - Pause, play and skip with a Bluetooth headset or the media keys, also while
   another app is in front. The Windows media popup must show the same state.
 - Play a video in Incognito mode. The media popup must not show its name.
+- Switch off a Bluetooth headset while it plays the sound. The video must pause.
+- Press `E` and pull a point of the equalizer. The sound changes at once, and the bars move.
+- Mark three sections with `I` and `O`. They play in order, then start again. Close the app and
+  open the video: the sections are on the seek bar, and the loop is off.
+- Play an HDR10, an HLG and a Dolby Vision video. No picture may look gray, pink or green.
+- Run `cargo run -p sassy-setup` with `SASSY_SETUP_FRESH=1`. It shows the setup window for a new
+  computer and installs nothing.
 - Press `F` twice, `,`, `.`, `;` and `'`.
 - Change the subtitle size and position. Restart. They must be kept.
 - Zoom in, then press `Shift+Z`. The picture returns to normal.

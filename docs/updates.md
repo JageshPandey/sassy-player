@@ -32,15 +32,26 @@ powershell -ExecutionPolicy Bypass -File tools/release/release.ps1 -NoPublish
 
 ## What people see
 
-The app looks for a new version 15 seconds after it opens, then every 12 hours. When
-it finds one, a small card appears in the player:
+The app looks for a new version 15 seconds after it opens, then every 12 hours. It
+downloads the update quietly. Then a small card shows the first few lines of your list of
+changes, with two buttons:
 
-- **Update and restart** downloads the update, installs it and opens the app again.
-- **What's new** opens your list of changes.
-- **Later** closes the card until the app starts again.
+- **Restart now** installs the update and opens the app again.
+- **Later** closes the card. The update installs by itself when the player is closed.
 
-The card shows with the controls, so it never covers a playing video. The same buttons
-are in **Settings > About**. Settings, history and bookmarks stay.
+After the update, the card says once which version is installed and what is new.
+
+The card shows with the controls, so it never covers a playing video. Settings, history
+and bookmarks stay. **Settings > About > Update by itself** turns this off. Then the app only
+says that there is a new version, and downloads it after a click.
+
+**Write short lines.** The card shows up to four of them, and cuts very long ones.
+
+If the app is in Program Files, Windows asks for permission first. Such a copy never
+updates while it closes. It waits for a click on **Restart now**.
+
+Version 3.10.2 and older do not have this yet. They show the old card once more, with
+**Update and restart**.
 
 Most updates are a small download, because the video engine is only sent when it
 changed.
@@ -74,7 +85,8 @@ New-UpdateKey
   version.
 - **You published a bad version.** Fix it and send a higher version. Delete the bad
   one on the Releases page, so nobody else gets it.
-- **The update does not finish on one computer.** The app is probably in Program Files.
+- **The update does not finish on one computer.** The app may be in Program Files, and
+  the Windows question was closed.
   See [Install and remove](install.md).
 - **"Please run gh auth login".** GitHub signed you out. Run `gh auth login` in
   PowerShell and follow the steps.

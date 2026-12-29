@@ -48,8 +48,8 @@ Works on Windows 10 and 11, 64-bit.
 > certificate yet. Click **More info**, then **Run anyway**. You can compare the file
 > with the `.sha256` file on the release page.
 
-New versions arrive inside the app. It tells you when one is ready, and one click
-installs it. Every update is signed, and the app refuses anything that is not.
+New versions arrive by themselves. The app downloads them quietly, tells you in a few lines
+what is new, and installs them when you close it. Every update is signed, and the app refuses anything that is not.
 
 ## Screenshots
 
@@ -68,17 +68,20 @@ installs it. Every update is signed, and the app refuses anything that is not.
 - Remembers where you stopped in every video
 - Preview pictures on the seek bar, in four sizes
 - 10 seconds back and forward, frame by frame, and speed control
-- Bookmarks and A-B loop
+- Bookmarks
+- Section loop: mark several parts of a video, and they play one after another, again and again
 - Playlists, folders and next episode
 - Network streams: HTTP, RTSP and RTMP
 
 **Picture**
 - Uses your graphics card for smooth playback
-- HDR video, with tone mapping for normal screens
+- HDR10, HLG and Dolby Vision, with tone mapping for normal screens
 - Brightness, contrast, colors, sharpness, zoom, rotation and shape
 - One-key screenshots
 
 **Sound and subtitles**
+- Equalizer with ten bands, ready-made sound styles and live bars
+- Dolby Atmos and DTS:X to a TV, soundbar or receiver over HDMI
 - Switch audio tracks and fix the sound delay
 - Load subtitle files, and change their size, position and timing
 
