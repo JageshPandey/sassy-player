@@ -18,15 +18,16 @@ use windows_sys::Win32::{UI::Shell::ShellExecuteW, UI::WindowsAndMessaging::SW_S
 use super::{
     Controller,
     preferences::{
-        ACCENT, DEFAULT_TITLEBAR_OPACITY, DEFAULT_TRANSPORT_OPACITY, FAVORITE_DIRECTORIES,
-        FAVORITE_MEDIA, HIDE_DELAY, INCOGNITO, LANGUAGE, LAST_MEDIA_DIRECTORY,
-        MEDIA_BROWSER_OPTIONS, MOUSE, NATIVE_PLAYBACK_CONTROLS, PLUGIN_PLAYBACK_CONTROLS,
-        QUIET_KEYBOARD, SHORTCUTS, TIMELINE_PREVIEW, TIMELINE_PREVIEW_SIZE, TITLEBAR_OPACITY,
-        TRANSPORT_OPACITY, all_chords, default_chords,
+        ACCENT, AUTO_UPDATE, DEFAULT_TITLEBAR_OPACITY, DEFAULT_TRANSPORT_OPACITY,
+        FAVORITE_DIRECTORIES, FAVORITE_MEDIA, HIDE_DELAY, INCOGNITO, LANGUAGE,
+        LAST_MEDIA_DIRECTORY, LAST_VERSION, MEDIA_BROWSER_OPTIONS, MOUSE, NATIVE_PLAYBACK_CONTROLS,
+        PLUGIN_PLAYBACK_CONTROLS, QUIET_KEYBOARD, SHORTCUT_EXTRAS, SHORTCUTS, TIMELINE_PREVIEW,
+        TIMELINE_PREVIEW_SIZE, TITLEBAR_OPACITY, TRANSPORT_OPACITY, all_chords, default_chords,
+        default_extras, load_extras, tidy_extras,
     },
 };
 use crate::player::{
-    interaction::{MouseBindings, hide_delay},
+    interaction::{DEFAULT_HIDE_DELAY, MouseBindings, hide_delay},
     locale,
     toolbar::{NativePlaybackControl, PlaybackToolbarLayout},
     ui_state::{
@@ -53,6 +54,12 @@ pub(in crate::player) enum LayoutSnapshot {
     ),
 }
 
+/// Every action that can have a key.
+#[cfg(test)]
+pub(in crate::player) fn shortcut_actions() -> impl Iterator<Item = &'static str> {
+    all_chords().map(|(action, _)| action)
+}
+
 pub(super) const SPEEDS: std::ops::RangeInclusive<f64> = 0.25..=4.;
 
 /// Step on a 0.05 grid so repeated presses never accumulate binary error.
@@ -75,8 +82,12 @@ impl Controller {
         *dest = order;
         self.schedule_settings();
     }
-    pub(in crate::player) fn default_shortcut(id: &str) -> Option<&'static str> {
-        all_chords().find_map(|(key, chord)| (key == id && !chord.is_empty()).then_some(chord))
+    pub(in crate::player) fn default_shortcuts(id: &str) -> Vec<String> {
+        all_chords()
+            .filter(|(action, chord)| *action == id && !chord.is_empty())
+            .map(|(_, chord)| chord.to_owned())
+            .chain(default_extras().remove(id).into_iter().flatten())
+            .collect()
     }
     pub(in crate::player) fn reset_opacity(&mut self, title: bool) {
         let key = if title {
@@ -181,11 +192,20 @@ impl Controller {
             .unwrap_or_else(|| "system".into());
         self.ui.incognito = stored.get(INCOGNITO).is_some_and(|value| value == "true");
         self.ui.mouse = MouseBindings::load(stored.get(MOUSE));
-        self.ui.hide_delay =
-            hide_delay(stored.get(HIDE_DELAY).and_then(|s| s.parse().ok())).unwrap_or(2);
+        self.ui.hide_delay = hide_delay(stored.get(HIDE_DELAY).and_then(|s| s.parse().ok()))
+            .unwrap_or(DEFAULT_HIDE_DELAY);
         self.ui.quiet_keyboard = stored
             .get(QUIET_KEYBOARD)
             .is_some_and(|value| value == "true");
+        self.ui.auto_update = stored.get(AUTO_UPDATE).is_none_or(|value| value != "false");
+        let version = env!("CARGO_PKG_VERSION");
+        let last = stored.get(LAST_VERSION);
+        if last.is_none_or(|last| last != version) {
+            // Older versions did not save a number, but they left settings.
+            self.ui.updated = !stored.is_empty();
+            self.preferences.set(LAST_VERSION, Some(version.into()));
+            self.schedule_settings();
+        }
         self.ui.timeline_preview = stored
             .get(TIMELINE_PREVIEW)
             .is_none_or(|value| value != "false");
@@ -198,6 +218,8 @@ impl Controller {
             .preferences
             .load_shortcuts(stored.get(SHORTCUTS).map(String::as_str))
             .into();
+        self.ui.shortcut_extras =
+            load_extras(stored.get(SHORTCUT_EXTRAS), &self.ui.shortcut_bindings).into();
         let favorites = |key| {
             let mut paths: Vec<PathBuf> = stored
                 .get(key)
@@ -245,6 +267,7 @@ impl Controller {
             self.picture =
                 super::super::picture::Picture::restore(stored.get(super::preferences::PICTURE));
         }
+        self.sound = super::super::sound::Sound::restore(stored.get(super::preferences::SOUND));
         self.restore_capture_options(stored.get(super::preferences::CAPTURE_OPTIONS));
         self.subtitle_style = stored
             .get(super::preferences::SUBTITLE_STYLE)
@@ -310,9 +333,44 @@ impl Controller {
             .map(|(id, _)| Shortcut {
                 id: id.into(),
                 label: locale::label(&self.ui.language, &format!("shortcuts.actions.{id}")).into(),
-                binding: self.ui.shortcut_bindings.get(id).cloned(),
+                keys: self.ui.shortcut_keys(id),
             })
             .collect();
+    }
+
+    /// Give an action these keys and take them away from any other action.
+    fn set_shortcuts(&mut self, action: &str, keys: Vec<String>) -> Result<()> {
+        let bindings = Arc::make_mut(&mut self.ui.shortcut_bindings);
+        let extras = Arc::make_mut(&mut self.ui.shortcut_extras);
+        extras.remove(action);
+        bindings.remove(action);
+        for list in extras.values_mut() {
+            list.retain(|key| !keys.contains(key));
+        }
+        let robbed: Vec<_> = bindings
+            .iter()
+            .filter(|(_, key)| keys.contains(key))
+            .map(|(other, _)| other.clone())
+            .collect();
+        for other in robbed {
+            let next = extras
+                .get_mut(&other)
+                .filter(|list| !list.is_empty())
+                .map(|list| list.remove(0));
+            match next {
+                Some(key) => bindings.insert(other, key),
+                None => bindings.remove(&other),
+            };
+        }
+        let mut keys = keys.into_iter();
+        if let Some(first) = keys.next() {
+            bindings.insert(action.into(), first);
+            extras.insert(action.into(), keys.collect());
+        }
+        tidy_extras(bindings, extras);
+        let saved = serde_json::to_string(&*extras)?;
+        self.preferences.set(SHORTCUT_EXTRAS, Some(saved));
+        self.save_shortcuts()
     }
 
     fn save_shortcuts(&mut self) -> Result<()> {
@@ -655,17 +713,10 @@ impl Controller {
             }
             "toggleDecode" => {
                 let software = self.playback.hwdec_mode == "software";
-                if let Some(mpv) = &self.mpv {
-                    mpv.set_property(
-                        "hwdec",
-                        if software {
-                            sassy_backend_mpv::AUTO_HWDEC
-                        } else {
-                            "no"
-                        },
-                    )?;
-                }
                 self.playback.hwdec_mode = if software { "hardware" } else { "software" }.into();
+                if let Some(mpv) = &self.mpv {
+                    mpv.set_property("hwdec", self.hardware_decode())?;
+                }
                 self.pending_settings.hwdec_mode = Some(self.playback.hwdec_mode.clone());
                 self.ui.software_decode = !software;
                 self.schedule_settings();
@@ -734,8 +785,12 @@ impl Controller {
                 self.seek(0.)?;
             }
             "dismissResume" => self.dismiss_resume(),
-            "loopStart" | "loopEnd" | "clearLoop" | "addBookmark" | "openBookmark"
-            | "deleteBookmark" | "renameBookmark" => self.mark_action(kind, value)?,
+            "loopStart" | "loopEnd" | "clearLoop" | "undoSection" | "removeSection"
+            | "moveSection" | "toggleSections" | "openSection" | "nextSection"
+            | "previousSection" => self.section_action(kind, value)?,
+            "addBookmark" | "openBookmark" | "deleteBookmark" | "renameBookmark" => {
+                self.mark_action(kind, value)?
+            }
             "addSubtitlePath" => {
                 if let Some(path) = value.as_str().filter(|path| Path::new(path).is_file())
                     && self.ui.loaded
@@ -762,6 +817,26 @@ impl Controller {
             }
             "toggleLoop" => self.toggle_panel(MediaPanel::Loop),
             "toggleView" => self.toggle_panel(MediaPanel::View),
+            "toggleEqualizer" => self.toggle_panel(MediaPanel::Equalizer),
+            "openEqualizer" => {
+                if self.ui.panel != Some(MediaPanel::Equalizer) {
+                    self.toggle_panel(MediaPanel::Equalizer);
+                }
+            }
+            "soundOn" | "soundPassthrough" | "soundPreset" | "soundBand" => {
+                let mut next = self.sound;
+                match kind {
+                    "soundOn" => next.enabled = value == true,
+                    "soundPassthrough" => next.passthrough = value == true,
+                    "soundPreset" => next = next.choose(value.as_str().unwrap_or_default()),
+                    _ => {
+                        if let (Some(band), Some(gain)) = (value[0].as_u64(), value[1].as_f64()) {
+                            next = next.adjust(band as usize, gain as f32);
+                        }
+                    }
+                }
+                self.change_sound(next)?;
+            }
             "toggleBookmarks" => self.toggle_panel(MediaPanel::Bookmarks),
             "togglePlaylist" => self.ui.playlist = !self.ui.playlist,
             "closePanel" => self.ui.panel = None,
@@ -874,7 +949,7 @@ impl Controller {
                 self.reset_opacity(true);
                 self.reset_opacity(false);
             }
-            "incognito" | "quietKeyboard" | "timelinePreview" => {
+            "incognito" | "quietKeyboard" | "timelinePreview" | "autoUpdate" => {
                 if let Some(enabled) = value.as_bool() {
                     let key = if kind == "incognito" {
                         self.ui.incognito = enabled;
@@ -884,6 +959,9 @@ impl Controller {
                             self.session.make_private();
                         }
                         INCOGNITO
+                    } else if kind == "autoUpdate" {
+                        self.ui.auto_update = enabled;
+                        AUTO_UPDATE
                     } else if kind == "timelinePreview" {
                         self.ui.timeline_preview = enabled;
                         TIMELINE_PREVIEW
@@ -920,20 +998,12 @@ impl Controller {
                     self.schedule_settings();
                 }
             }
-            "recordShortcut" => self.ui.recording_shortcut = value.as_str().map(str::to_owned),
-            "assignShortcut" => {
-                if let Some(binding) = value.as_array()
-                    && let Some(action) = binding.first().and_then(Value::as_str)
-                    && (all_chords().any(|(id, _)| id == action) || action.starts_with("plugin:"))
-                {
-                    let bindings = Arc::make_mut(&mut self.ui.shortcut_bindings);
-                    bindings.remove(action);
-                    if let Some(chord) = binding.get(1).and_then(Value::as_str) {
-                        bindings.retain(|_, current| current != chord);
-                        bindings.insert(action.into(), chord.into());
-                    }
+            "recordShortcut" => self.ui.recording_shortcut = serde_json::from_value(value)?,
+            "setShortcuts" => {
+                let (action, keys): (String, Vec<String>) = serde_json::from_value(value)?;
+                if all_chords().any(|(id, _)| id == action) || action.starts_with("plugin:") {
                     self.ui.recording_shortcut = None;
-                    self.save_shortcuts()?;
+                    self.set_shortcuts(&action, keys)?;
                 }
             }
             "resetShortcuts" => {
@@ -942,6 +1012,8 @@ impl Controller {
                 self.preferences.set(MOUSE, None);
                 self.schedule_settings();
                 self.ui.shortcut_bindings = Arc::new(default_chords());
+                self.ui.shortcut_extras = Arc::new(default_extras());
+                self.preferences.set(SHORTCUT_EXTRAS, None);
                 self.save_shortcuts()?;
             }
             "openNetworkStream" => self.show_stream(),

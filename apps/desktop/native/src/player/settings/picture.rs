@@ -31,6 +31,49 @@ impl PicturePanel {
 }
 
 impl PlayerView {
+    /// Says how to see an HDR video at its best when it is shown as SDR.
+    fn hdr_hint(&self, range: &'static str, sdr_only: bool, cx: &Context<Self>) -> Div {
+        let p = self.palette;
+        let ui = &self.ui;
+        let hint = if sdr_only { "hdrOff" } else { "hdrWindows" };
+        card(p)
+            .flex_row()
+            .flex_wrap()
+            .items_center()
+            .child(
+                div()
+                    .flex_1()
+                    .min_w(px(180.))
+                    .flex()
+                    .flex_col()
+                    .gap_1()
+                    .child(
+                        div()
+                            .font_weight(FontWeight::SEMIBOLD)
+                            .child(format!("{} {range}", ui.label("settings.picture.source"))),
+                    )
+                    .child(
+                        div()
+                            .text_size(px(13.))
+                            .text_color(p.muted)
+                            .child(ui.label(&format!("settings.picture.{hint}"))),
+                    ),
+            )
+            .when(!sdr_only, |card| {
+                card.child(
+                    text_button(
+                        "windows-hdr",
+                        ui.label("settings.picture.openWindows"),
+                        p,
+                        false,
+                    )
+                    .cursor_pointer()
+                    .tab_stop(true)
+                    .on_click(cx.listener(|_, _, _, cx| cx.open_url("ms-settings:display"))),
+                )
+            })
+    }
+
     pub(super) fn picture_panel(
         &self,
         panel: PicturePanel,
@@ -216,6 +259,13 @@ impl PlayerView {
                     .collect(),
                 pal,
             ))
+            .when_some(
+                ui.dynamic_range.filter(|_| {
+                    self.picture_output()
+                        .is_some_and(|output| !output.starts_with("HDR"))
+                }),
+                |d, range| d.child(self.hdr_hint(range, current.sdr_only, cx)),
+            )
             .when_some(self.picture_output(), |d, label| {
                 d.child(
                     div()

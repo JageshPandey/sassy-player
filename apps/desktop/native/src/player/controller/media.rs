@@ -12,7 +12,7 @@ use libmpv2::Mpv;
 
 use crate::{
     media_paths::{discover_sidecar_subtitles, folder_neighbors},
-    playback_store::{Bookmark, PlaybackStore},
+    playback_store::{Bookmark, PlaybackStore, Section},
 };
 use sassy_backend_mpv::track_count;
 
@@ -121,6 +121,7 @@ pub(super) struct Discovered {
     pub paths: Vec<PathBuf>,
     pub saved: Option<Option<i64>>,
     pub bookmarks: Option<Vec<Bookmark>>,
+    pub sections: Option<Vec<Section>>,
 }
 
 impl Sidecars {
@@ -204,6 +205,9 @@ fn scan(shared: Arc<Mutex<ScanState>>) {
         let bookmarks = store
             .as_ref()
             .and_then(|db| db.bookmarks(&request.path).ok());
+        let sections = store
+            .as_ref()
+            .and_then(|db| db.sections(&request.path).ok());
         let saved = store
             .and_then(|db| db.media_settings(&request.path).ok())
             .filter(|saved| saved.has_subtitle_track_selection)
@@ -215,6 +219,7 @@ fn scan(shared: Arc<Mutex<ScanState>>) {
                 paths,
                 saved,
                 bookmarks,
+                sections,
             });
         }
     }

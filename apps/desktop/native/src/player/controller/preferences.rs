@@ -11,11 +11,16 @@ pub(super) const INCOGNITO: &str = "incognitoMode";
 pub(super) const MOUSE: &str = "stageMouseBindings";
 pub(super) const HIDE_DELAY: &str = "playbackControlsIdleSeconds";
 pub(super) const QUIET_KEYBOARD: &str = "quietKeyboardControls";
+pub(super) const AUTO_UPDATE: &str = "automaticUpdates";
+/// The version of the last start, to notice an update.
+pub(super) const LAST_VERSION: &str = "lastStartedVersion";
 pub(super) const TIMELINE_PREVIEW: &str = "timelinePreview";
 pub(super) const TIMELINE_PREVIEW_SIZE: &str = "timelinePreviewSize";
 pub(super) const TITLEBAR_OPACITY: &str = "titlebarOpacity";
 pub(super) const TRANSPORT_OPACITY: &str = "transportOpacity";
 pub(super) const SHORTCUTS: &str = "nativeShortcutBindings";
+/// Further keys of the same actions. The first key stays in `SHORTCUTS`.
+pub(super) const SHORTCUT_EXTRAS: &str = "nativeShortcutExtras";
 pub(super) const FAVORITE_DIRECTORIES: &str = "mediaFavoriteDirectories";
 pub(super) const FAVORITE_MEDIA: &str = "mediaFavoriteFiles";
 pub(super) const LAST_MEDIA_DIRECTORY: &str = "lastMediaBrowserDirectory";
@@ -31,6 +36,7 @@ pub(super) const NATIVE_PLAYBACK_CONTROLS: &str = "hiddenNativePlaybackControls"
 pub(super) const EXPORT_QUEUE: &str = "nativeVideoExportQueue";
 pub(super) const CAPTURE_OPTIONS: &str = "nativeCaptureOptions";
 pub(super) const PICTURE: &str = "nativePicture";
+pub(super) const SOUND: &str = "nativeSound";
 pub(super) const SUBTITLE_STYLE: &str = "nativeSubtitleStyle";
 pub(super) const FRAME_GENERATION_RESOLUTION: &str = "nativeFrameGenerationResolution";
 pub(super) const NEURAL_RENDERING: &str = "nativeNeuralRendering";
@@ -48,7 +54,7 @@ const STOP: (&str, &str) = ("stopPlayback", "Ctrl+Space");
 // Actions added after the first native release, absent from older profiles.
 const LATER_ACTIONS: [(&str, &str); 6] =
     [FIT_WINDOW, MONITOR, SPEED_DOWN, SPEED_UP, SPEED_RESET, STOP];
-const PICTURE_AND_MARKS: [(&str, &str); 27] = [
+const PICTURE_AND_MARKS: [(&str, &str); 32] = [
     ("cycleAudio", "A"),
     ("cycleSubtitles", "S"),
     ("subtitleEarlier", ";"),
@@ -60,6 +66,10 @@ const PICTURE_AND_MARKS: [(&str, &str); 27] = [
     ("loopStart", "I"),
     ("loopEnd", "O"),
     ("clearLoop", "Alt+X"),
+    ("toggleSections", "Alt+L"),
+    ("previousSection", "Shift+J"),
+    ("nextSection", "Shift+L"),
+    ("undoSection", "Alt+Z"),
     ("takeScreenshot", "Ctrl+E"),
     ("pictureInPicture", "Ctrl+P"),
     ("toggleView", "V"),
@@ -76,6 +86,7 @@ const PICTURE_AND_MARKS: [(&str, &str); 27] = [
     ("seekForwardLong", "Ctrl+ArrowRight"),
     ("toggleMute", "M"),
     ("searchHistory", "Ctrl+F"),
+    ("toggleEqualizer", "E"),
 ];
 
 // Saved next to the bindings once they follow the defaults of version 3.10.2.
@@ -151,6 +162,42 @@ pub(super) fn default_chords() -> BTreeMap<String, String> {
         .filter(|(_, chord)| !chord.is_empty())
         .map(|(action, chord)| (action.to_owned(), chord.to_owned()))
         .collect()
+}
+
+/// Keys that people know from other players, next to the first one.
+const SECOND_KEYS: [(&str, &[&str]); 2] = [
+    ("toggleFullscreen", &["Enter", "F11"]),
+    ("togglePlayback", &["K"]),
+];
+
+pub(super) type Extras = BTreeMap<String, Vec<String>>;
+
+pub(super) fn default_extras() -> Extras {
+    SECOND_KEYS
+        .into_iter()
+        .map(|(action, keys)| {
+            let keys = keys.iter().map(|key| (*key).to_owned()).collect();
+            (action.to_owned(), keys)
+        })
+        .collect()
+}
+
+/// One key does one thing. First keys win, and only an action that has a first
+/// key can have more of them.
+pub(super) fn tidy_extras(bindings: &BTreeMap<String, String>, extras: &mut Extras) {
+    let mut used: std::collections::HashSet<String> = bindings.values().cloned().collect();
+    extras.retain(|action, keys| {
+        keys.retain(|key| bindings.contains_key(action) && used.insert(key.clone()));
+        !keys.is_empty()
+    });
+}
+
+pub(super) fn load_extras(stored: Option<&String>, bindings: &BTreeMap<String, String>) -> Extras {
+    let mut extras = stored
+        .and_then(|value| serde_json::from_str(value).ok())
+        .unwrap_or_else(default_extras);
+    tidy_extras(bindings, &mut extras);
+    extras
 }
 
 fn decode_chords(value: &str) -> BTreeMap<String, String> {
@@ -257,10 +304,13 @@ impl Preferences {
                 MOUSE,
                 HIDE_DELAY,
                 TIMELINE_PREVIEW,
+                AUTO_UPDATE,
+                LAST_VERSION,
                 TIMELINE_PREVIEW_SIZE,
                 TITLEBAR_OPACITY,
                 TRANSPORT_OPACITY,
                 SHORTCUTS,
+                SHORTCUT_EXTRAS,
                 FAVORITE_DIRECTORIES,
                 FAVORITE_MEDIA,
                 LAST_MEDIA_DIRECTORY,
@@ -276,6 +326,7 @@ impl Preferences {
                 EXPORT_QUEUE,
                 CAPTURE_OPTIONS,
                 PICTURE,
+                SOUND,
                 SUBTITLE_STYLE,
                 FRAME_GENERATION_RESOLUTION,
                 NEURAL_RENDERING,
@@ -425,16 +476,26 @@ mod tests {
         keys.sort();
         keys.dedup();
         assert_eq!(keys.len(), chords.len());
-        // These do something of their own; see `second_key`.
-        assert!(
-            !["K", "Enter", "F11"]
-                .iter()
-                .any(|key| chords.values().any(|c| c == key))
-        );
+        // The second keys do not clash with them either.
+        assert_eq!(load_extras(None, &chords), default_extras());
         let custom = decode_chords(r#"{"togglePlaylist":"S"}"#);
         assert_eq!(custom["togglePlaylist"], "S");
         assert!(!custom.contains_key("cycleSubtitles"));
         assert_eq!(custom["cycleAudio"], "A");
+    }
+
+    #[test]
+    fn second_keys_never_take_a_key_that_is_in_use() {
+        let mut chords = default_chords();
+        chords.insert("restart".into(), "K".into());
+        let extras = load_extras(None, &chords);
+        assert!(!extras.contains_key("togglePlayback"));
+        assert_eq!(extras["toggleFullscreen"], ["Enter", "F11"]);
+        // Without a first key the others are off as well.
+        chords.remove("toggleFullscreen");
+        assert!(load_extras(None, &chords).is_empty());
+        let saved = r#"{"openMedia":["F2","F2","Space"]}"#.to_owned();
+        assert_eq!(load_extras(Some(&saved), &chords)["openMedia"], ["F2"]);
     }
 
     #[test]

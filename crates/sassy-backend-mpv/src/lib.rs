@@ -225,6 +225,126 @@ impl SoftwareRotation {
     }
 }
 
+/// The colours of a Dolby Vision stream without an HDR10 picture inside, as
+/// streaming services use it, are only right after its own conversion. libmpv's
+/// render API skips that step, so libplacebo does it before the renderer.
+/// Other profiles already look right as HDR10.
+#[derive(Debug, Default)]
+pub struct DolbyVision {
+    active: bool,
+}
+
+impl DolbyVision {
+    /// Decoding that hands complete frames to the filter.
+    pub const HWDEC: &str = "auto-copy-safe";
+    const LABEL: &str = "@sassy-dovi";
+    const FILTER: &str = "@sassy-dovi:lavfi=[libplacebo=colorspace=bt2020nc:color_primaries=bt2020:color_trc=smpte2084:range=tv:format=p010le:tonemapping=clip:peak_detect=false]";
+
+    pub fn active(&self) -> bool {
+        self.active
+    }
+
+    /// Returns true when the decoding mode must be chosen again.
+    pub fn sync(&mut self, mpv: &Mpv) -> libmpv2::Result<bool> {
+        let needed = mpv
+            .get_property::<i64>("current-tracks/video/dolby-vision-profile")
+            .is_ok_and(|profile| matches!(profile, 5 | 10 | 20));
+        if needed == self.active {
+            return Ok(false);
+        }
+        if needed {
+            mpv.command("vf", &["add", Self::FILTER])?;
+        } else {
+            mpv.command("vf", &["remove", Self::LABEL])?;
+        }
+        self.active = needed;
+        Ok(true)
+    }
+}
+
+/// How bright a video can get, in the name people know from the box.
+pub fn dynamic_range(mpv: &Mpv) -> Option<&'static str> {
+    if mpv
+        .get_property::<i64>("current-tracks/video/dolby-vision-profile")
+        .is_ok()
+    {
+        return Some("Dolby Vision");
+    }
+    match mpv
+        .get_property::<String>("video-params/gamma")
+        .ok()?
+        .as_str()
+    {
+        "pq" => Some("HDR10"),
+        "hlg" => Some("HLG"),
+        _ => None,
+    }
+}
+
+/// For example "Dolby Digital Plus + Dolby Atmos · 5.1".
+pub fn sound_format(mpv: &Mpv) -> Option<String> {
+    let text = |key: &str| {
+        mpv.get_property::<String>(key)
+            .ok()
+            .filter(|text| !text.is_empty())
+    };
+    let codec = text("current-tracks/audio/codec")?;
+    let profile = text("current-tracks/audio/codec-profile");
+    let channels = text("audio-params/hr-channels");
+    Some(sound_name(&codec, profile.as_deref(), channels.as_deref()))
+}
+
+fn sound_name(codec: &str, profile: Option<&str>, channels: Option<&str>) -> String {
+    let name = match profile {
+        Some(profile) if profile.contains("Dolby") || profile.contains("DTS") => profile.to_owned(),
+        _ => match codec {
+            "ac3" => "Dolby Digital".into(),
+            "eac3" => "Dolby Digital Plus".into(),
+            "truehd" => "Dolby TrueHD".into(),
+            "ac4" => "Dolby AC-4".into(),
+            "opus" => "Opus".into(),
+            "vorbis" => "Vorbis".into(),
+            _ if codec.starts_with("pcm") => "PCM".into(),
+            _ => codec.to_uppercase(),
+        },
+    };
+    // "5.1(side)" and "5.1" are the same to a listener.
+    let channels = channels.and_then(|all| all.split('(').next());
+    match channels {
+        Some("mono") => format!("{name} · Mono"),
+        Some("stereo") => format!("{name} · Stereo"),
+        Some(count) if !count.is_empty() => format!("{name} · {count}"),
+        _ => name,
+    }
+}
+
+#[test]
+fn sound_has_the_name_people_know() {
+    let atmos = Some("Dolby Digital Plus + Dolby Atmos");
+    assert_eq!(
+        sound_name("eac3", atmos, Some("5.1(side)")),
+        "Dolby Digital Plus + Dolby Atmos · 5.1"
+    );
+    assert_eq!(
+        sound_name("aac", Some("LC"), Some("stereo")),
+        "AAC · Stereo"
+    );
+    assert_eq!(sound_name("pcm_s16le", None, None), "PCM");
+}
+
+#[cfg(windows)]
+#[test]
+fn the_dolby_vision_step_is_accepted_and_ordinary_video_skips_it() {
+    let mpv = create_viewport(false).unwrap();
+    let mut vision = DolbyVision::default();
+    assert!(!vision.sync(&mpv).unwrap() && !vision.active());
+    mpv.command("vf", &["add", DolbyVision::FILTER]).unwrap();
+    mpv.set_property("hwdec", DolbyVision::HWDEC).unwrap();
+    vision.active = true;
+    assert!(vision.sync(&mpv).unwrap() && !vision.active());
+    assert_eq!(mpv.get_property::<String>("vf").unwrap(), "");
+}
+
 pub fn video_aspect_ratio(mpv: &Mpv) -> Option<f64> {
     let ratio = mpv
         .get_property::<f64>("video-out-params/aspect")

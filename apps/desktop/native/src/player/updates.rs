@@ -10,7 +10,7 @@ use std::{
 #[cfg(windows)]
 mod windows;
 #[cfg(windows)]
-pub(super) use windows::{check, download, install};
+pub(super) use windows::{check, download, install, install_on_close, needs_permission};
 #[cfg(unix)]
 mod unix;
 #[cfg(unix)]
@@ -20,7 +20,7 @@ pub(super) enum InstallResult {
     #[cfg(windows)]
     Ready,
     #[cfg(windows)]
-    NeedsFull(Update),
+    NeedsFull(Box<Update>),
     #[cfg(target_os = "macos")]
     Opened,
     #[cfg(unix)]

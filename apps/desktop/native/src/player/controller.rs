@@ -1,11 +1,14 @@
 mod capture;
 pub(super) mod geometry;
-pub(super) mod marks;
+mod marks;
 mod media;
 mod preferences;
+pub(super) mod sections;
 #[cfg(test)]
 mod tests;
 mod ui;
+#[cfg(test)]
+pub(super) use ui::shortcut_actions;
 pub(super) use ui::valid_accent;
 pub(super) use ui::{LayoutSnapshot, stepped_speed};
 
@@ -84,6 +87,7 @@ use super::video::{
 };
 use super::{
     browser_options::BrowserOptions,
+    sound::{self, Sound},
     subtitle_style::SubtitleStyle,
     ui_state::{HistoryEntry, NamedItem, UiState},
 };
@@ -131,6 +135,11 @@ pub(super) struct Controller {
     capture: capture::Capture,
     #[cfg(windows)]
     pub(super) picture: super::picture::Picture,
+    #[cfg(windows)]
+    dolby_vision: backend::DolbyVision,
+    sound: Sound,
+    sound_engine: sound::Engine,
+    sound_due: Option<Instant>,
     subtitle_style: SubtitleStyle,
     #[cfg(windows)]
     frame_generation_resolution: FrameGenerationResolution,
@@ -153,6 +162,9 @@ pub(super) struct Controller {
     notice_until: Option<Instant>,
     resume_prompt_until: Option<Instant>,
     bookmarks_ready: bool,
+    sections_ready: bool,
+    section_undo: Vec<Vec<crate::playback_store::Section>>,
+    section_watch: Option<sections::Watch>,
     shape_due: Option<Instant>,
     subtitle_lift: f64,
     covering: bool,
@@ -195,6 +207,11 @@ impl Controller {
             capture: capture::Capture::default(),
             #[cfg(windows)]
             picture: Default::default(),
+            #[cfg(windows)]
+            dolby_vision: Default::default(),
+            sound: Default::default(),
+            sound_engine: Default::default(),
+            sound_due: None,
             subtitle_style: SubtitleStyle::default(),
             #[cfg(windows)]
             frame_generation_resolution: FrameGenerationResolution::default(),
@@ -217,6 +234,9 @@ impl Controller {
             notice_until: None,
             resume_prompt_until: None,
             bookmarks_ready: false,
+            sections_ready: false,
+            section_undo: Vec::new(),
+            section_watch: None,
             shape_due: None,
             subtitle_lift: 0.,
             covering: false,
@@ -268,7 +288,15 @@ impl Controller {
         let media = self.current.as_ref().context("no pending media to play")?;
         let resume = self.pending_resume.context("no pending playback request")?;
         mpv.set_property("speed", self.playback.playback_speed)?;
+        #[cfg(windows)]
+        {
+            self.dolby_vision = Default::default();
+        }
         mpv.set_property("hwdec", self.hardware_decode())?;
+        self.sound_engine = Default::default();
+        if let Err(error) = self.sound_engine.apply(&mpv, self.sound) {
+            eprintln!("Restore the equalizer: {error}");
+        }
         #[cfg(windows)]
         if let Err(err) = self.picture.apply_changes(&mpv, Default::default()) {
             eprintln!("Restore video adjustments: {err}");
@@ -911,12 +939,51 @@ impl Controller {
         Ok(())
     }
 
+    pub(super) fn forget_update_note(&mut self) {
+        self.ui.updated = false;
+    }
+
+    pub(super) fn sound(&self) -> Sound {
+        self.sound
+    }
+
+    fn change_sound(&mut self, next: Sound) -> Result<()> {
+        if next == self.sound {
+            return Ok(());
+        }
+        self.sound = next;
+        self.preferences
+            .set(preferences::SOUND, Some(serde_json::to_string(&next)?));
+        self.schedule_settings();
+        if let Some(mpv) = &self.mpv {
+            let settle = self.sound_engine.apply(mpv, next)?;
+            self.sound_due = settle.then(|| Instant::now() + Duration::from_millis(600));
+        }
+        Ok(())
+    }
+
+    #[cfg(windows)]
+    fn sync_dolby_vision(&mut self, mpv: &Mpv) {
+        let result = self.dolby_vision.sync(mpv).and_then(|changed| {
+            if changed {
+                mpv.set_property("hwdec", self.hardware_decode())?;
+            }
+            Ok(())
+        });
+        if let Err(error) = result {
+            eprintln!("Sassy Player Dolby Vision: {error}");
+        }
+    }
+
     fn hardware_decode(&self) -> &'static str {
         if self.playback.hwdec_mode == "software" {
-            "no"
-        } else {
-            backend::AUTO_HWDEC
+            return "no";
         }
+        #[cfg(windows)]
+        if self.dolby_vision.active() {
+            return backend::DolbyVision::HWDEC;
+        }
+        backend::AUTO_HWDEC
     }
 
     fn apply_video_layout(&self, mpv: &Mpv) -> Result<()> {
@@ -957,6 +1024,12 @@ impl Controller {
         if self.resume_prompt_until.is_some_and(|due| now >= due) {
             self.dismiss_resume();
         }
+        if self.sound_due.is_some_and(|due| now >= due) {
+            self.sound_due = None;
+            if let Some(mpv) = &self.mpv {
+                self.sound_engine.settle(mpv)?;
+            }
+        }
         if self.settings_due.is_some_and(|due| now >= due) {
             self.flush_settings();
         }
@@ -971,6 +1044,9 @@ impl Controller {
         let mut tracks_changed = events.tracks_changed;
         let opened = match events.load {
             Some(Ok(())) => {
+                // The first frame must already have the right colours.
+                #[cfg(windows)]
+                self.sync_dolby_vision(mpv);
                 self.file_ready = Some(now);
                 false
             }
@@ -1029,6 +1105,11 @@ impl Controller {
                         self.ui.bookmarks = bookmarks.into();
                         self.bookmarks_ready = true;
                     }
+                    if !self.session.is_private()
+                        && let Some(sections) = found.sections
+                    {
+                        self.found_sections(sections);
+                    }
                     if let Some(selected) = manual {
                         if mpv.get_property::<i64>("sid").ok() != selected {
                             let _ = Self::apply_track(mpv, "sid", selected);
@@ -1044,6 +1125,8 @@ impl Controller {
                 if tracks_changed {
                     #[cfg(unix)]
                     self.rotation.sync(mpv)?;
+                    #[cfg(windows)]
+                    self.sync_dolby_vision(mpv);
                     self.refresh_tracks(mpv);
                     if self.ui.audio_only {
                         self.release_first_frame()?;
@@ -1079,10 +1162,17 @@ impl Controller {
                     None
                 };
                 if let Some(action) = self.session.observe_end(sample.eof, repeat, next) {
-                    self.finished_episode = !self.control_blocked();
+                    // The marked sections go on, also when the viewer has
+                    // looked at something after the last one.
+                    let first = self.sections_active().then(|| self.ui.sections[0].start);
+                    self.finished_episode = first.is_none() && !self.control_blocked();
                     self.stop_capture_recording();
                     self.persist_history();
                     match action {
+                        _ if first.is_some() => {
+                            self.seek(first.unwrap_or_default())?;
+                            mpv.set_property("pause", false)?;
+                        }
                         EndAction::Restart => self.restart()?,
                         EndAction::Advance(index) => self.open_index(index, false)?,
                         EndAction::Hold => {}
@@ -1120,6 +1210,8 @@ impl Controller {
             eprintln!("Sassy Player audio output: null (no usable audio output)");
         }
         self.ui.audio_codec = audio.and_then(|track| track.codec.clone());
+        self.ui.sound_format = audio.and_then(|_| backend::sound_format(mpv));
+        self.ui.dynamic_range = backend::dynamic_range(mpv);
         self.ui.audio_only = audio.is_some()
             && !self
                 .ui
@@ -1201,6 +1293,8 @@ impl Controller {
         self.ui.duration = 0.;
         self.ui.audio_only = false;
         self.ui.audio_codec = None;
+        self.ui.sound_format = None;
+        self.ui.dynamic_range = None;
         self.ui.video_aspect_ratio = None;
         self.reset_adjustments();
         self.ui.tracks = Arc::default();
@@ -1232,9 +1326,7 @@ impl Controller {
         }
         self.ui.subtitle_delay = 0.;
         self.ui.audio_delay = 0.;
-        if self.ui.loop_range != Default::default() {
-            let _ = self.set_loop_range(Default::default());
-        }
+        self.forget_sections();
         if self.ui.geometry != Default::default() {
             let _ = self.set_geometry(Default::default());
             self.shape_due = None;
@@ -1645,6 +1737,10 @@ fn local_media_directory(path: &str) -> Option<PathBuf> {
 impl Drop for Controller {
     fn drop(&mut self) {
         self.sidecars.cancel();
+        // The engine only ends when nobody else holds on to it.
+        if let Some(watch) = self.section_watch.take() {
+            watch.finish();
+        }
         self.capture.cancel_encoding();
         self.stop_capture_recording();
         if let Some(Err(error)) = self.capture.join() {

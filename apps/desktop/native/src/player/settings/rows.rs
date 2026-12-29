@@ -190,35 +190,7 @@ impl PlayerView {
                 let Target::Shortcut(action) = target else {
                     return div().into_any_element();
                 };
-                let recording = self.ui.recording_shortcut.as_ref() == Some(&action);
-                let label = if recording {
-                    self.ui.label("common.inputting")
-                } else {
-                    r.display(&r.current, &self.ui)
-                };
-                let button = text_button(id, label, p, recording)
-                    .tab_stop(true)
-                    .max_w(px(if narrow { 130. } else { 200. }));
-                command(
-                    tooltip(
-                        button,
-                        self.ui.label(if recording {
-                            "common.cancel"
-                        } else {
-                            "settings.shortcuts.change"
-                        }),
-                        p,
-                    ),
-                    "recordShortcut",
-                    if recording {
-                        Value::Null
-                    } else {
-                        json!(action)
-                    },
-                    true,
-                    cx,
-                )
-                .into_any_element()
+                self.key_buttons(&action, narrow, cx).into_any_element()
             }
             Kind::Detail => {
                 let label = if matches!(r.target, Target::Layout(_)) {
@@ -355,7 +327,11 @@ impl PlayerView {
                     _ => None,
                 },
                 matches!(r.target, Target::Mouse(_)),
-                matches!(r.target, Target::Native("incognito")),
+                match r.target {
+                    Target::Native("incognito") => 1,
+                    Target::Native("rememberLayout") => 2,
+                    _ => 0,
+                },
             );
             if last != Some(group) {
                 if !rows.is_empty() {
@@ -368,8 +344,10 @@ impl PlayerView {
                     )
                 } else if group.2 {
                     ("keyboard".into(), self.ui.label("settings.shortcuts.mouse"))
-                } else if group.3 {
+                } else if group.3 == 1 {
                     ("schedule".into(), self.ui.label("preferences.history"))
+                } else if group.3 == 2 {
+                    ("window".into(), self.ui.label("shortcuts.groups.window"))
                 } else if r.section == Section::Playback {
                     ("tracks".into(), self.ui.label("preferences.controls"))
                 } else {
@@ -445,24 +423,8 @@ impl PlayerView {
             .bg(p.control)
             .border_t_1()
             .border_color(p.line);
-        if let Some(chord) = self.preferences.conflict.as_ref() {
-            return Some(
-                content
-                    .child(
-                        div()
-                            .flex_1()
-                            .child(format!("{chord} · {}", self.ui.label("preferences.inUse"))),
-                    )
-                    .child(
-                        icon_button("conflict-close", "close", p, false).on_click(cx.listener(
-                            |v, _, _, cx| {
-                                v.preferences.conflict = None;
-                                v.preferences.dirty.set(true);
-                                cx.notify();
-                            },
-                        )),
-                    ),
-            );
+        if let Some(conflict) = self.preferences.conflict.as_ref() {
+            return Some(self.conflict_notice(conflict, content, cx));
         }
         let undo = self.preferences.undo.as_ref()?;
         Some(

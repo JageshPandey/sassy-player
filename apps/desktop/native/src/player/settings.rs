@@ -3,6 +3,8 @@ pub(super) mod layout_editor;
 mod navigation;
 mod rows;
 mod shell;
+pub(super) mod shortcuts;
+mod sound;
 mod storage;
 pub(super) use navigation::{PreferencesView, Section, WindowPreferences};
 mod ai;
@@ -270,30 +272,6 @@ impl PlayerView {
                     ),
                 ),
             )
-            .child(row_group(
-                entries
-                    .iter()
-                    .filter(|r| {
-                        r.section == Section::Appearance
-                            && matches!(
-                                r.target,
-                                entries::Target::Native("rememberLayout" | "sync")
-                            )
-                    })
-                    .map(|r| self.preference_row(r, narrow, cx).into_any_element())
-                    .collect(),
-                palette,
-            ))
-            .when(ui.layout.saved.is_some(), |d| {
-                d.child(self.setting_button(
-                    "reset-layout",
-                    "design.reset",
-                    "resetLayout",
-                    Value::Null,
-                    true,
-                    cx,
-                ))
-            })
             .child(themes)
             .child(
                 div()
@@ -433,8 +411,9 @@ impl PlayerView {
                                 entries
                                     .iter()
                                     .filter(|r| {
-                                        matches!(r.kind, entries::Kind::Slider { .. })
-                                            && r.section == Section::Appearance
+                                        r.section == Section::Appearance
+                                            && (matches!(r.kind, entries::Kind::Slider { .. })
+                                                || r.target == entries::Target::Native("sync"))
                                     })
                                     .map(|r| {
                                         self.preference_row(r, narrow || two_columns, cx)
@@ -447,7 +426,7 @@ impl PlayerView {
             )
     }
 
-    fn about(&self, cx: &Context<Self>) -> Div {
+    fn about(&self, updates: Option<&entries::Entry>, narrow: bool, cx: &Context<Self>) -> Div {
         let ui = &self.ui;
         let palette = self.palette;
         let mut body = div()
@@ -510,7 +489,20 @@ impl PlayerView {
                     .into(),
                     palette,
                 ))
-                .child(self.release_settings(cx));
+                .child(self.release_settings(cx))
+                .children(updates.map(|entry| {
+                    row_group(
+                        vec![self.preference_row(entry, narrow, cx).into_any_element()],
+                        palette,
+                    )
+                }))
+                .child(
+                    div()
+                        .px(px(4.))
+                        .text_size(px(13.))
+                        .text_color(palette.muted)
+                        .child(ui.label("settings.about.autoUpdateDescription")),
+                );
         }
         body
     }

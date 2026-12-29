@@ -99,6 +99,14 @@ pub(super) const ITEMS: &[Item] = &[
         default: true,
     },
     Item {
+        action: "toggleEqualizer",
+        label: "equalizer",
+        icon: "equalizer",
+        shortcut: Some("toggleEqualizer"),
+        group: 1,
+        default: true,
+    },
+    Item {
         action: "openFileLocation",
         label: "openFileLocation",
         icon: "folder",

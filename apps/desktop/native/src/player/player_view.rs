@@ -10,8 +10,10 @@ mod history_search;
 mod input;
 mod opening;
 mod power;
+mod sections;
 pub(super) use opening::FileRequest;
 pub(super) mod controls;
+mod equalizer;
 mod media_details;
 pub(super) use media_details::MediaDetails;
 #[cfg(windows)]
@@ -20,6 +22,8 @@ mod live_buttons;
 #[cfg(windows)]
 mod media_keys;
 mod media_properties;
+#[cfg(windows)]
+mod meter;
 mod mini_player;
 mod monitor;
 mod picture_in_picture;
@@ -194,6 +198,8 @@ pub(super) struct PlayerView {
     pan_from: Option<Point<Pixels>>,
     floating: Option<picture_in_picture::FloatingPlayer>,
     bookmark_rename: Option<bookmarks::Rename>,
+    /// The section whose start and end can be adjusted.
+    section_edit: Option<usize>,
     history_search: history_search::HistorySearch,
     stage_press: Option<Point<Pixels>>,
     single_click: Option<Task<()>>,
@@ -213,6 +219,7 @@ pub(super) struct PlayerView {
     pub(super) slider_drag: Option<super::widgets::SliderDrag>,
     pub(super) seek_preview: Option<f64>,
     timeline_preview: seek_preview::SeekPreview,
+    equalizer: equalizer::EqualizerView,
     topmost: bool,
     #[cfg(windows)]
     guest_surfaces: std::collections::BTreeMap<u32, super::video::ViewportSurface>,
@@ -223,6 +230,9 @@ pub(super) struct PlayerView {
     pub(super) update_status: UpdateStatus,
     /// The update notice was closed. It comes back the next time the app starts.
     update_notice_closed: bool,
+    /// Downloads in the background. Nothing is shown until it is ready.
+    update_quiet: bool,
+    update_news: Option<crate::updater::Update>,
     update_smoke: Option<UpdateSmoke>,
     smoke_playing: bool,
     #[cfg(unix)]
@@ -451,6 +461,7 @@ impl PlayerView {
             pan_from: None,
             floating: None,
             bookmark_rename: None,
+            section_edit: None,
             history_search: history_search::HistorySearch::new(cx),
             stage_press: None,
             single_click: None,
@@ -472,6 +483,7 @@ impl PlayerView {
             slider_drag: None,
             seek_preview: None,
             timeline_preview: Default::default(),
+            equalizer: None,
             topmost: false,
             #[cfg(windows)]
             guest_surfaces: Default::default(),
@@ -480,6 +492,8 @@ impl PlayerView {
             show_history: false,
             update_status: UpdateStatus::default(),
             update_notice_closed: false,
+            update_quiet: false,
+            update_news: None,
             update_smoke,
             smoke_playing: false,
             #[cfg(unix)]
@@ -854,6 +868,9 @@ impl PlayerView {
         }
         if !Arc::ptr_eq(&self.ui.bookmarks, &state.bookmarks) {
             self.bookmark_rename = None;
+        }
+        if self.ui.sections.len() != state.sections.len() {
+            self.section_edit = None;
         }
         self.ui = state;
         if self.floating.is_some() && (self.ui.media.is_none() || self.ui.audio_only) {
@@ -1295,13 +1312,16 @@ impl PlayerView {
             }
             "closeUpdateNotice" => {
                 self.update_notice_closed = true;
+                self.controller.forget_update_note();
                 cx.notify();
                 return;
             }
             "showUpdateNotes" => {
-                if let UpdateStatus::Available(update, _) = &self.update_status {
-                    cx.open_url(&update.notes_url());
-                }
+                let url = match &self.update_news {
+                    Some(update) => update.notes_url(),
+                    None => crate::updater::notes_url(env!("CARGO_PKG_VERSION")),
+                };
+                cx.open_url(&url);
                 return;
             }
             "downloadUpdate" => {
@@ -1790,7 +1810,9 @@ impl Render for PlayerView {
         let pinned = modal
             || self.has_playback_control_popup()
             || self.seek_preview.is_some()
-            || self.slider_drag.is_some();
+            || self.slider_drag.is_some()
+            // A new section is easier to understand on the timeline.
+            || self.indicator.shows("repeat");
         // Some backends deliver the first move before the native hover change.
         let hovered =
             !self.pointer_exited && (window.is_window_hovered() || self.last_pointer.is_some());
@@ -1887,6 +1909,7 @@ impl Render for PlayerView {
         } else if has_panel || !panel.is_mounted() {
             self.leaving = (None, false);
         }
+        self.sync_equalizer(reduced, cx);
         let section_motion = self.settings_entrance.frame(
             self.ui
                 .settings

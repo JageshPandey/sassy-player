@@ -93,11 +93,7 @@ impl Entry {
                 .find(|opt| opt.value == *value)
                 .map(|item| item.label.clone())
                 .unwrap_or_else(|| ui.label("common.unset")),
-            _ if value.is_null() => ui.label(if matches!(self.kind, Kind::Shortcut) {
-                "common.unset"
-            } else {
-                "preferences.automatic"
-            }),
+            _ if value.is_null() => ui.label("preferences.automatic"),
             _ if matches!(self.target, Target::Layout(_)) => {
                 ui.label(if value == &Value::Bool(true) {
                     "layout.customize"
@@ -123,6 +119,20 @@ impl Entry {
                 format!("{:.0}%", value.as_f64().unwrap_or_default() * 100.).into()
             }
             Kind::Steps(..) => format!("{value}%").into(),
+            Kind::Shortcut => {
+                let keys: Vec<_> = value
+                    .as_array()
+                    .into_iter()
+                    .flatten()
+                    .filter_map(Value::as_str)
+                    .map(|chord| super::shortcuts::caps(chord).join("+"))
+                    .collect();
+                if keys.is_empty() {
+                    ui.label("common.unset")
+                } else {
+                    keys.join(", ").into()
+                }
+            }
             _ => value
                 .as_str()
                 .map(str::to_owned)
@@ -294,8 +304,8 @@ impl Entry {
             Section::Shortcuts,
             &format!("shortcuts.actions.{id}"),
             Target::Shortcut(id.clone()),
-            json!(shortcut.binding),
-            json!(Controller::default_shortcut(id)),
+            json!(shortcut.keys),
+            json!(Controller::default_shortcuts(id)),
             Kind::Shortcut,
         );
         row.title = shortcut.label.clone().into();
@@ -336,14 +346,6 @@ impl PlayerView {
                 kind,
             ));
         };
-        native(
-            Appearance,
-            "design.remember",
-            "rememberLayout",
-            json!(ui.layout.enabled),
-            json!(false),
-            Switch,
-        );
         let mut theme = ui.choice.clone();
         let standard = catalog::Choice::default();
         theme.icons = None;
@@ -357,14 +359,16 @@ impl PlayerView {
             json!(standard),
             Detail,
         );
-        native(
-            Appearance,
-            "design.icons",
-            "icons",
-            json!(ui.choice.icons),
-            Value::Null,
-            Detail,
-        );
+        if self.has_icon_packs() {
+            native(
+                Appearance,
+                "design.icons",
+                "icons",
+                json!(ui.choice.icons),
+                Value::Null,
+                Detail,
+            );
+        }
         native(
             Appearance,
             "design.sync",
@@ -431,7 +435,7 @@ impl PlayerView {
             "settings.playback.controlsIdle",
             "controlsIdle",
             json!(ui.hide_delay),
-            json!(3),
+            json!(crate::player::interaction::DEFAULT_HIDE_DELAY),
             Options(delays),
         );
         for (id, flag, initial) in [
@@ -462,6 +466,22 @@ impl PlayerView {
                 );
             }
         }
+        native(
+            Playback,
+            "design.remember",
+            "rememberLayout",
+            json!(ui.layout.enabled),
+            json!(false),
+            Switch,
+        );
+        native(
+            About,
+            "settings.about.autoUpdate",
+            "autoUpdate",
+            json!(ui.auto_update),
+            json!(true),
+            Switch,
+        );
         for (menu, section) in [(false, Toolbar), (true, Menu)] {
             rows.push(Entry::new(
                 ui,
@@ -496,6 +516,29 @@ impl PlayerView {
                 .chain(self.plugin_shortcuts().iter())
                 .map(|s| Entry::shortcut(ui, s)),
         );
+        let sound = self.controller.sound();
+        let flag = |key: &str, command, on: bool| {
+            let target = Target::Native(command);
+            Entry::new(ui, Sound, key, target, json!(on), json!(false), Switch)
+        };
+        rows.push(flag("sound.equalizer", "soundOn", sound.enabled));
+        let presets = sound
+            .choices()
+            .map(|name| OptionItem::new(json!(name), ui.label(&format!("sound.presets.{name}"))));
+        rows.push(Entry::new(
+            ui,
+            Sound,
+            "sound.preset",
+            Target::Native("soundPreset"),
+            json!(sound.preset()),
+            json!("flat"),
+            Options(presets.collect()),
+        ));
+        rows.push(flag(
+            "sound.passthrough",
+            "soundPassthrough",
+            sound.passthrough,
+        ));
         let style = self.controller.subtitle_style();
         for (key, command, percent, default, steps) in [
             (
@@ -701,19 +744,8 @@ impl PlayerView {
             Target::Native(key) => self.send(key, value, cx),
             Target::Mouse(gesture) => self.send("assignMouse", json!([gesture, value]), cx),
             Target::Shortcut(id) => {
-                if let Some(chord) = value.as_str()
-                    && self
-                        .ui
-                        .shortcut_bindings
-                        .iter()
-                        .any(|(other, c)| other != id && c == chord)
-                {
-                    self.preferences.conflict = Some(chord.to_owned());
-                    self.preferences.dirty.set(true);
-                    cx.notify();
-                    return false;
-                }
-                self.send("assignShortcut", json!([id, value]), cx);
+                let keys: Vec<String> = serde_json::from_value(value).unwrap_or_default();
+                return self.set_keys(id, keys, cx);
             }
             Target::Layout(menu) => self.send(
                 if *menu {
@@ -769,21 +801,24 @@ mod tests {
     #[test]
     fn unbound_and_explicitly_cleared_shortcuts_are_distinct() {
         let ui = UiState::default();
-        let shortcut = |id: &str, binding: Option<&str>| {
+        let shortcut = |id: &str, keys: &[&str]| {
             Entry::shortcut(
                 &ui,
                 &Shortcut {
                     id: id.into(),
                     label: id.into(),
-                    binding: binding.map(str::to_owned),
+                    keys: keys.iter().map(|key| (*key).to_owned()).collect(),
                 },
             )
         };
-        assert!(!shortcut("toggleFrameGeneration", None).modified);
-        assert!(!shortcut("plugin:example:overlay", None).modified);
-        assert!(shortcut("plugin:example:overlay", Some("Ctrl+L")).modified);
-        assert!(shortcut("openMedia", None).modified);
-        assert!(!shortcut("openMedia", Some("Ctrl+O")).modified);
+        assert!(!shortcut("toggleFrameGeneration", &[]).modified);
+        assert!(!shortcut("plugin:example:overlay", &[]).modified);
+        assert!(shortcut("plugin:example:overlay", &["Ctrl+L"]).modified);
+        assert!(shortcut("openMedia", &[]).modified);
+        assert!(!shortcut("openMedia", &["Ctrl+O"]).modified);
+        let several = shortcut("toggleFullscreen", &["F", "Enter", "F11"]);
+        assert!(!several.modified);
+        assert_eq!(several.display(&several.current, &ui), "F, Enter, F11");
     }
 
     #[test]

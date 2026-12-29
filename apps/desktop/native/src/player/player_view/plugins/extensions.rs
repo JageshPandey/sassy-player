@@ -61,7 +61,7 @@ impl PlayerView {
             .map(|e| {
                 let id = e.key();
                 Shortcut {
-                    binding: self.ui.shortcut_bindings.get(&id).cloned(),
+                    keys: self.ui.shortcut_keys(&id),
                     id,
                     label: format!("{} · {}", e.name, e.label),
                 }

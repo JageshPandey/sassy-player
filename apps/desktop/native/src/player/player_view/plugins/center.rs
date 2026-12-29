@@ -267,6 +267,10 @@ pub(super) struct Center {
     version: u64,
 }
 impl Center {
+    /// The app ships without a store. It opens once a source is added.
+    pub(super) fn has_store(&self) -> bool {
+        catalog::market::configured(self.testing()) || !self.sources.is_empty()
+    }
     pub(super) fn testing(&self) -> bool {
         self.store.testing
     }
@@ -320,6 +324,10 @@ impl super::PluginPanel {
 }
 
 impl PlayerView {
+    pub(in crate::player) fn has_plugin_store(&self) -> bool {
+        self.plugins.center.has_store()
+    }
+
     fn refresh_catalog(&mut self, cx: &mut Context<Self>) {
         self.end_trial(cx);
         let state = &mut self.plugins.center;
@@ -751,7 +759,17 @@ impl PlayerView {
         let row = || div().flex().flex_wrap().items_center().gap_2();
         let bar = row()
             .child(b("tab", "0", tr("installed"), state.page == 0, true))
-            .child(b("tab", "1", tr("market"), true, true))
+            .child(b(
+                "tab",
+                "1",
+                tr(if state.has_store() {
+                    "market"
+                } else {
+                    "addSource"
+                }),
+                state.page == 1,
+                true,
+            ))
             .child(b(
                 "tab",
                 "2",
@@ -796,7 +814,20 @@ impl PlayerView {
                             .child(tr("empty")),
                     )
                     .child(
-                        row().child(b("tab", "1", tr("browse"), true, true).id("browse-official")),
+                        row().child(
+                            b(
+                                "tab",
+                                "1",
+                                tr(if state.has_store() {
+                                    "browse"
+                                } else {
+                                    "addSource"
+                                }),
+                                false,
+                                true,
+                            )
+                            .id("browse-official"),
+                        ),
                     ),
             );
         }

@@ -234,7 +234,7 @@ fn snapshots_share_lists_and_keep_previous_selection_and_bindings() -> Result<()
     assert_eq!(first.queue.len(), 2);
     assert_eq!(controller.ui.queue_index, Some(0));
     let (action, old) = first.shortcut_bindings.first_key_value().unwrap();
-    controller.action("assignShortcut", json!([action, "ctrl-alt-k"]))?;
+    controller.action("setShortcuts", json!([action, ["ctrl-alt-k"]]))?;
     assert_eq!(first.shortcut_bindings.get(action), Some(old));
     assert_eq!(controller.ui.shortcut_bindings[action], "ctrl-alt-k");
     Ok(())
@@ -757,6 +757,7 @@ fn context_menu_is_compact_configurable_and_independent_of_playback_bar() -> Res
             "openNetworkStream",
             "togglePlaylist",
             "cycleLoop",
+            "toggleEqualizer",
             "toggleFullscreen",
             "toggleAlwaysOnTop",
             "openSettings"
@@ -772,6 +773,7 @@ fn context_menu_is_compact_configurable_and_independent_of_playback_bar() -> Res
             "openNetworkStream",
             "togglePlaylist",
             "cycleLoop",
+            "toggleEqualizer",
             "openFileLocation",
             "mediaProperties",
             "takeScreenshot",
@@ -797,6 +799,7 @@ fn context_menu_is_compact_configurable_and_independent_of_playback_bar() -> Res
         "togglePlayback",
         "togglePlaylist",
         "cycleLoop",
+        "toggleEqualizer",
         "toggleFullscreen",
         plugin,
     ] {
@@ -842,6 +845,62 @@ fn the_menu_shows_and_changes_the_loop_mode_and_stays_open() -> Result<()> {
         c.action("contextItem", json!("cycleLoop"))?;
         assert_eq!(shown(&c), (mode.to_owned(), name.to_owned()));
     }
+    Ok(())
+}
+
+#[test]
+fn an_action_can_have_several_keys_and_a_key_has_one_action() -> Result<()> {
+    let profile = tempfile::tempdir()?;
+    let open = || Controller::with_storage(profile.path().to_owned(), Vec::new());
+    let mut c = open();
+    assert_eq!(
+        c.ui.shortcut_keys("toggleFullscreen"),
+        ["F", "Enter", "F11"]
+    );
+    assert_eq!(c.ui.shortcut_owner("K"), Some("togglePlayback"));
+    c.action("setShortcuts", json!(["restart", ["R", "K", "F", "K"]]))?;
+    assert_eq!(c.ui.shortcut_keys("restart"), ["R", "K", "F"]);
+    // The next key moves up when an action loses its first one.
+    assert_eq!(c.ui.shortcut_keys("toggleFullscreen"), ["Enter", "F11"]);
+    assert_eq!(c.ui.shortcut_keys("togglePlayback"), ["Space"]);
+    c.action("setShortcuts", json!(["openMedia", []]))?;
+    drop(c);
+    let mut c = open();
+    assert_eq!(c.ui.shortcut_keys("restart"), ["R", "K", "F"]);
+    assert_eq!(c.ui.shortcut_keys("toggleFullscreen"), ["Enter", "F11"]);
+    assert!(c.ui.shortcut_keys("openMedia").is_empty());
+    assert_eq!(c.ui.shortcut_owner("Ctrl+O"), None);
+    c.action("resetShortcuts", Value::Null)?;
+    drop(c);
+    let c = open();
+    for row in c.ui.shortcut_rows.iter() {
+        assert_eq!(row.keys, Controller::default_shortcuts(&row.id));
+    }
+    Ok(())
+}
+
+#[test]
+fn the_equalizer_is_saved_and_can_be_opened_from_the_menu() -> Result<()> {
+    use crate::player::ui_state::MediaPanel;
+    let profile = tempfile::tempdir()?;
+    let mut c = test_controller(profile.path())?;
+    assert!(!c.sound().enabled);
+    c.action("contextItem", json!("toggleEqualizer"))?;
+    assert_eq!(c.ui.panel, Some(MediaPanel::Equalizer));
+    c.action("openEqualizer", Value::Null)?;
+    assert_eq!(c.ui.panel, Some(MediaPanel::Equalizer));
+    c.action("soundPreset", json!("bass"))?;
+    c.action("soundBand", json!([9, 3.]))?;
+    // Unknown bands and values change nothing.
+    let sound = c.sound();
+    c.action("soundBand", json!([99, 3.]))?;
+    c.action("soundPreset", json!("nothing"))?;
+    assert_eq!(c.sound(), sound);
+    c.flush_settings();
+    drop(c);
+    let c = test_controller(profile.path())?;
+    assert_eq!(c.sound(), sound);
+    assert_eq!((c.sound().gains[0], c.sound().gains[9]), (6., 3.));
     Ok(())
 }
 
@@ -973,4 +1032,79 @@ fn subtitles_rise_only_as_far_as_the_controls_require() -> Result<()> {
     c.lift_subtitles(0.);
     assert_eq!(position(), 100.);
     Ok(())
+}
+
+#[test]
+fn sections_are_marked_with_two_keys_saved_and_undone() -> Result<()> {
+    use crate::playback_store::Section;
+    let profile = tempfile::tempdir()?;
+    let mut c = test_controller(profile.path())?;
+    let video = profile.path().join("a.mp4");
+    std::fs::write(&video, b"video")?;
+    c.current = Some(Media::local(video.to_string_lossy().into_owned()));
+    c.ui.loaded = true;
+    c.ui.duration = 100.;
+    let mark = |c: &mut Controller, start: f64, end: f64| -> Result<()> {
+        c.ui.position = start;
+        c.action("loopStart", Value::Null)?;
+        c.ui.position = end;
+        c.action("loopEnd", Value::Null)
+    };
+    let part = |start, end| Section { start, end };
+    mark(&mut c, 40., 50.)?;
+    assert!(c.ui.section_loop, "the first one repeats at once");
+    // Nothing jumps while a section is being marked.
+    c.action("loopStart", Value::Null)?;
+    assert!(!c.sections_active());
+    c.action("undoSection", Value::Null)?;
+    assert!(c.sections_active());
+    // A paused loop collects more sections without starting.
+    c.action("toggleSections", Value::Null)?;
+    mark(&mut c, 10., 20.)?;
+    assert_eq!(*c.ui.sections, [part(10., 20.), part(40., 50.)]);
+    assert!(!c.ui.section_loop);
+    c.action("moveSection", json!([0, "end", 0.5]))?;
+    c.action("moveSection", json!([0, "start", -50.]))?;
+    assert_eq!(c.ui.sections[0], part(0., 20.5));
+    c.action("moveSection", json!([0, "end", 500.]))?;
+    assert_eq!(c.ui.sections[0].end, 40., "sections never overlap");
+    let source = c.marks_source().unwrap();
+    assert_eq!(
+        c.store()?
+            .sections(&source)
+            .map_err(anyhow::Error::msg)?
+            .len(),
+        2
+    );
+    c.action("clearLoop", Value::Null)?;
+    assert!(c.ui.sections.is_empty() && !c.ui.section_loop);
+    c.action("undoSection", Value::Null)?;
+    assert_eq!(c.ui.sections.len(), 2);
+    // They are back the next time, but the video plays as usual.
+    c.forget_sections();
+    c.read_sections()?;
+    assert_eq!(c.ui.sections.len(), 2);
+    assert!(!c.sections_active());
+    Ok(())
+}
+
+#[test]
+fn the_familiar_keys_never_change() {
+    let keys = preferences::default_chords();
+    for (action, key) in [
+        ("togglePlayback", "Space"),
+        ("toggleFullscreen", "F"),
+        ("loopStart", "I"),
+        ("loopEnd", "O"),
+        ("clearLoop", "Alt+X"),
+        ("skipBack", "J"),
+        ("skipAhead", "L"),
+        ("resetView", "Shift+Z"),
+        ("toggleMute", "M"),
+        ("speedReset", "Z"),
+    ] {
+        assert_eq!(keys.get(action).map(String::as_str), Some(key));
+    }
+    let different: std::collections::HashSet<_> = keys.values().collect();
+    assert_eq!(different.len(), keys.len(), "one key does one thing");
 }

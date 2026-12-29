@@ -72,7 +72,7 @@ impl PlayerView {
             .child(
                 seek_slider(position, self.ui.duration, self.seek_growth, palette, cx)
                     .children(self.hovered_stretch(position))
-                    .children(self.timeline_marks()),
+                    .children(self.timeline_marks(position)),
             )
             .child(toggle_time("duration", total_time, palette.text, true));
         let play = self.play_button(layout.play, cx);

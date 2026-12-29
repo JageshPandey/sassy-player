@@ -27,6 +27,7 @@ mod plugin_open;
 mod remote_gpu;
 mod search;
 mod settings;
+mod sound;
 mod subtitle_style;
 mod theme;
 mod toolbar;
@@ -161,6 +162,14 @@ pub fn run() {
     {
         if let Err(error) = capture::export::offline::process() {
             eprintln!("Offline processing failed: {error:#}");
+            std::process::exit(1);
+        }
+        return;
+    }
+    #[cfg(windows)]
+    if std::env::args_os().nth(1).as_deref() == Some(std::ffi::OsStr::new("--make-default")) {
+        if let Err(error) = crate::shell_preview::make_default_player() {
+            eprintln!("Default player: {error}");
             std::process::exit(1);
         }
         return;

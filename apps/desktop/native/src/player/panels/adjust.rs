@@ -1,9 +1,8 @@
 //! The smaller controls that share the playback panels: delays, the picture,
-//! screenshots and the A-B loop.
+//! screenshots and the marks on the timeline.
 use gpui::{Context, Div, SharedString, Stateful, div, prelude::*, px};
 use serde_json::{Value, json};
 
-use super::exact_time;
 use crate::player::{
     controller::geometry::{ASPECTS, Geometry},
     player_view::PlayerView,
@@ -352,64 +351,8 @@ impl PlayerView {
             )
     }
 
-    pub(super) fn loop_range_controls(&self, cx: &Context<Self>) -> Div {
-        let p = self.palette;
-        let ui = &self.ui;
-        let range = ui.loop_range;
-        let mark = |id: &'static str, label: &str, at: Option<f64>| {
-            let label = ui.label(label);
-            let text = match at {
-                Some(at) => SharedString::from(format!("{label} · {}", exact_time(at))),
-                None => label,
-            };
-            command(
-                text_button(id, text, p, at.is_some()),
-                id,
-                Value::Null,
-                ui.loaded,
-                cx,
-            )
-        };
-        div()
-            .flex()
-            .flex_col()
-            .gap_2()
-            .border_t_1()
-            .border_color(p.line)
-            .mt_2()
-            .pt_3()
-            .child(
-                div()
-                    .flex()
-                    .items_center()
-                    .justify_between()
-                    .child(section_label(ui.label("loop.range.title"), p))
-                    .children(
-                        range
-                            .complete()
-                            .map(|(start, end)| note(format!("{:.1} s", end - start), p)),
-                    ),
-            )
-            .child(note(ui.label("loop.range.hint"), p))
-            .child(
-                div()
-                    .flex()
-                    .flex_wrap()
-                    .gap_2()
-                    .child(mark("loopStart", "loop.range.start", range.start))
-                    .child(mark("loopEnd", "loop.range.end", range.end))
-                    .child(command(
-                        text_button("clearLoop", ui.label("common.clear"), p, false),
-                        "clearLoop",
-                        Value::Null,
-                        range != Default::default(),
-                        cx,
-                    )),
-            )
-    }
-
-    /// The repeated part and the bookmarks, drawn over the seek bar.
-    pub(in crate::player) fn timeline_marks(&self) -> Vec<Div> {
+    /// The bookmarks and the marked sections, drawn over the seek bar.
+    pub(in crate::player) fn timeline_marks(&self, position: f64) -> Vec<Div> {
         let p = self.palette;
         let duration = self.ui.duration;
         if duration <= 0. {
@@ -431,28 +374,7 @@ impl PlayerView {
                     .bg(p.text)
             })
             .collect();
-        let range = self.ui.loop_range;
-        if let Some((start, end)) = range.complete() {
-            marks.push(
-                div()
-                    .absolute()
-                    .left(place(start))
-                    .w(place(end - start))
-                    .bottom(px(1.))
-                    .h(px(2.))
-                    .bg(p.accent),
-            );
-        }
-        marks.extend([range.start, range.end].into_iter().flatten().map(|at| {
-            div()
-                .absolute()
-                .left(place(at))
-                .ml(px(-1.))
-                .top(px(2.))
-                .bottom(px(1.))
-                .w(px(2.))
-                .bg(p.accent)
-        }));
+        marks.extend(self.section_marks(position));
         marks
     }
 }

@@ -46,6 +46,14 @@ impl Place {
     fn time(self) -> Duration {
         Duration::from_millis(if self == Self::Centre { 320 } else { 1100 })
     }
+
+    /// Sections also say which key comes next.
+    fn reading_time(glyph: &str) -> Duration {
+        match glyph {
+            "repeat" => Duration::from_millis(2400),
+            _ => Self::of(glyph).time(),
+        }
+    }
 }
 
 /// The confirmation on screen. It stays here until it has faded out.
@@ -67,6 +75,14 @@ impl Indicator {
         }
         self.shown = Some((glyph, value));
         self.present = true;
+    }
+
+    pub(super) fn shows(&self, glyph: &str) -> bool {
+        self.present
+            && self
+                .shown
+                .as_ref()
+                .is_some_and(|(shown, _)| *shown == glyph)
     }
 
     /// Returns whether another frame is needed.
@@ -111,7 +127,7 @@ impl PlayerView {
         cx: &mut Context<Self>,
     ) {
         self.indicator.show(glyph, value);
-        let timer = cx.background_executor().timer(Place::of(glyph).time());
+        let timer = cx.background_executor().timer(Place::reading_time(glyph));
         self.feedback_task = Some(cx.spawn(async move |view, cx| {
             timer.await;
             let _ = view.update(cx, |view, cx| {

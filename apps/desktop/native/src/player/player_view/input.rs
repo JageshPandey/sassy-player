@@ -308,18 +308,7 @@ impl PlayerView {
 
     fn shortcut_action(&self, event: &KeyDownEvent) -> Option<String> {
         let chord = shortcut_chord(&event.keystroke)?;
-        self.ui
-            .shortcut_bindings
-            .iter()
-            .find_map(|(action, binding)| (binding == &chord).then(|| action.clone()))
-            // Other well-known keys keep working while nothing else uses them.
-            .or_else(|| {
-                let action = second_key(&chord)?;
-                self.ui
-                    .shortcut_bindings
-                    .contains_key(action)
-                    .then(|| action.into())
-            })
+        self.ui.shortcut_owner(&chord).map(str::to_owned)
     }
 
     // A separate preferences window may be in front of a browser, stream
@@ -331,14 +320,14 @@ impl PlayerView {
         cx: &mut Context<Self>,
     ) {
         let key = event.keystroke.key.as_str();
-        if let Some(action) = self.ui.recording_shortcut.clone() {
+        if let Some((action, slot)) = self.ui.recording_shortcut.clone() {
             cx.stop_propagation();
             match key {
                 "escape" => self.send("recordShortcut", Value::Null, cx),
-                "delete" | "backspace" => self.send("assignShortcut", json!([action, null]), cx),
+                "delete" | "backspace" => self.change_key(&action, slot, None, cx),
                 _ => {
                     if let Some(chord) = shortcut_chord(&event.keystroke) {
-                        self.send("assignShortcut", json!([action, chord]), cx);
+                        self.change_key(&action, slot, Some(chord), cx);
                     }
                 }
             }
@@ -661,23 +650,6 @@ fn begin_native_move(window: &Window, event: &MouseMoveEvent) {
             packed,
         );
     }
-}
-
-/// Keys that people know from other players, next to the ones in Settings.
-fn second_key(chord: &str) -> Option<&'static str> {
-    match chord {
-        "Enter" | "F11" => Some("toggleFullscreen"),
-        "K" => Some("togglePlayback"),
-        _ => None,
-    }
-}
-
-#[test]
-fn k_plays_and_enter_fills_the_screen() {
-    assert_eq!(second_key("K"), Some("togglePlayback"));
-    assert_eq!(second_key("Enter"), Some("toggleFullscreen"));
-    assert_eq!(second_key("F11"), Some("toggleFullscreen"));
-    assert_eq!(second_key("Ctrl+K"), None);
 }
 
 fn shortcut_chord(keystroke: &Keystroke) -> Option<String> {

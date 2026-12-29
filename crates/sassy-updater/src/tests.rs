@@ -453,3 +453,22 @@ fn the_key_in_the_app_accepts_a_signature_from_the_release_script() {
     verify_signature(&key, text.as_bytes(), &signature).unwrap();
     assert!(verify_signature(&key, b"something else", &signature).is_err());
 }
+
+#[test]
+fn the_news_are_short_plain_lines() {
+    let notes = "# Sassy Player 4.0.0\r\n\r\nA big one.\r\n\r\n## Highlights\r\n\r\n- An **equalizer**, press `E`\r\n  over the video.\r\n- Two\r\n- Three\r\n- Four\r\n- Five\r\n\r\n## Install\r\n\r\n- Download it\r\n";
+    assert_eq!(
+        highlights(notes),
+        [
+            "An equalizer, press E over the video.",
+            "Two",
+            "Three",
+            "Four"
+        ]
+    );
+    assert!(highlights("No list here.").is_empty());
+    let long = highlights(&format!("- {}", "word ".repeat(80)));
+    assert!(long[0].chars().count() <= 110 && long[0].ends_with("word…"));
+    let own = include_str!("../../../docs/releases/v3.10.2.md");
+    assert_eq!(highlights(own).len(), 4);
+}

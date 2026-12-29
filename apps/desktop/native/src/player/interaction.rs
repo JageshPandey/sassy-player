@@ -94,6 +94,8 @@ impl MouseBindings {
     }
 }
 
+/// Seconds until the controls hide.
+pub(super) const DEFAULT_HIDE_DELAY: u64 = 2;
 pub(super) const HIDE_DELAYS: [u64; 5] = [1, 2, 3, 5, 0];
 
 pub(super) fn hide_delay(seconds: Option<u64>) -> Option<u64> {

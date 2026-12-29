@@ -20,6 +20,10 @@ pub(crate) struct UiState {
     pub(super) media: Option<NamedItem>,
     pub(super) audio_only: bool,
     pub(super) audio_codec: Option<String>,
+    /// Shown to the viewer, for example "Dolby Digital Plus · 5.1".
+    pub(super) sound_format: Option<String>,
+    /// "HDR10", "HLG" or "Dolby Vision". Ordinary video has none.
+    pub(super) dynamic_range: Option<&'static str>,
     pub(super) video_aspect_ratio: Option<f64>,
     pub(super) loaded: bool,
     pub(super) loading: bool,
@@ -48,7 +52,11 @@ pub(crate) struct UiState {
     pub(super) subtitle_delay: f64,
     pub(super) audio_delay: f64,
     pub(super) geometry: super::controller::geometry::Geometry,
-    pub(super) loop_range: super::controller::marks::LoopRange,
+    /// Parts that play one after another, in the order of the video.
+    pub(super) sections: Arc<[crate::playback_store::Section]>,
+    /// Where the section begins that has no end yet.
+    pub(super) section_start: Option<f64>,
+    pub(super) section_loop: bool,
     pub(super) bookmarks: Arc<[crate::playback_store::Bookmark]>,
     /// Where playback continued from, while the offer to start over shows.
     pub(super) resumed: Option<f64>,
@@ -68,6 +76,9 @@ pub(crate) struct UiState {
     pub(super) language: String,
     pub(super) incognito: bool,
     pub(super) quiet_keyboard: bool,
+    pub(super) auto_update: bool,
+    /// This is the first start after an update.
+    pub(super) updated: bool,
     pub(super) mouse: super::interaction::MouseBindings,
     pub(super) hide_delay: u64,
     pub(super) timeline_preview: bool,
@@ -76,8 +87,11 @@ pub(crate) struct UiState {
     pub(super) titlebar_opacity: f64,
     pub(super) transport_opacity: f64,
     pub(super) shortcut_bindings: Arc<BTreeMap<String, String>>,
+    /// Further keys of actions that have one in `shortcut_bindings`.
+    pub(super) shortcut_extras: Arc<BTreeMap<String, Vec<String>>>,
     pub(super) shortcut_rows: Arc<[Shortcut]>,
-    pub(super) recording_shortcut: Option<String>,
+    /// The action that waits for a key, and which of its keys changes.
+    pub(super) recording_shortcut: Option<(String, usize)>,
     pub(super) version: Option<Version>,
     pub(super) stream: Option<StreamDialog>,
     pub(super) error: Option<String>,
@@ -85,6 +99,30 @@ pub(crate) struct UiState {
 }
 
 impl UiState {
+    /// Every key of an action, the most important one first.
+    pub fn shortcut_keys(&self, action: &str) -> Vec<String> {
+        self.shortcut_bindings
+            .get(action)
+            .into_iter()
+            .chain(self.shortcut_extras.get(action).into_iter().flatten())
+            .cloned()
+            .collect()
+    }
+
+    /// The action a key starts.
+    pub fn shortcut_owner(&self, chord: &str) -> Option<&str> {
+        self.shortcut_bindings
+            .iter()
+            .find_map(|(action, key)| (key == chord).then_some(action.as_str()))
+            .or_else(|| {
+                self.shortcut_extras.iter().find_map(|(action, keys)| {
+                    keys.iter()
+                        .any(|key| key == chord)
+                        .then_some(action.as_str())
+                })
+            })
+    }
+
     pub fn label(&self, key: &str) -> SharedString {
         key.split('.')
             .try_fold(self.labels.as_ref(), |value, part| value.get(part))
@@ -114,6 +152,7 @@ pub(super) enum MediaPanel {
     Loop,
     View,
     Bookmarks,
+    Equalizer,
 }
 
 #[derive(Clone, Debug)]
@@ -161,7 +200,7 @@ pub(super) struct MenuItem {
 pub(super) struct Shortcut {
     pub id: String,
     pub label: String,
-    pub binding: Option<String>,
+    pub keys: Vec<String>,
 }
 
 #[derive(Clone, Debug)]

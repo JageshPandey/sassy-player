@@ -57,6 +57,11 @@ impl Target {
     }
 }
 
+/// The page that tells people what changed.
+pub fn notes_url(version: &str) -> String {
+    format!("https://github.com/{TAG_PATH}/v{version}")
+}
+
 #[derive(Clone, Debug)]
 pub struct Update {
     pub version: String,
@@ -64,9 +69,49 @@ pub struct Update {
     name: String,
     size: u64,
     checksum_size: u64,
+    news: Vec<String>,
     #[cfg(any(windows, test))]
     fallback: Option<Box<Update>>,
     source: Source,
+}
+
+/// The first few changes from the notes of a release, as plain short lines.
+pub fn highlights(notes: &str) -> Vec<String> {
+    const LINES: usize = 4;
+    const LENGTH: usize = 110;
+    let mut found: Vec<String> = Vec::new();
+    let mut open = false;
+    for line in notes.lines() {
+        if let Some(text) = line.strip_prefix("- ").or_else(|| line.strip_prefix("* ")) {
+            found.push(text.trim().to_owned());
+            open = true;
+        } else if open && line.starts_with("  ") && !line.trim().is_empty() {
+            // The same change goes on in the next line.
+            if let Some(last) = found.last_mut() {
+                last.push(' ');
+                last.push_str(line.trim());
+            }
+        } else {
+            open = false;
+            if line.starts_with('#') && !found.is_empty() {
+                break;
+            }
+        }
+    }
+    found
+        .into_iter()
+        .map(|line| {
+            let text = line.replace("**", "").replace('`', "");
+            if text.chars().count() <= LENGTH {
+                return text;
+            }
+            let short: String = text.chars().take(LENGTH - 1).collect();
+            let end = short.rfind(' ').unwrap_or(short.len());
+            format!("{}…", &short[..end])
+        })
+        .filter(|line| !line.is_empty())
+        .take(LINES)
+        .collect()
 }
 
 impl Update {
@@ -89,6 +134,11 @@ impl Update {
         self
     }
 
+    /// What is new, for the card in the player.
+    pub fn news(&self) -> &[String] {
+        &self.news
+    }
+
     pub fn is_lightweight(&self) -> bool {
         #[cfg(any(windows, test))]
         {
@@ -100,9 +150,8 @@ impl Update {
         }
     }
 
-    /// The page that tells people what changed.
     pub fn notes_url(&self) -> String {
-        format!("https://github.com/{TAG_PATH}/{}", self.tag)
+        notes_url(&self.version)
     }
 
     pub fn size_bytes(&self) -> u64 {
@@ -151,6 +200,8 @@ struct Release {
     tag_name: String,
     draft: bool,
     prerelease: bool,
+    #[serde(default)]
+    body: Option<String>,
     assets: Vec<Asset>,
 }
 
@@ -282,6 +333,7 @@ fn latest_update(
                 name,
                 size,
                 checksum_size,
+                news: highlights(release.body.as_deref().unwrap_or_default()),
                 #[cfg(any(windows, test))]
                 fallback: None,
                 source: source.clone(),

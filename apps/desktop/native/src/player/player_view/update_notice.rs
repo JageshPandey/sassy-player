@@ -5,12 +5,19 @@ use super::super::{
 };
 use super::PlayerView;
 use gpui::{
-    Context, Div, InteractiveElement, MouseButton, ParentElement, SharedString, Stateful, Styled,
-    Window, div, prelude::FluentBuilder, px,
+    Context, Div, InteractiveElement, MouseButton, ParentElement, SharedString, Stateful,
+    StatefulInteractiveElement, Styled, Window, div, prelude::FluentBuilder, px,
 };
 use serde_json::Value;
 
-const WIDTH: f32 = 360.;
+const WIDTH: f32 = 380.;
+/// The notes of this version, so they can be read without a connection.
+const NOTES: &str = include_str!(concat!(
+    env!("CARGO_MANIFEST_DIR"),
+    "/../../../docs/releases/v",
+    env!("CARGO_PKG_VERSION"),
+    ".md"
+));
 
 impl PlayerView {
     pub(super) fn update_notice(
@@ -22,11 +29,16 @@ impl PlayerView {
             return None;
         }
         let about = |key: &str| self.ui.label(&format!("settings.about.{key}"));
+        let named = |key: &str, version: &str| -> SharedString {
+            about(key).replace("{version}", version).into()
+        };
+        let news = self.update_news.as_ref();
+        let mut lines = news
+            .map(|update| update.news().to_vec())
+            .unwrap_or_default();
         let (title, details): (SharedString, SharedString) = match &self.update_status {
             UpdateStatus::Available(update, error) => (
-                about("noticeTitle")
-                    .replace("{version}", &update.version)
-                    .into(),
+                named("noticeTitle", &update.version),
                 match error {
                     Some(error) => about("updateDownloadFailed")
                         .replace("{message}", error)
@@ -34,26 +46,63 @@ impl PlayerView {
                     None => about("noticeDetails"),
                 },
             ),
-            UpdateStatus::Downloading(_) => (about("downloadingUpdate"), about("noticeDetails")),
+            UpdateStatus::Downloading(_) if !self.update_quiet => {
+                (about("downloadingUpdate"), about("noticeDetails"))
+            }
             UpdateStatus::Installing => (about("installingUpdate"), SharedString::default()),
             UpdateStatus::Ready(version, _, error) => (
-                about("updateReady").replace("{version}", version).into(),
-                error.as_ref().map_or_else(SharedString::default, |error| {
-                    about("updateInstallFailed")
+                named("noticeReady", version),
+                match error {
+                    Some(error) => about("updateInstallFailed")
                         .replace("{message}", error)
-                        .into()
-                }),
+                        .into(),
+                    None if self.ui.auto_update => about("noticeOnClose"),
+                    None => about("noticeDetails"),
+                },
             ),
+            // The first start of a new version says once what changed.
+            _ if self.ui.updated => {
+                lines = crate::updater::highlights(NOTES);
+                (
+                    named("noticeUpdated", env!("CARGO_PKG_VERSION")),
+                    SharedString::default(),
+                )
+            }
             _ => return None,
         };
+        let updated = !matches!(
+            self.update_status,
+            UpdateStatus::Available(..)
+                | UpdateStatus::Downloading(_)
+                | UpdateStatus::Installing
+                | UpdateStatus::Ready(..)
+        );
+        if matches!(self.update_status, UpdateStatus::Installing) {
+            lines.clear();
+        }
         let p = self.palette;
         let button = |id, key: &str, intent, main: bool| {
-            let button = text_button(id, about(key), p, false).when(main, |el| {
-                el.bg(p.accent)
-                    .border_color(p.accent)
+            let button = if main {
+                // A finished button already has a hover style, and a second
+                // one is an error.
+                div()
+                    .id(id)
+                    .flex_none()
+                    .min_h(px(32.))
+                    .px_3()
+                    .py_1()
+                    .flex()
+                    .items_center()
+                    .rounded(px(p.radius.min(9.)))
+                    .bg(p.accent)
+                    .text_size(px(13.))
                     .text_color(p.on_accent)
-                    .hover(|style| style.bg(p.accent).opacity(0.9))
-            });
+                    .hover(|style| style.opacity(0.88))
+                    .active(|style| style.opacity(0.76))
+                    .child(about(key))
+            } else {
+                text_button(id, about(key), p, false)
+            };
             command(button, intent, Value::Null, true, cx)
         };
         Some(
@@ -91,6 +140,30 @@ impl PlayerView {
                             cx,
                         )),
                 )
+                .when(!lines.is_empty(), |el| {
+                    el.child(
+                        div()
+                            .flex()
+                            .flex_col()
+                            .gap(px(6.))
+                            .children(lines.into_iter().map(|line| {
+                                div()
+                                    .flex()
+                                    .gap(px(10.))
+                                    .text_size(px(13.5))
+                                    .line_height(px(19.))
+                                    .child(
+                                        div()
+                                            .flex_none()
+                                            .mt(px(7.))
+                                            .size(px(5.))
+                                            .rounded_full()
+                                            .bg(p.accent),
+                                    )
+                                    .child(div().flex_1().min_w_0().child(line))
+                            })),
+                    )
+                })
                 .when(!details.is_empty(), |el| {
                     el.child(div().text_sm().text_color(p.muted).child(details))
                 })
@@ -110,12 +183,31 @@ impl PlayerView {
                             .child(button("notice-news", "whatsNew", "showUpdateNotes", false))
                             .child(button("notice-later", "later", "closeUpdateNotice", false)),
                     ),
-                    UpdateStatus::Ready(..) => el.child(div().flex().child(button(
-                        "notice-install",
-                        "installUpdate",
-                        "installUpdate",
-                        true,
-                    ))),
+                    UpdateStatus::Ready(..) => el.child(
+                        div()
+                            .flex()
+                            .flex_wrap()
+                            .gap_2()
+                            .child(button(
+                                "notice-install",
+                                "restartNow",
+                                "installUpdate",
+                                true,
+                            ))
+                            .child(button("notice-later", "later", "closeUpdateNotice", false)),
+                    ),
+                    _ if updated => el.child(
+                        div()
+                            .flex()
+                            .gap_2()
+                            .child(button("notice-done", "gotIt", "closeUpdateNotice", true))
+                            .child(button(
+                                "notice-news",
+                                "allChanges",
+                                "showUpdateNotes",
+                                false,
+                            )),
+                    ),
                     _ => el,
                 }),
         )

@@ -208,8 +208,8 @@ pub(in crate::player::player_view) async fn probe_extensions(
             );
         }
         v.send(
-            "assignShortcut",
-            serde_json::json!([KEY, "Ctrl+Shift+I"]),
+            "setShortcuts",
+            serde_json::json!([KEY, ["Ctrl+Shift+I"]]),
             cx,
         );
         w.focus(&v.focus, cx);

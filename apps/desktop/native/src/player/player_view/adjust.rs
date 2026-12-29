@@ -6,10 +6,7 @@ use sassy_media::Track;
 use serde_json::{Value, json};
 
 use super::PlayerView;
-use crate::player::{
-    controller::geometry::{ASPECTS, Geometry, Stage},
-    panels::exact_time,
-};
+use crate::player::controller::geometry::{ASPECTS, Geometry, Stage};
 
 const DELAY_STEP: f64 = 0.1;
 const ZOOM_STEP: f64 = 0.1;
@@ -100,7 +97,10 @@ impl PlayerView {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        if matches!(action, "toggleBookmarks" | "toggleView" | "searchHistory") {
+        if matches!(
+            action,
+            "toggleBookmarks" | "toggleView" | "toggleEqualizer" | "searchHistory"
+        ) {
             self.leave_picture_in_picture(cx);
         }
         match action {
@@ -112,10 +112,15 @@ impl PlayerView {
             "audioLater" => self.shift_delay(false, DELAY_STEP, cx),
             "toggleBookmarks" => self.send("toggleBookmarks", Value::Null, cx),
             "toggleView" => self.send("toggleView", Value::Null, cx),
+            "toggleEqualizer" => self.send("toggleEqualizer", Value::Null, cx),
             "addBookmark" => self.add_bookmark(cx),
-            "loopStart" => self.mark_loop("loopStart", cx),
-            "loopEnd" => self.mark_loop("loopEnd", cx),
-            "clearLoop" => self.mark_loop("clearLoop", cx),
+            "loopStart" => self.section_key("loopStart", cx),
+            "loopEnd" => self.section_key("loopEnd", cx),
+            "clearLoop" => self.section_key("clearLoop", cx),
+            "undoSection" => self.section_key("undoSection", cx),
+            "toggleSections" => self.section_key("toggleSections", cx),
+            "nextSection" => self.section_key("nextSection", cx),
+            "previousSection" => self.section_key("previousSection", cx),
             "takeScreenshot" => self.take_screenshot(cx),
             "pictureInPicture" => self.toggle_picture_in_picture(window, cx),
             "cycleAspect" => {
@@ -189,25 +194,6 @@ impl PlayerView {
         self.send(kind, json!(next), cx);
         let text = format!("{}: {:+.1} s", self.ui.label(label), current(self) + 0.);
         self.show_indicator(glyph, text.into(), cx);
-    }
-
-    fn mark_loop(&mut self, kind: &'static str, cx: &mut Context<Self>) {
-        if !self.ui.loaded {
-            return;
-        }
-        self.send(kind, Value::Null, cx);
-        let range = self.ui.loop_range;
-        let text = match (range.start, range.end) {
-            (Some(start), Some(end)) => format!(
-                "A–B  {} – {}  ({:.1} s)",
-                exact_time(start),
-                exact_time(end),
-                end - start
-            ),
-            (Some(start), None) => format!("A  {}", exact_time(start)),
-            _ => format!("A–B  {}", self.ui.label("common.off")),
-        };
-        self.show_indicator("repeat", text.into(), cx);
     }
 
     fn stage_shape(&self, window: &Window) -> Option<Stage> {

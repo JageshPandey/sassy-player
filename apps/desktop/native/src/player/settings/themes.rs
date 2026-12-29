@@ -80,6 +80,16 @@ impl PlayerView {
         })
         .detach();
     }
+    /// Without a pack there is nothing to choose, so the choice stays away.
+    pub(super) fn has_icon_packs(&self) -> bool {
+        self.ui.choice.icons.is_some()
+            || self
+                .ui
+                .themes
+                .iter()
+                .any(|theme| !theme.bundle.theme.icons.is_empty())
+    }
+
     pub(super) fn theme_settings(&self, cx: &Context<Self>) -> Div {
         let p = self.palette;
         let ui = &self.ui;
@@ -114,6 +124,9 @@ impl PlayerView {
             ("market", "themeMarket"),
             ("import", "themeImport"),
         ] {
+            if intent == "themeMarket" && !self.has_plugin_store() {
+                continue;
+            }
             bar = bar.child(command(
                 text_button(item_id("open", label), tr(label), p, false),
                 intent,
@@ -229,23 +242,14 @@ impl PlayerView {
                     .child(bar)
                     .child(cards),
             )
-            .child(
-                card(p)
-                    .id("find-icons")
-                    .anchor_scroll(
-                        self.search_anchor("design.icons")
-                            .or_else(|| self.search_anchor("design.sync")),
-                    )
-                    .child(
-                        div()
-                            .flex()
-                            .items_center()
-                            .justify_between()
-                            .gap_2()
-                            .flex_wrap()
-                            .child(heading(tr("icons"), p)),
-                    )
-                    .child(packs),
-            )
+            .when(self.has_icon_packs(), |page| {
+                page.child(
+                    card(p)
+                        .id("find-icons")
+                        .anchor_scroll(self.search_anchor("design.icons"))
+                        .child(heading(tr("icons"), p))
+                        .child(packs),
+                )
+            })
     }
 }

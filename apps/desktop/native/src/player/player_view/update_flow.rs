@@ -84,6 +84,7 @@ impl PlayerView {
                         if let Some(smoke) = smoke {
                             smoke.record(&format!("available:{}", update.version));
                         }
+                        view.update_news = Some(update.clone());
                         UpdateStatus::Available(update, None)
                     }
                     Ok(None) => {
@@ -101,11 +102,23 @@ impl PlayerView {
                 };
                 if smoke.is_some_and(|smoke| smoke.action != SmokeAction::Playback) {
                     view.download_update(cx);
+                } else if view.updates_itself() {
+                    view.update_quiet = true;
+                    view.download_update(cx);
                 }
                 cx.notify();
             });
         })
         .detach();
+    }
+
+    /// A folder that needs an administrator is only updated on request, so
+    /// that Windows never asks for permission out of nowhere.
+    fn updates_itself(&self) -> bool {
+        #[cfg(windows)]
+        return self.update_smoke.is_none() && self.ui.auto_update && !updates::needs_permission();
+        #[cfg(unix)]
+        false
     }
 
     pub(super) fn download_update(&mut self, cx: &mut Context<Self>) {
@@ -168,9 +181,16 @@ impl PlayerView {
                         if let Some(smoke) = smoke {
                             smoke.record(&format!("error:{error:#}"));
                         }
-                        UpdateStatus::Available(update, Some(format!("{error:#}")))
+                        // Nobody asked for this download, so its problem is
+                        // no news. The card offers the update instead.
+                        let shown = !view.update_quiet;
+                        UpdateStatus::Available(update, shown.then(|| format!("{error:#}")))
                     }
                 };
+                if std::mem::take(&mut view.update_quiet) {
+                    cx.notify();
+                    return;
+                }
                 if smoke.is_none_or(|smoke| {
                     matches!(
                         smoke.action,
@@ -207,7 +227,7 @@ impl PlayerView {
                     #[cfg(windows)]
                     Ok(updates::InstallResult::NeedsFull(full)) => {
                         let _ = installer.remove();
-                        view.update_status = UpdateStatus::Available(full, None);
+                        view.update_status = UpdateStatus::Available(*full, None);
                         view.download_update(cx);
                         return;
                     }
@@ -248,6 +268,14 @@ impl Drop for PlayerView {
             UpdateStatus::Opened(installer) => installer,
             _ => return,
         };
+        #[cfg(windows)]
+        if self.ui.auto_update && self.update_smoke.is_none() {
+            match updates::install_on_close(&installer) {
+                // The setup runs from this file. The next start removes it.
+                Ok(()) => return,
+                Err(error) => eprintln!("Sassy Player update on close: {error:#}"),
+            }
+        }
         if let Err(error) = installer.remove() {
             eprintln!("Sassy Player update cleanup: {error:#}");
         }

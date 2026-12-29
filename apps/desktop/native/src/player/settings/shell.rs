@@ -354,9 +354,10 @@ impl PlayerView {
         let content = match page {
             Section::Appearance => self.appearance(all, narrow, window, cx),
             Section::Playback => {
-                let history =
-                    |r: &&Entry| matches!(r.target, super::entries::Target::Native("incognito"));
-                self.entries_for(native().filter(|r| !history(r)), narrow, cx)
+                use super::entries::Target;
+                let is = |r: &&Entry, name| r.target == Target::Native(name);
+                let own = |r: &&Entry| is(r, "incognito") || is(r, "rememberLayout");
+                self.entries_for(native().filter(|r| !own(r)), narrow, cx)
                     .child(
                         card(p)
                             .mt_3()
@@ -392,10 +393,25 @@ impl PlayerView {
                             ),
                     )
                     .child(
-                        self.entries_for(native().filter(history), narrow, cx)
+                        self.entries_for(native().filter(|r| is(r, "rememberLayout")), narrow, cx)
+                            .mt_6(),
+                    )
+                    .when(ui.layout.saved.is_some(), |page| {
+                        page.child(div().mt_3().flex().child(self.setting_button(
+                            "reset-layout",
+                            "design.resetWindow",
+                            "resetLayout",
+                            Value::Null,
+                            true,
+                            cx,
+                        )))
+                    })
+                    .child(
+                        self.entries_for(native().filter(|r| is(r, "incognito")), narrow, cx)
                             .mt_6(),
                     )
             }
+            Section::Sound => self.sound_settings(narrow, native(), cx),
             Section::Subtitles => div()
                 .flex()
                 .flex_col()
@@ -430,30 +446,15 @@ impl PlayerView {
             Section::Picture => self.picture_settings(all, narrow, cx),
             Section::Toolbar => self.layout_settings(false, content_width, cx),
             Section::Menu => self.layout_settings(true, content_width, cx),
-            Section::Shortcuts => div()
-                .flex()
-                .flex_col()
-                .gap_4()
-                .child(self.entries_for(native(), narrow, cx))
-                .child(div().flex().child(self.setting_button(
-                    "reset-shortcuts",
-                    "common.restoreDefaults",
-                    "resetShortcuts",
-                    Value::Null,
-                    true,
-                    cx,
-                ))),
+            Section::Shortcuts => self.shortcut_settings(all, content_width, cx),
             Section::Plugins => self.plugin_settings(!narrow, cx),
             Section::Automation => self.plan_settings(cx),
             Section::Ai => self.ai_settings(cx),
             Section::Storage => self.storage_settings(cx),
-            Section::About => self.about(cx),
+            Section::About => self.about(native().next(), narrow, cx),
         };
         // The other pages carry buttons beside their title and draw it themselves.
-        let untitled = matches!(
-            page,
-            Section::Playback | Section::Subtitles | Section::Shortcuts
-        );
+        let untitled = matches!(page, Section::Playback | Section::Subtitles);
         #[cfg(windows)]
         let untitled = untitled || page == Section::Associations;
         let content = if untitled {

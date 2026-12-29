@@ -98,6 +98,7 @@ pub(super) enum NativePlaybackControl {
     Loop,
     Stop,
     Decode,
+    Equalizer,
     Previous,
     SeekBack,
     SeekForward,
@@ -122,13 +123,14 @@ pub(super) enum ControlPosition {
 }
 
 impl NativePlaybackControl {
-    pub(super) const ALL: [Self; 17] = [
+    pub(super) const ALL: [Self; 18] = [
         Self::Open,
         Self::Volume,
         Self::Speed,
         Self::Loop,
         Self::Stop,
         Self::Decode,
+        Self::Equalizer,
         Self::Previous,
         Self::SeekBack,
         Self::SeekForward,
@@ -160,6 +162,7 @@ impl NativePlaybackControl {
             Self::Volume => "toggleMute",
             Self::Speed => "toggleSpeed",
             Self::Decode => "toggleDecode",
+            Self::Equalizer => "toggleEqualizer",
             Self::Tracks => "toggleTracks",
             Self::Bookmarks => "toggleBookmarks",
             Self::Screenshot => "takeScreenshot",
@@ -172,9 +175,13 @@ impl NativePlaybackControl {
 
     pub(super) fn position(self) -> ControlPosition {
         match self {
-            Self::Open | Self::Volume | Self::Speed | Self::Loop | Self::Stop | Self::Decode => {
-                ControlPosition::Leading
-            }
+            Self::Open
+            | Self::Volume
+            | Self::Speed
+            | Self::Loop
+            | Self::Stop
+            | Self::Decode
+            | Self::Equalizer => ControlPosition::Leading,
             Self::Previous | Self::SeekBack => ControlPosition::BeforePlay,
             Self::SeekForward | Self::Next => ControlPosition::AfterPlay,
             Self::Tracks
@@ -199,6 +206,7 @@ impl NativePlaybackControl {
             Self::Volume => "controls.volume",
             Self::Speed => "controls.openPlaybackSpeed",
             Self::Decode => "settings.toolbar.decode",
+            Self::Equalizer => "sound.equalizer",
             Self::Tracks => "controls.openTracks",
             Self::Bookmarks => "controls.bookmarks",
             Self::Screenshot => "plugins.captureTakeScreenshot",
@@ -221,6 +229,7 @@ impl NativePlaybackControl {
             Self::Volume => "volumeHigh",
             Self::Speed => "speed",
             Self::Decode => "decodeHardware",
+            Self::Equalizer => "equalizer",
             Self::Tracks => "subtitles",
             Self::Bookmarks => "bookmark",
             Self::Screenshot => "camera",
@@ -240,7 +249,7 @@ impl NativePlaybackControl {
             Self::Loop => (
                 self.label(),
                 self.glyph(),
-                ui.panel == Some(MediaPanel::Loop),
+                ui.panel == Some(MediaPanel::Loop) || ui.section_loop,
             ),
             Self::Volume if ui.muted => ("controls.unmute", "volumeMuted", false),
             Self::Volume => ("controls.mute", self.glyph(), false),
@@ -257,6 +266,11 @@ impl NativePlaybackControl {
                 self.label(),
                 self.glyph(),
                 ui.panel == Some(MediaPanel::Tracks),
+            ),
+            Self::Equalizer => (
+                self.label(),
+                self.glyph(),
+                ui.panel == Some(MediaPanel::Equalizer),
             ),
             Self::Bookmarks => (
                 self.label(),
@@ -295,7 +309,7 @@ impl NativePlaybackControl {
 
     /// Technical or rare actions live in More, so the bar stays easy to read.
     fn rare(self) -> bool {
-        matches!(self, Self::Stop | Self::Decode)
+        matches!(self, Self::Stop | Self::Decode | Self::Equalizer)
     }
 
     fn inline_on_compact(self) -> bool {
@@ -512,7 +526,7 @@ mod tests {
     fn wide_windows_show_every_everyday_control_and_plugin() {
         use NativePlaybackControl::*;
         let bar = PlaybackToolbarLayout::new(px(1000.), &BTreeSet::new(), 2, &Order::default());
-        assert_eq!(bar.native_overflow, [Stop, Decode]);
+        assert_eq!(bar.native_overflow, [Stop, Decode, Equalizer]);
         assert_eq!(bar.inline_plugin_count, 2);
     }
 

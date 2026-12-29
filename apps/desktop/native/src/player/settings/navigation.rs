@@ -10,6 +10,7 @@ pub(in crate::player) enum Section {
     Playback,
     #[cfg(windows)]
     Picture,
+    Sound,
     Subtitles,
     Toolbar,
     Menu,
@@ -28,6 +29,7 @@ impl Section {
         (Self::Playback, "play", 0),
         #[cfg(windows)]
         (Self::Picture, "tracks", 0),
+        (Self::Sound, "volumeHigh", 0),
         (Self::Subtitles, "subtitles", 0),
         (Self::Toolbar, "toolbarLayout", 1),
         (Self::Menu, "list", 1),
@@ -46,6 +48,7 @@ impl Section {
             Self::Playback => "playback",
             #[cfg(windows)]
             Self::Picture => "picture",
+            Self::Sound => "sound",
             Self::Subtitles => "subtitles",
             Self::Toolbar => "toolbar",
             Self::Menu => "menu",
@@ -109,7 +112,7 @@ pub(in crate::player) struct PreferencesView {
     pub modified: bool,
     pub(super) storage: super::storage::Storage,
     pub(super) undo: Option<super::entries::Undo>,
-    pub(super) conflict: Option<String>,
+    pub(super) conflict: Option<super::shortcuts::Conflict>,
     pub dirty: std::cell::Cell<bool>,
     pub(super) index: std::cell::RefCell<Option<super::entries::Index>>,
 }

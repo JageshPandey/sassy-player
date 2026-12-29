@@ -5,6 +5,7 @@ mod bookmarks;
 mod helpers;
 mod history;
 mod network_streams;
+mod sections;
 mod settings;
 mod store;
 #[cfg(test)]
@@ -12,6 +13,7 @@ mod tests;
 mod writer;
 
 pub use bookmarks::Bookmark;
+pub use sections::Section;
 pub use writer::HistoryWriter;
 
 pub fn network_stream(url: &str) -> Result<(String, String), String> {
@@ -30,6 +32,7 @@ const NETWORK_STREAMS_BY_URL: TableDefinition<&str, &str> =
 const NETWORK_STREAMS_BY_UPDATED: TableDefinition<&str, &str> =
     TableDefinition::new("network_streams_by_updated");
 const BOOKMARKS_BY_PATH: TableDefinition<&str, &str> = TableDefinition::new("bookmarks_by_path");
+const SECTIONS_BY_PATH: TableDefinition<&str, &str> = TableDefinition::new("sections_by_path");
 const HISTORY_LIMIT: usize = 10_000;
 const HISTORY_LIST_LIMIT: usize = 100;
 const NETWORK_STREAM_HISTORY_LIMIT: usize = 500;

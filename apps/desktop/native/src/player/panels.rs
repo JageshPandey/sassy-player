@@ -464,8 +464,8 @@ impl PlayerView {
                             cx,
                         )
                     }));
-                let body = body.child(self.loop_range_controls(cx));
-                ("media.loopMode", "toggleLoop", 304., body)
+                let body = body.child(self.section_controls(cx));
+                ("media.loopMode", "toggleLoop", 360., body)
             }
             MediaPanel::Tracks => (
                 "contextMenu.tracksSubtitles",
@@ -478,6 +478,12 @@ impl PlayerView {
                 "toggleView",
                 364.,
                 self.view_options(cx),
+            ),
+            MediaPanel::Equalizer => (
+                "sound.equalizer",
+                "toggleEqualizer",
+                600.,
+                self.equalizer_options(cx),
             ),
             MediaPanel::Bookmarks => (
                 "controls.bookmarks",
