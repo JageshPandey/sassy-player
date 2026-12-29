@@ -69,7 +69,7 @@ pub async fn tools(profile: &Path) -> Value {
             schema["properties"] = json!({});
         }
         if let Some(props) = schema["properties"].as_object_mut() {
-            props.insert("instanceId".into(), json!({"type":"string","description":"From player_launch or player_instances. Required with multiple open players."}));
+            props.insert("instanceId".into(), json!({"type":"string","description":"From player_launch or player_instances. Required when more than one player is open."}));
         }
     }
     tools.push(json!({"name":INSTANCES,"description":"List controllable instances, IDs and playback summaries without launching a player.",

@@ -56,41 +56,41 @@ fn language_name(code: &str) -> Option<&'static str> {
     let code = code.split(['-', '_']).next()?.to_ascii_lowercase();
     Some(match code.as_str() {
         "en" | "eng" => "English",
-        "hi" | "hin" => "हिन्दी (Hindi)",
-        "bn" | "ben" => "বাংলা (Bengali)",
-        "ta" | "tam" => "தமிழ் (Tamil)",
-        "te" | "tel" => "తెలుగు (Telugu)",
-        "ml" | "mal" => "മലയാളം (Malayalam)",
-        "kn" | "kan" => "ಕನ್ನಡ (Kannada)",
-        "mr" | "mar" => "मराठी (Marathi)",
-        "gu" | "guj" => "ગુજરાતી (Gujarati)",
-        "pa" | "pan" => "ਪੰਜਾਬੀ (Punjabi)",
-        "ur" | "urd" => "اردو (Urdu)",
-        "ne" | "nep" => "नेपाली (Nepali)",
+        "hi" | "hin" => "Hindi",
+        "bn" | "ben" => "Bengali",
+        "ta" | "tam" => "Tamil",
+        "te" | "tel" => "Telugu",
+        "ml" | "mal" => "Malayalam",
+        "kn" | "kan" => "Kannada",
+        "mr" | "mar" => "Marathi",
+        "gu" | "guj" => "Gujarati",
+        "pa" | "pan" => "Punjabi",
+        "ur" | "urd" => "Urdu",
+        "ne" | "nep" => "Nepali",
         "ja" | "jpn" => "Japanese",
         "ko" | "kor" => "Korean",
-        "es" | "spa" => "Español",
-        "fr" | "fra" | "fre" => "Français",
-        "de" | "deu" | "ger" => "Deutsch",
-        "it" | "ita" => "Italiano",
-        "pt" | "por" => "Português",
-        "ru" | "rus" => "Русский",
-        "uk" | "ukr" => "Українська",
-        "ar" | "ara" => "العربية",
-        "fa" | "fas" | "per" => "فارسی",
-        "tr" | "tur" => "Türkçe",
-        "pl" | "pol" => "Polski",
-        "nl" | "nld" | "dut" => "Nederlands",
-        "sv" | "swe" => "Svenska",
-        "th" | "tha" => "ไทย",
-        "vi" | "vie" => "Tiếng Việt",
-        "id" | "ind" => "Bahasa Indonesia",
+        "es" | "spa" => "Spanish",
+        "fr" | "fra" | "fre" => "French",
+        "de" | "deu" | "ger" => "German",
+        "it" | "ita" => "Italian",
+        "pt" | "por" => "Portuguese",
+        "ru" | "rus" => "Russian",
+        "uk" | "ukr" => "Ukrainian",
+        "ar" | "ara" => "Arabic",
+        "fa" | "fas" | "per" => "Persian",
+        "tr" | "tur" => "Turkish",
+        "pl" | "pol" => "Polish",
+        "nl" | "nld" | "dut" => "Dutch",
+        "sv" | "swe" => "Swedish",
+        "th" | "tha" => "Thai",
+        "vi" | "vie" => "Vietnamese",
+        "id" | "ind" => "Indonesian",
         _ => return None,
     })
 }
 
 impl PlayerView {
-    /// Handle the actions added to the original playback keys.
+    /// Handle the actions added to the first playback keys.
     pub(super) fn adjust_shortcut(
         &mut self,
         action: &str,
@@ -323,5 +323,12 @@ mod tests {
         assert_eq!(track(None, Some("jpn")), "Japanese");
         assert_eq!(track(None, Some("tlh")), "TLH");
         assert_eq!(track(None, Some("und")), "#3");
+    }
+
+    #[test]
+    fn track_languages_have_english_names() {
+        for (code, name) in [("hin", "Hindi"), ("es-MX", "Spanish"), ("RUS", "Russian")] {
+            assert_eq!(super::language_name(code), Some(name));
+        }
     }
 }

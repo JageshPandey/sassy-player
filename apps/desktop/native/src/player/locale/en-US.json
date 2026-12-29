@@ -296,7 +296,7 @@
     "otherLanguage": "Other language",
     "languageHint": "Enter a Whisper language code such as hi, ta, es or fr",
     "customTarget": "Custom language",
-    "targetHint": "Enter a language such as Hindi, French or Español",
+    "targetHint": "Enter a language such as Hindi, French or Spanish",
     "useLanguage": "Apply",
     "detected": "Whisper detected",
     "installCpu": "Download CPU runtime · 8.7 MiB",
