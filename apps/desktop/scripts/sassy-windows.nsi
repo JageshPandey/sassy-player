@@ -23,7 +23,7 @@ VIAddVersionKey /LANG=1033 "ProductName" "Sassy Player"
 VIAddVersionKey /LANG=1033 "ProductVersion" "${PRODUCT_VERSION}"
 VIAddVersionKey /LANG=1033 "FileVersion" "${PRODUCT_VERSION}"
 VIAddVersionKey /LANG=1033 "FileDescription" "Sassy Player setup"
-VIAddVersionKey /LANG=1033 "LegalCopyright" "Copyright (c) 2026 Jagesh Pandey and earlier contributors. GPL-3.0-only"
+VIAddVersionKey /LANG=1033 "LegalCopyright" "Copyright (c) 2026 Jagesh Pandey. GPL-3.0-only. Credits are in NOTICE"
 
 Var IsUpdate
 Var SetupMutex

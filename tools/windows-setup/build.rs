@@ -44,7 +44,7 @@ BEGIN
             VALUE "FileDescription", "Sassy Player setup\0"
             VALUE "ProductName", "Sassy Player\0"
             VALUE "CompanyName", "Jagesh Pandey\0"
-            VALUE "LegalCopyright", "Copyright (c) 2026 Jagesh Pandey and earlier contributors. GPL-3.0-only\0"
+            VALUE "LegalCopyright", "Copyright (c) 2026 Jagesh Pandey. GPL-3.0-only. Credits are in NOTICE\0"
             VALUE "FileVersion", "{version}\0"
             VALUE "ProductVersion", "{version}\0"
         END
