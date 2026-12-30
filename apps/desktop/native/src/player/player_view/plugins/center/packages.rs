@@ -1,11 +1,10 @@
 //! One approval surface for Explorer, desktop opens and drag-and-drop.
 //! Never retain a batch of decoded modules, or trust a path after the review.
-use super::{
-    PlayerView, PluginManifest, PluginRegistry, compatibility, icon, permission_label, text_button,
-};
+use super::{PlayerView, PluginManifest, PluginRegistry, compatibility, icon, permission_label};
+use crate::player::widgets::{primary, secondary};
 use crate::player::{locale::resolve_language, plugin_open::is_package, widgets::disabled};
 use anyhow::{Result, ensure};
-use gpui::{Context, Div, FontWeight, Task, Window, div, prelude::*, px, rgba};
+use gpui::{Context, Div, FontWeight, Task, Window, div, prelude::*, px};
 use sassy_plugin_runtime::{MAX_USER_PACKAGES, catalog::LocalPackage};
 use std::{
     collections::VecDeque,
@@ -327,7 +326,7 @@ impl PlayerView {
             .absolute()
             .inset_0()
             .occlude()
-            .bg(rgba(0x0000006b))
+            .bg(p.overlay)
             .flex()
             .items_center()
             .justify_center()
@@ -342,14 +341,14 @@ impl PlayerView {
                 .gap_2()
                 .p_5()
                 .bg(p.surface)
-                .rounded(px(14.))
+                .rounded(p.round_panel())
                 .border_1()
                 .border_color(p.accent_border)
                 .child(icon("download", p.accent, 27.))
                 .child(
                     div()
                         .font_weight(FontWeight::BOLD)
-                        .text_size(px(17.))
+                        .text_size(px(16.))
                         .child(tr("release").replace("{count}", &count.to_string())),
                 )
                 .child(div().text_color(p.muted).text_sm().child(tr("reviewHint")));
@@ -390,7 +389,7 @@ impl PlayerView {
             .child(
                 div()
                     .font_weight(FontWeight::BOLD)
-                    .text_size(px(17.))
+                    .text_size(px(16.))
                     .child(title),
             );
         let (prior, latest) = q.rows.split_at(q.recent);
@@ -403,7 +402,7 @@ impl PlayerView {
                 .gap_1()
                 .p_3()
                 .bg(p.control)
-                .rounded(px(9.));
+                .rounded(p.round());
             if let Some(m) = e.candidate() {
                 let old = reg.and_then(|r| r.plugin(&m.id));
                 let name = format!("{}  ·  v{}", label(m.name.for_locale(language)), m.version);
@@ -528,7 +527,7 @@ impl PlayerView {
             .gap_2()
             .justify_end();
         if !q.installing {
-            let cancel = text_button(
+            let cancel = secondary(
                 "package-cancel",
                 tr(if q.finished {
                     "dismiss"
@@ -536,7 +535,6 @@ impl PlayerView {
                     "cancelImport"
                 }),
                 p,
-                false,
             )
             .relative()
             .on_click(cx.listener(|v, _, _, cx| v.close_package_review(cx)));
@@ -559,11 +557,10 @@ impl PlayerView {
                     );
                 }
                 if count > 0 {
-                    let button = text_button(
+                    let button = primary(
                         ("package-install", q.rows.len()),
                         tr("installBatch").replace("{count}", &count.to_string()),
                         p,
-                        true,
                     )
                     .relative();
                     let button = if self.plugins.busy || recording {
@@ -594,7 +591,7 @@ impl PlayerView {
                     .bg(p.surface)
                     .border_1()
                     .border_color(p.line)
-                    .rounded(px(15.))
+                    .rounded(p.round_panel())
                     .child(header)
                     .child(list)
                     .children(warning)
@@ -612,19 +609,24 @@ mod tests {
     fn multiple_drops_filter_repeats_and_preserve_files_queued_while_installing() {
         let mut q = Queue::default();
         q.enqueue(
-            ["a.opplugin", "clip.mp4", "a.opplugin", "b.OPPLUGIN"]
-                .map(PathBuf::from)
-                .to_vec(),
+            [
+                "a.sassyplugin",
+                "clip.mp4",
+                "a.sassyplugin",
+                "b.SASSYPLUGIN",
+            ]
+            .map(PathBuf::from)
+            .to_vec(),
         );
         assert_eq!(q.skipped, 2);
         assert_eq!(q.pending.len(), 2);
         q.installing = true;
-        q.enqueue(vec!["c.opplugin".into()]);
+        q.enqueue(vec!["c.sassyplugin".into()]);
         q.installing = false;
         q.finished = true;
-        q.enqueue(vec!["d.opplugin".into()]);
+        q.enqueue(vec!["d.sassyplugin".into()]);
         assert_eq!(q.pending.len(), 4);
-        assert_eq!(q.pending.back().unwrap(), Path::new("d.opplugin"));
+        assert_eq!(q.pending.back().unwrap(), Path::new("d.sassyplugin"));
         assert_eq!(label("A\u{202e}txt\u{2066}B"), "A txt B");
     }
 
@@ -633,7 +635,7 @@ mod tests {
         let temp = tempfile::tempdir().unwrap();
         let reg = PluginRegistry::load(temp.path());
         let row = |id: &str| Entry {
-            path: format!("{id}.opplugin").into(),
+            path: format!("{id}.sassyplugin").into(),
             plugin: Some((
                 Box::new(PluginManifest {
                     id: id.to_string(),
@@ -650,7 +652,7 @@ mod tests {
         assert_eq!(first.len(), 1);
         q.append(row("one"));
         assert!(matches!(q.rows[1].status, Status::Duplicate));
-        q.append(Entry::inspect(temp.path().join("missing.opplugin")));
+        q.append(Entry::inspect(temp.path().join("missing.sassyplugin")));
         assert!(matches!(q.rows[2].status, Status::Failed(_)));
         assert_eq!(q.selection(&reg), first);
         q.append(row("two"));

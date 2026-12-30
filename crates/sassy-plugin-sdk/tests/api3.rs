@@ -7,7 +7,10 @@ use sassy_plugin_sdk::{
 use serde_json::{Value, json};
 
 fn manifest() -> PluginManifest {
-    PluginManifest::from_json(include_bytes!("../examples/smart-capture-v3.opplugin.json")).unwrap()
+    PluginManifest::from_json(include_bytes!(
+        "../examples/smart-capture-v3.sassyplugin.json"
+    ))
+    .unwrap()
 }
 
 fn check(json: &Value) -> Result<PluginManifest, String> {
@@ -15,17 +18,17 @@ fn check(json: &Value) -> Result<PluginManifest, String> {
 }
 
 #[test]
-fn legacy_manifests_remain_unexposed_and_round_trip() {
+fn manifests_round_trip_and_older_versions_are_refused() {
     let original: Value =
-        serde_json::from_slice(include_bytes!("../examples/smart-capture.opplugin.json")).unwrap();
-    let mut legacy = check(&original).unwrap();
-    assert!(legacy.ai.is_none() && legacy.tools.is_empty());
-    assert_eq!(serde_json::to_value(&legacy).unwrap(), original);
-    legacy.permissions.push(Permission::FrameRead);
-    assert!(legacy.validate().is_err());
-    legacy.permissions.pop();
-    legacy.tools = manifest().tools;
-    assert!(legacy.validate().is_err());
+        serde_json::from_slice(include_bytes!("../examples/smart-capture.sassyplugin.json"))
+            .unwrap();
+    let mut current = check(&original).unwrap();
+    assert!(current.tools.is_empty());
+    assert_eq!(serde_json::to_value(&current).unwrap(), original);
+    for version in [0, 1, 2, 4] {
+        current.api_version = version;
+        assert!(current.validate().is_err());
+    }
 }
 
 #[test]

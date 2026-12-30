@@ -13,7 +13,9 @@ use crate::player::{
     player_view::{MORE, panel_edge},
     theme::icon,
     toolbar::{NativePlaybackControl, PlaybackToolbarLayout, PluginButton},
-    widgets::{command, heading, icon_button, icon_button_box, item_id, row, text_button, tooltip},
+    widgets::{
+        chip, command, heading, icon_button, icon_button_box, item_id, row, secondary, tooltip,
+    },
 };
 
 #[derive(Clone, PartialEq, Eq)]
@@ -262,7 +264,7 @@ impl PlayerView {
                     {
                         name.push_str(" !");
                     }
-                    text_button(
+                    chip(
                         item_id("effect-tab", &id),
                         name,
                         self.palette,
@@ -270,7 +272,7 @@ impl PlayerView {
                     )
                     // Center the indicator independently of the label's font baseline.
                     .when(running, |button| {
-                        button.gap(px(6.)).child(
+                        button.gap(px(8.)).child(
                             div()
                                 .flex_none()
                                 .size(px(6.))
@@ -810,7 +812,7 @@ impl PlayerView {
         let language = locale::resolve_language(&self.ui.language);
         let close = command(
             tooltip(
-                icon_button("close-plugin-control", "close", palette, false).size(px(28.)),
+                icon_button("close-plugin-control", "close", palette, false),
                 self.ui.label("common.close"),
                 palette,
             ),
@@ -856,11 +858,10 @@ impl PlayerView {
                         .child(div().flex().flex_wrap().gap_2().children(
                             control_actions(plugin).map(|action| {
                                 command(
-                                    text_button(
+                                    secondary(
                                         item_id("playback-plugin-action", &action.id),
                                         action.label.for_locale(language).to_owned(),
                                         palette,
-                                        false,
                                     ),
                                     "runPlaybackPluginAction",
                                     json!([id, action.id]),

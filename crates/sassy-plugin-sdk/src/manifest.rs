@@ -328,7 +328,7 @@ pub enum Runtime {
 impl Runtime {
     pub const fn extension(self) -> &'static str {
         match self {
-            Self::Theme => "optheme",
+            Self::Theme => "sassytheme",
             Self::Wasm => "wasm",
             Self::Native => "dll",
             Self::Service => {
@@ -429,7 +429,7 @@ impl PluginRepository {
             && valid_name(&self.name, 100)
             && self
                 .manifest
-                .strip_suffix(".opplugin.json")
+                .strip_suffix(".sassyplugin.json")
                 .is_some_and(|stem| valid_name(stem, 100))
     }
 }
@@ -463,7 +463,7 @@ pub struct PluginManifest {
     pub platforms: Vec<String>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub video_settings: Vec<crate::VideoSetting>,
-    /// Ordered output multipliers for native interpolation. Empty selects the API 2 defaults.
+    /// Ordered output multipliers for native interpolation. Empty selects 2x, 4x and 6x.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub frame_generation_factors: Vec<FrameGenerationFactor>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -516,7 +516,7 @@ impl PluginManifest {
     pub fn supports_platform(&self, target: &str) -> bool {
         match self.runtime {
             Some(Runtime::Native) if target != "windows-x64" => return false,
-            // Legacy services have only a Windows PE. Unix modules require explicit opt-in.
+            // Services are Windows programs. Unix modules require explicit opt-in.
             Some(Runtime::Service)
                 if target != "windows-x64"
                     && (self.platforms.is_empty()
@@ -547,7 +547,7 @@ impl PluginManifest {
     }
 
     pub fn validate(&self) -> Result<(), String> {
-        if !matches!(self.api_version, API_VERSION | crate::API_VERSION_3) {
+        if self.api_version != API_VERSION {
             return Err(format!("unsupported plugin API {}", self.api_version));
         }
         if !identifier(&self.id) || !self.id.contains('.') {
@@ -587,16 +587,14 @@ impl PluginManifest {
             .is_some_and(|repository| !repository.valid())
         {
             return Err(
-                "expected a GitHub owner, repository and .opplugin.json release asset".into(),
+                "expected a GitHub owner, repository and .sassyplugin.json release asset".into(),
             );
         }
         if self.runtime == Some(Runtime::Theme) {
             self.validate_extensions()?;
-            if self.api_version != crate::API_VERSION_3
-                || self.minimum_host_version.as_deref().is_none_or(|v| {
-                    !semver::Version::parse(v).is_ok_and(|v| v >= semver::Version::new(3, 7, 0))
-                })
-                || self.ai.as_ref().is_some_and(|ai| ai.supported)
+            if self.minimum_host_version.as_deref().is_none_or(|v| {
+                !semver::Version::parse(v).is_ok_and(|v| v >= semver::Version::new(3, 7, 0))
+            }) || self.ai.as_ref().is_some_and(|ai| ai.supported)
                 || !self.permissions.is_empty()
                 || !self.tools.is_empty()
                 || !self.provides.is_empty()
@@ -611,9 +609,7 @@ impl PluginManifest {
                 || self.panel_opacity.is_some()
                 || self.icon_path.is_some()
             {
-                return Err(
-                    "Themes require API 3, host >= 3.7.0 and no executable contributions".into(),
-                );
+                return Err("Themes require host >= 3.7.0 and no executable contributions".into());
             }
             return Ok(());
         }

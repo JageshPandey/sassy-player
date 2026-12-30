@@ -12,7 +12,7 @@ use super::PlayerView;
 use crate::player::{
     media_info::{MediaInfo, MediaTrackInfo},
     theme::icon,
-    widgets::{icon_button, text_button, tooltip},
+    widgets::{icon_button, primary, secondary, tooltip},
 };
 
 const PROPERTY_LABEL_WIDTH: f32 = 136.;
@@ -53,8 +53,7 @@ impl PlayerView {
             .px_4()
             .h(px(52.))
             .bg(palette.control)
-            .border_b_1()
-            .border_color(palette.line)
+            .map(|el| crate::player::style::rule_bottom(el, palette))
             .child(
                 div()
                     .flex()
@@ -80,13 +79,12 @@ impl PlayerView {
             .px_4()
             .py_2()
             .bg(palette.control)
-            .border_t_1()
-            .border_color(palette.line)
+            .map(|el| crate::player::style::rule_top(el, palette))
             .when(
                 !matches!(properties.status, MediaPropertiesStatus::Loading),
                 |footer| {
                     footer.child(
-                        text_button("media-properties-copy", copy_label, palette, false)
+                        secondary("media-properties-copy", copy_label, palette)
                             .min_w(px(100.))
                             .gap_2()
                             .flex_row_reverse()
@@ -101,8 +99,7 @@ impl PlayerView {
                 },
             )
             .child(
-                text_button("media-properties-dismiss", close_label, palette, true)
-                    .px_4()
+                primary("media-properties-dismiss", close_label, palette)
                     .cursor_pointer()
                     .on_click(cx.listener(|view, _, _, cx| view.close_media_properties(cx))),
             );
@@ -124,13 +121,14 @@ impl PlayerView {
             )
             .child(
                 div()
+                    .key_context(crate::player::style::DIALOG)
                     .w((viewport.width - px(48.)).min(px(600.)))
                     .h((viewport.height - px(40.)).min(px(620.)))
                     .occlude()
                     .flex()
                     .flex_col()
                     .overflow_hidden()
-                    .rounded(px(17.))
+                    .rounded(palette.round_panel())
                     .shadow_lg()
                     .bg(Rgba {
                         a: 1.,
@@ -220,7 +218,7 @@ impl PlayerView {
         let mut content = div().flex().flex_col().gap_3().p_4().child(
             div()
                 .font_weight(FontWeight::SEMIBOLD)
-                .text_size(px(19.))
+                .text_size(px(20.))
                 .child(properties.title.clone()),
         );
 
@@ -323,8 +321,7 @@ impl PlayerView {
                         .gap_3()
                         .px_3()
                         .py_2()
-                        .border_t_1()
-                        .border_color(self.palette.line)
+                        .map(|el| crate::player::style::rule_top(el, self.palette))
                         .child(
                             div()
                                 .w(px(label_width))
@@ -342,7 +339,7 @@ impl PlayerView {
             .flex()
             .flex_col()
             .overflow_hidden()
-            .rounded(px(11.))
+            .rounded(self.palette.round_card())
             .border_1()
             .border_color(self.palette.line)
             .child(
@@ -359,7 +356,7 @@ impl PlayerView {
         div()
             .px_3()
             .py_4()
-            .rounded(px(11.))
+            .rounded(self.palette.round_card())
             .bg(self.palette.control)
             .text_color(self.palette.muted)
             .child(self.ui.label(label))
@@ -374,8 +371,7 @@ impl PlayerView {
             .gap_3()
             .px_3()
             .py_2()
-            .border_t_1()
-            .border_color(palette.line)
+            .map(|el| crate::player::style::rule_top(el, palette))
             .child(
                 div()
                     .w(px(PROPERTY_LABEL_WIDTH))

@@ -5,13 +5,12 @@ use super::{
 use crate::player::player_view::controls::{Choice, ChoiceMenu, Skin, Toggle};
 use gpui::{AnyElement, KeyDownEvent};
 
-fn reset_button(button: Stateful<Div>, always: bool, p: Palette) -> Stateful<Div> {
+fn reset_button(button: Stateful<Div>, always: bool) -> Stateful<Div> {
     button
-        .tab_stop(true)
         .when(!always, |b| {
             b.opacity(0.).group_hover("setting-row", |s| s.opacity(1.))
         })
-        .focus_visible(move |s| s.opacity(1.).border_color(p.focus).bg(p.accent_soft))
+        .in_focus(|s| s.opacity(1.))
 }
 
 impl PlayerView {
@@ -26,8 +25,7 @@ impl PlayerView {
             .flex()
             .items_center()
             .gap_2()
-            .px(px(4.))
-            .pb_2()
+            .pb_3()
             .when(plugin, |d| d.child(icon(glyph, p.muted, 15.)))
             .child(section_label(title.into(), p).min_w_0())
             .when(plugin, |d| {
@@ -36,7 +34,7 @@ impl PlayerView {
                         .px_1()
                         .text_size(px(11.))
                         .line_height(px(18.))
-                        .rounded(px(5.))
+                        .rounded(p.round_small())
                         .bg(p.control)
                         .text_color(p.muted)
                         .child(self.ui.label("settings.nav.plugins")),
@@ -52,20 +50,12 @@ impl PlayerView {
         let label = self.ui.label("common.restoreDefaults");
         let button = tooltip(
             icon_button(item_id("restore", &entry.key), "undo", p, false)
-                .aria_label(format!("{} · {}", label, entry.title))
-                .size(px(27.)),
+                .aria_label(format!("{} · {}", label, entry.title)),
             label,
             p,
         );
-        let key_target = target.clone();
         Some(
-            reset_button(button, self.preferences.modified, p)
-                .on_key_down(cx.listener(move |v, e: &KeyDownEvent, _, cx| {
-                    if matches!(e.keystroke.key.as_str(), "space" | "enter") {
-                        cx.stop_propagation();
-                        v.restore_one(&key_target, cx);
-                    }
-                }))
+            reset_button(button, self.preferences.modified)
                 .on_click(cx.listener(move |v, _, _, cx| v.restore_one(&target, cx))),
         )
     }
@@ -85,7 +75,6 @@ impl PlayerView {
                     v.set_entry(&target, json!(value), cx);
                 },
             )
-            .skin(skin)
             .into_any_element(),
             Kind::Options(items) => {
                 let index = items
@@ -156,9 +145,10 @@ impl PlayerView {
                     .w(px(if narrow { 153. } else { 236. }))
                     .child(
                         slider(name, level, range, p, cx)
-                            .tab_stop(true)
+                            .tab_index(0)
                             .aria_label(r.title.clone())
-                            .focus_visible(move |s| s.bg(p.accent_muted).rounded(px(8.)))
+                            .rounded(p.round_small())
+                            .focus_visible(move |s| crate::player::style::focus_ring(s, p.focus))
                             .on_key_down(cx.listener(move |v, event: &KeyDownEvent, _, cx| {
                                 let step = if max == 1. { 0.01 } else { 1. };
                                 let next = match event.keystroke.key.as_str() {
@@ -200,7 +190,7 @@ impl PlayerView {
                 };
                 let section = r.section.id();
                 let key = r.key.clone();
-                text_button_content(
+                secondary(
                     id,
                     div()
                         .flex()
@@ -214,9 +204,7 @@ impl PlayerView {
                         )
                         .child(icon("chevronRight", p.muted, 14.)),
                     p,
-                    false,
                 )
-                .tab_stop(true)
                 .cursor_pointer()
                 .on_click(
                     cx.listener(move |v, _, window, cx| v.visit_setting(section, &key, window, cx)),
@@ -253,7 +241,7 @@ impl PlayerView {
             } else if filter {
                 60.
             } else {
-                52.
+                56.
             }))
             .when(jump.is_some(), |d| d.bg(p.accent_soft));
         let default_hint = || {
@@ -362,7 +350,7 @@ impl PlayerView {
                 };
                 list = list.child(
                     self.settings_heading(glyph, name, r.owner.is_some())
-                        .when(last.is_some(), |d| d.mt_6()),
+                        .when(last.is_some(), |d| d.mt_8()),
                 );
                 last = Some(group);
             }
@@ -421,8 +409,7 @@ impl PlayerView {
             .text_size(px(13.))
             .flex_none()
             .bg(p.control)
-            .border_t_1()
-            .border_color(p.line);
+            .map(|el| crate::player::style::rule_top(el, p));
         if let Some(conflict) = self.preferences.conflict.as_ref() {
             return Some(self.conflict_notice(conflict, content, cx));
         }
@@ -436,8 +423,7 @@ impl PlayerView {
                     self.ui.label("preferences.restored")
                 )))
                 .child(
-                    text_button("undo-setting", self.ui.label("preferences.undo"), p, true)
-                        .tab_stop(true)
+                    primary("undo-setting", self.ui.label("preferences.undo"), p)
                         .cursor_pointer()
                         .on_click(cx.listener(|v, _, _, cx| v.undo_restore(cx))),
                 ),

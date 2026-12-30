@@ -623,10 +623,10 @@ def run(binaries, base, plugins, packages, helper):
             wait_for("Package tools unavailable", lambda: "plugin_install" in mcp.tools())
             mcp.call("plugin_catalog", denied=True, source="unconfigured/example")
             mcp.call("plugin_catalog", denied=True, path=str(fresh / "control.json"))
-            bad = fresh / "invalid.opplugin"
+            bad = fresh / "invalid.sassyplugin"
             bad.write_bytes(b"invalid archive")
             mcp.call("plugin_install", denied=True, path=str(bad), id="dev.invalid")
-            package = str(packages / "media-library.opplugin")
+            package = str(packages / "media-library.sassyplugin")
             entry = mcp.call("plugin_catalog", path=package)["plugins"][0]
             check(entry["id"] == "dev.sassyplayer.media.library" and entry["installed"] is None,
                   "Unexpected package metadata")
@@ -640,7 +640,7 @@ def run(binaries, base, plugins, packages, helper):
             check(mcp.changed.wait(8), "No tool list notification after enabling a plugin")
             check("plugin_media_library_scan" in mcp.tools(), "Tool list did not refresh")
             mcp.call("plugin_install", denied=True, path=package, id=entry["id"])
-            other = str(packages / "capture-tools.opplugin")
+            other = str(packages / "capture-tools.sassyplugin")
             capture = mcp.call("plugin_catalog", path=other)["plugins"][0]
             check(not mcp.call("plugin_install", path=other, id=capture["id"], acceptRisk=True, version=capture["version"], enable=False)["enabled"],
                   "Installation ignored enable=False")

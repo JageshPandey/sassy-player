@@ -2,7 +2,8 @@ use super::PlayerView;
 use super::models::{Asset, model_label};
 use super::speech;
 use crate::player::player_view::quick_open::address::AddressInput;
-use crate::player::widgets::{command, item_id, text_button};
+use crate::player::widgets::action_button;
+use crate::player::widgets::{chip, command, item_id};
 use anyhow::{Context as _, Result, ensure};
 use gpui::Entity;
 use gpui::{Context, Div, FontWeight, div, prelude::*, px};
@@ -1784,7 +1785,7 @@ impl PlayerView {
                 .map(|i| (i.value.as_str(), i.label.for_locale(language)))
                 .collect();
         }
-        // API 2 packages without a field declaration.
+        // The usual choices, for a plugin that declares none.
         let label = |key| crate::player::locale::label(&self.ui.language, key);
         if key == "mode" {
             vec![
@@ -1924,7 +1925,7 @@ impl PlayerView {
         checked: bool,
         cx: &Context<Self>,
     ) -> Div {
-        use super::super::controls::{Skin, Toggle};
+        use super::super::controls::Toggle;
         let p = self.palette;
         let info = self
             .plugins
@@ -1951,7 +1952,7 @@ impl PlayerView {
             .items_center()
             .justify_between()
             .gap_2()
-            .min_h(px(35.))
+            .min_h(px(32.))
             .child(title)
             .child(
                 Toggle::new(
@@ -1970,7 +1971,6 @@ impl PlayerView {
                         v.studio_command(&json!([op, value]), cx);
                     },
                 )
-                .skin(Skin::from_field(info))
                 .disabled(self.plugins.busy),
             )
     }
@@ -1984,10 +1984,7 @@ impl PlayerView {
         let label = |text: String| div().text_color(p.muted).text_size(px(12.)).child(text);
         let b = |key: &str, v: &str, text: String, on: bool| {
             command(
-                text_button(item_id(&format!("quick-studio-{key}"), v), text, p, on)
-                    .px_2()
-                    .h(px(28.))
-                    .text_size(px(12.)),
+                action_button(item_id(&format!("quick-studio-{key}"), v), text, p, on),
                 "studio",
                 json!([key, v]),
                 !self.plugins.busy,
@@ -2111,9 +2108,13 @@ impl PlayerView {
         let tr = |key: &str| ui.label(&format!("studio.{key}")).to_string();
         let button = |op: &str, v: &str, label: String, on: bool, allow: bool| {
             command(
-                text_button(item_id(&format!("studio-{op}"), v), label, p, on)
-                    .px_2()
-                    .text_size(px(13.)),
+                if op == "device" {
+                    chip(item_id(&format!("studio-{op}"), v), label, p, on)
+                } else {
+                    action_button(item_id(&format!("studio-{op}"), v), label, p, on)
+                }
+                .px_2()
+                .text_size(px(13.)),
                 "studio",
                 json!([op, v]),
                 allow,
@@ -2139,11 +2140,11 @@ impl PlayerView {
                             div()
                                 .flex_1()
                                 .min_w(px(140.))
-                                .h(px(36.))
+                                .h(px(32.))
                                 .flex()
                                 .items_center()
                                 .bg(p.strong)
-                                .rounded(px(8.))
+                                .rounded(p.round())
                                 .border_1()
                                 .border_color(if input.invalid { p.danger } else { p.line })
                                 .px_1()
@@ -2177,7 +2178,7 @@ impl PlayerView {
                 .flex()
                 .flex_col()
                 .gap_2()
-                .rounded(px(12.))
+                .rounded(p.round_card())
                 .border_1()
                 .border_color(p.line)
                 .p_3()
@@ -2426,7 +2427,7 @@ impl PlayerView {
             .bg(p.card)
             .border_1()
             .border_color(p.line)
-            .rounded(px(14.))
+            .rounded(p.round_panel())
             .child(self.studio_menu("target", false, running, cx))
             .child(row().child(button(
                 "customLanguage",
@@ -2495,8 +2496,8 @@ impl PlayerView {
                                 .flex()
                                 .items_center()
                                 .min_w_0()
-                                .h(px(36.))
-                                .rounded(px(8.))
+                                .h(px(32.))
+                                .rounded(p.round())
                                 .bg(p.strong)
                                 .border_1()
                                 .border_color(
@@ -2589,7 +2590,7 @@ impl PlayerView {
                 .flex_col()
                 .gap_2()
                 .p_3()
-                .rounded(px(12.))
+                .rounded(p.round_card())
                 .bg(p.strong)
                 .child(
                     row()

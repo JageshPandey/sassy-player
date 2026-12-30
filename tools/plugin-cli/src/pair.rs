@@ -18,9 +18,8 @@ fn stage(project: &Path, destination: &Path) -> Result<PluginManifest> {
     let manifest = PluginManifest::from_json(&std::fs::read(project.join("manifest.json"))?)
         .map_err(anyhow::Error::msg)?;
     ensure!(
-        manifest.api_version == sassy_plugin_sdk::API_VERSION_3
-            && manifest.runtime == Some(Runtime::Wasm),
-        "pair expects API 3 Wasm projects"
+        manifest.runtime == Some(Runtime::Wasm),
+        "pair expects Wasm projects"
     );
     let file = build(project, Some(destination), true)?;
     PluginRegistry::check_file(&file).map_err(anyhow::Error::msg)

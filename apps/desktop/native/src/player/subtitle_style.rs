@@ -183,8 +183,6 @@ impl SubtitleStyle {
             SubtitleStyleSetting::BackgroundRadius { value } => self.background_radius = value,
             SubtitleStyleSetting::BackgroundPadding { value } => self.background_padding = value,
             SubtitleStyleSetting::LineSpacing { value } => self.line_spacing = value,
-            // API 2 compatibility: never switch libass to a blanket override.
-            SubtitleStyleSetting::AssOverride { .. } => {}
         }
         Ok(())
     }
@@ -349,8 +347,7 @@ fn write_to_mpv(mpv: &Mpv, setting: &SubtitleStyleSetting) -> Result<()> {
         | SubtitleStyleSetting::BackgroundColor { .. }
         | SubtitleStyleSetting::BackgroundOpacity { .. }
         | SubtitleStyleSetting::BackgroundRadius { .. }
-        | SubtitleStyleSetting::BackgroundPadding { .. }
-        | SubtitleStyleSetting::AssOverride { .. } => (),
+        | SubtitleStyleSetting::BackgroundPadding { .. } => (),
     }
     Ok(())
 }
@@ -411,7 +408,6 @@ mod tests {
             },
             SubtitleStyleSetting::Outline { value: 2.5 },
             SubtitleStyleSetting::Shadow { value: 1. },
-            SubtitleStyleSetting::AssOverride { value: true },
         ] {
             style.set(setting.clone())?;
             style.apply_change(&mpv, &setting)?;
@@ -454,14 +450,13 @@ mod tests {
         assert_eq!(style.ass_overrides(), "PrimaryColour=&H00FFFFFF");
         style.set(SubtitleStyleSetting::Shadow { value: 0. })?;
         style.set(SubtitleStyleSetting::Scale { value: 1.25 })?;
-        style.set(SubtitleStyleSetting::AssOverride { value: false })?;
         let restored: SubtitleStyle = serde_json::from_str(&serde_json::to_string(&style)?)?;
         assert_eq!(
             restored.ass_overrides(),
             "PrimaryColour=&H00FFFFFF,Shadow=0"
         );
-        let legacy: SubtitleStyle = serde_json::from_str(r#"{"fontSize":52,"assOverride":false}"#)?;
-        assert_eq!(legacy.ass_overrides(), "FontSize=52");
+        let saved: SubtitleStyle = serde_json::from_str(r#"{"fontSize":52,"assOverride":false}"#)?;
+        assert_eq!(saved.ass_overrides(), "FontSize=52");
         Ok(())
     }
 

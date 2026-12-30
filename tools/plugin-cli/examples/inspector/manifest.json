@@ -1,5 +1,6 @@
 {
-  "apiVersion": 2,
+  "apiVersion": 3,
+  "minimumHostVersion": "3.0.0",
   "id": "example.inspector",
   "name": {
     "en": "Inspector"
@@ -16,6 +17,9 @@
     "browserSelection",
     "playbackRead"
   ],
+  "ai": {
+    "supported": false
+  },
   "actions": [
     {
       "id": "inspect",

@@ -12,7 +12,7 @@ use super::card;
 use crate::player::{
     player_view::PlayerView,
     theme::icon,
-    widgets::{heading, item_id, text_button, tooltip},
+    widgets::{action_button, chip, disabled, heading, item_id, tooltip},
 };
 
 pub(in crate::player) struct ExplorerPreview {
@@ -358,10 +358,10 @@ impl PlayerView {
                 .flex()
                 .items_center()
                 .gap_1()
-                .min_h(px(30.))
+                .min_h(px(32.))
                 .px_2()
                 .py_1()
-                .rounded(px(9.))
+                .rounded(palette.round())
                 .text_size(px(13.))
                 .text_color(palette.muted)
                 .child(format!(".{ext}"))
@@ -382,7 +382,7 @@ impl PlayerView {
                     .flex()
                     .items_center()
                     .justify_center()
-                    .rounded(px(3.))
+                    .rounded(palette.round_small().min(px(4.)))
                     .border_1()
                     .border_color(palette.faint)
                     .when(selected, |mark| {
@@ -460,7 +460,7 @@ impl PlayerView {
                     .child(self.explorer_button(
                         "play-verb",
                         self.explorer_label(action),
-                        !enabled,
+                        false,
                         Action::TogglePlayVerb,
                         cx,
                     )),
@@ -557,7 +557,7 @@ impl PlayerView {
                             .child(self.explorer_button(
                                 "explorer-register",
                                 register_label,
-                                count != 0,
+                                false,
                                 Action::Register,
                                 cx,
                             )),
@@ -635,7 +635,11 @@ impl PlayerView {
         action: Action,
         cx: &Context<Self>,
     ) -> Stateful<Div> {
-        let button = text_button(id, label, self.palette, active);
+        let p = self.palette;
+        let button = match action {
+            Action::Format(_) | Action::Toggle(_) => chip(id, label, p, active),
+            _ => action_button(id, label, p, active),
+        };
         let preview = &self.explorer_preview;
         let enabled = match action {
             Action::Apply | Action::Select(Preset::Clear) => {
@@ -659,7 +663,7 @@ impl PlayerView {
             _ => !preview.registering,
         };
         if !enabled {
-            button.opacity(0.42)
+            disabled(button)
         } else {
             button
                 .cursor_pointer()

@@ -310,7 +310,7 @@ impl PlayerView {
                     explained(
                         self.glass_backing("floating-speed", SMALL, ui.speed != 1., cx)
                             .w_auto()
-                            .px(px(9.))
+                            .px(px(8.))
                             .text_size(px(12.))
                             .font_weight(FontWeight::SEMIBOLD)
                             .text_color(p.glyph(ui.speed != 1.))

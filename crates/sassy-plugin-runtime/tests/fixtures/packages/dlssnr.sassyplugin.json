@@ -1,5 +1,6 @@
 {
-  "apiVersion": 2,
+  "apiVersion": 3,
+  "minimumHostVersion": "3.0.0",
   "id": "dev.sassyplayer.dlssnr",
   "version": "2.2.0",
   "runtime": "native",
@@ -13,11 +14,14 @@
   "repository": {
     "owner": "example",
     "name": "sassy-player-plugins",
-    "manifest": "dlssnr.opplugin.json"
+    "manifest": "dlssnr.sassyplugin.json"
   },
   "permissions": [
     "neuralRendering"
   ],
+  "ai": {
+    "supported": false
+  },
   "actions": [
     {
       "id": "open-neural-rendering",

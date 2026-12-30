@@ -17,7 +17,7 @@ const PREVIEW: &str = "preview-local-packages";
 
 pub(super) fn is_package(path: &Path) -> bool {
     path.extension()
-        .is_some_and(|ext| ext.eq_ignore_ascii_case("opplugin"))
+        .is_some_and(|ext| ext.eq_ignore_ascii_case("sassyplugin"))
 }
 
 // Keep the wire format stricter than a normal shell open. In particular, never
@@ -185,7 +185,7 @@ mod tests {
     #[test]
     fn startup_separates_packages_without_reordering_or_masking_a_stream() {
         let parsed = Options::parse_args(
-            ["first.opplugin", "1.mp4", "Tést 2.OPPLUGIN", "2.mkv"]
+            ["first.sassyplugin", "1.mp4", "Tést 2.SASSYPLUGIN", "2.mkv"]
                 .into_iter()
                 .map(Into::into),
         )
@@ -194,24 +194,27 @@ mod tests {
         assert_eq!(parsed.media, [Path::new("1.mp4"), Path::new("2.mkv")]);
         assert_eq!(
             parsed.packages,
-            [Path::new("first.opplugin"), Path::new("Tést 2.OPPLUGIN")]
+            [
+                Path::new("first.sassyplugin"),
+                Path::new("Tést 2.SASSYPLUGIN")
+            ]
         );
-        assert!(!is_package(Path::new("manifest.opplugin.json")));
+        assert!(!is_package(Path::new("manifest.sassyplugin.json")));
         let url = "https://example.org/live.m3u8";
-        let parsed = Options::parse_args([url, "again.opplugin"].into_iter().map(Into::into))
+        let parsed = Options::parse_args([url, "again.sassyplugin"].into_iter().map(Into::into))
             .unwrap()
             .unwrap();
         assert_eq!(startup_stream(&parsed.media).as_deref(), Some(url));
         assert_eq!(parsed.packages.len(), 1);
-        assert!(Options::parse_args(["--unknown.opplugin".into()].into_iter()).is_err());
+        assert!(Options::parse_args(["--unknown.sassyplugin".into()].into_iter()).is_err());
     }
 
     #[test]
     fn only_absolute_local_package_files_can_be_forwarded() {
         let dir = tempfile::tempdir().unwrap();
-        let package = dir.path().join("Café.opplugin");
+        let package = dir.path().join("Café.sassyplugin");
         let media = dir.path().join("not-a-package.mp4");
-        let folder = dir.path().join("folder.opplugin");
+        let folder = dir.path().join("folder.sassyplugin");
         fs::write(&package, []).unwrap();
         fs::write(&media, []).unwrap();
         fs::create_dir(&folder).unwrap();
@@ -228,22 +231,22 @@ mod tests {
         for arguments in [
             json!([]),
             json!({"path": package}),
-            json!(["relative.opplugin"]),
-            json!(["https://example.org/file.opplugin"]),
-            json!(["file:///file.opplugin"]),
+            json!(["relative.sassyplugin"]),
+            json!(["https://example.org/file.sassyplugin"]),
+            json!(["file:///file.sassyplugin"]),
             json!([package, media]),
             json!([folder]),
             json!(vec![package.clone(); MAX_USER_PACKAGES + 1]),
-            json!([dir.path().join("missing.opplugin")]),
+            json!([dir.path().join("missing.sassyplugin")]),
         ] {
             assert!(decode(request(PREVIEW, arguments)).is_none());
         }
         #[cfg(windows)]
         for path in [
-            r"\\server\share\file.opplugin",
-            r"\\?\UNC\server\share\file.opplugin",
-            r"\\.\pipe\file.opplugin",
-            r"C:\file.txt:stream.opplugin",
+            r"\\server\share\file.sassyplugin",
+            r"\\?\UNC\server\share\file.sassyplugin",
+            r"\\.\pipe\file.sassyplugin",
+            r"C:\file.txt:stream.sassyplugin",
         ] {
             assert!(!forwardable(Path::new(path)));
         }
@@ -254,8 +257,8 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let profile = dir.path().join("plugin-open");
         let paths = [
-            dir.path().join("first.opplugin"),
-            dir.path().join("Tést 2.OPPLUGIN"),
+            dir.path().join("first.sassyplugin"),
+            dir.path().join("Tést 2.SASSYPLUGIN"),
         ];
         for file in &paths {
             fs::write(file, b"untrusted package contents").unwrap();

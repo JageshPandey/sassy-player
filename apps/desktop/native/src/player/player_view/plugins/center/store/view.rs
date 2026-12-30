@@ -1,4 +1,5 @@
 use super::*;
+use crate::player::widgets::action_button;
 use crate::player::{locale::resolve_language, theme::Palette};
 use gpui::{ObjectFit, Stateful, StyledImage, img, rgb, uniform_list};
 fn row() -> Div {
@@ -217,12 +218,37 @@ impl PlayerView {
         selected: bool,
         cx: &Context<Self>,
     ) -> Stateful<Div> {
-        let b = text_button(
-            item_id(&format!("market-{op}"), key),
-            self.market_label(label),
-            self.palette,
-            selected,
-        )
+        let b = if !matches!(
+            op,
+            "install"
+                | "upgrade"
+                | "all"
+                | "add"
+                | "share"
+                | "report"
+                | "accept"
+                | "back"
+                | "discover"
+                | "check"
+                | "forget"
+                | "retryImage"
+                | "remove"
+                | "rollback"
+        ) {
+            chip(
+                item_id(&format!("market-{op}"), key),
+                self.market_label(label),
+                self.palette,
+                selected,
+            )
+        } else {
+            action_button(
+                item_id(&format!("market-{op}"), key),
+                self.market_label(label),
+                self.palette,
+                selected,
+            )
+        }
         .text_size(px(13.));
         let op = op.to_string();
         let key = key.to_string();
@@ -242,7 +268,7 @@ impl PlayerView {
             .flex_none()
             .h(px(height))
             .justify_center()
-            .rounded(px(10.))
+            .rounded(p.round())
             .bg(p.strong);
         if let Some(image) = tile
             .image
@@ -366,7 +392,7 @@ impl PlayerView {
                         .p_2()
                         .w(px(tile_width))
                         .flex_none()
-                        .rounded(px(13.))
+                        .rounded(p.round_card())
                         .bg(p.control)
                         .border_1()
                         .border_color(p.line)
@@ -393,7 +419,7 @@ impl PlayerView {
                             div()
                                 .text_xs()
                                 .text_color(p.muted)
-                                .h(px(35.))
+                                .h(px(32.))
                                 .overflow_hidden()
                                 .child(tile.description),
                         )
@@ -473,11 +499,11 @@ impl PlayerView {
                 row()
                     .id(item_id("market-nav", key))
                     .px_3()
-                    .h(px(36.))
-                    .rounded(px(9.))
+                    .h(px(32.))
+                    .rounded(p.round())
                     .overflow_hidden()
                     .cursor_pointer()
-                    .when(active, |el| el.bg(p.accent_soft).text_color(p.accent))
+                    .when(active, |el| el.bg(p.selected_control()))
                     .hover(move |s| s.bg(p.hover))
                     .child(icon(glyph, if active { p.accent } else { p.muted }, 16.))
                     .child(div().truncate().child(text))
@@ -513,7 +539,7 @@ impl PlayerView {
                     list = list.child(
                         column()
                             .p_3()
-                            .rounded_lg()
+                            .rounded(p.round_card())
                             .bg(p.control)
                             .child(
                                 row()
@@ -612,14 +638,12 @@ impl PlayerView {
                 content = content.child(row().flex_wrap().children(tags.iter().map(|&key| {
                     let active =
                         store.category == key || (key == "all" && store.category.is_empty());
-                    text_button(
+                    chip(
                         item_id("market-tag", key),
                         self.ui.label(&format!("search.{key}")),
                         p,
                         active,
                     )
-                    .text_xs()
-                    .px_2()
                     .on_click(cx.listener(move |v, _, _, cx| v.market_action("category", key, cx)))
                 })));
             }
@@ -681,7 +705,7 @@ impl PlayerView {
             .bg(p.surface)
             .when(
                 !cfg!(windows) && !w.is_maximized() && !w.is_fullscreen(),
-                |d| d.rounded(px(13.)).border_1().border_color(p.line),
+                |d| d.rounded(p.round_card()).border_1().border_color(p.line),
             )
             .child(header(
                 w,
@@ -746,5 +770,5 @@ fn header(window: &Window, p: Palette, title: String) -> Div {
         max.on_click(|_, w, _| w.zoom_window()),
         close.on_click(|_, w, _| w.remove_window()),
     ];
-    row().h(px(35.)).flex_none().child(drag).children(controls)
+    row().h(px(32.)).flex_none().child(drag).children(controls)
 }

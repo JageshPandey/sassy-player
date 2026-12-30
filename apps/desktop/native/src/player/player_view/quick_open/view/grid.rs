@@ -14,7 +14,7 @@ use crate::player::{
     browser_options::Category,
     player_view::{MediaDetails, media_details::duration_label, media_properties::file_size},
     theme::{Palette, icon},
-    widgets::button_feedback,
+    widgets::press_area,
 };
 
 const CONTENT_PADDING: f32 = 16.;
@@ -25,7 +25,7 @@ const ROW_THUMBNAIL: f32 = 42.;
 fn list_check(palette: Palette, selected: bool) -> Div {
     div()
         .size(px(16.))
-        .rounded(px(4.))
+        .rounded(palette.round_small().min(px(4.)))
         .flex()
         .items_center()
         .justify_center()
@@ -47,11 +47,11 @@ fn list_row(row: Stateful<Div>, palette: Palette, selected: bool) -> Stateful<Di
         .gap(px(10.))
         .pl(px(6.))
         .pr(px(6.))
-        .rounded(px(9.))
+        .rounded(palette.round())
         .active(move |s| s.bg(palette.pressed));
     if selected {
         row.bg(palette.selected_control())
-            .hover(move |s| s.bg(palette.selected.unwrap_or(palette.accent_muted)))
+            .hover(move |s| s.bg(palette.pressed))
     } else {
         row.bg(palette.control).hover(move |s| s.bg(palette.line))
     }
@@ -272,7 +272,7 @@ impl PlayerView {
             .items_center()
             .justify_center()
             .overflow_hidden()
-            .rounded(px(8.))
+            .rounded(palette.round())
             .bg(if is_directory {
                 palette.accent_soft
             } else {
@@ -282,7 +282,7 @@ impl PlayerView {
                 img(thumbnail.image)
                     .size_full()
                     .object_fit(ObjectFit::Cover)
-                    .rounded(px(8.))
+                    .rounded(palette.round())
                     .into_any_element()
             } else {
                 icon(
@@ -304,7 +304,7 @@ impl PlayerView {
                         .right_2()
                         .px(px(5.))
                         .py(px(1.))
-                        .rounded(px(5.))
+                        .rounded(palette.round_small())
                         .bg(rgba(0x090b10bb))
                         .text_color(rgb(0xffffff))
                         .text_size(px(11.))
@@ -353,7 +353,7 @@ impl PlayerView {
                         .top_2()
                         .right_2()
                         .size(px(20.))
-                        .rounded(px(6.))
+                        .rounded(palette.round_small())
                         .bg(palette.accent)
                         .flex()
                         .items_center()
@@ -444,9 +444,9 @@ impl PlayerView {
                 list,
                 |el| list_row(el, palette, selected),
                 |el| {
-                    button_feedback(
+                    press_area(
                         el.flex_col()
-                            .rounded(px(11.))
+                            .rounded(palette.round_card())
                             .border_1()
                             .border_color(if selected {
                                 palette.accent_border
@@ -454,7 +454,7 @@ impl PlayerView {
                                 palette.line
                             })
                             .bg(if selected {
-                                palette.accent_soft
+                                palette.selected_control()
                             } else {
                                 palette.control
                             }),

@@ -8,13 +8,13 @@ use std::{fs, path::Path};
 
 fn sample() -> Result<PluginManifest> {
     let mut m = PluginManifest::from_json(include_bytes!(
-        "../../sassy-plugin-sdk/examples/smart-capture-v3.opplugin.json"
+        "../../sassy-plugin-sdk/examples/smart-capture-v3.sassyplugin.json"
     ))
     .map_err(anyhow::Error::msg)?;
     m.repository = Some(PluginRepository {
         owner: "example".into(),
         name: "test".into(),
-        manifest: "capture.opplugin.json".into(),
+        manifest: "capture.sassyplugin.json".into(),
     });
     Ok(m)
 }
@@ -24,7 +24,7 @@ fn write(dir: &Path, manifest: &PluginManifest, guide: &str) -> Result<()> {
     fs::create_dir_all(&path)?;
     fs::write(path.join("SKILL.md"), guide)?;
     fs::write(
-        dir.join("test.opplugin.json"),
+        dir.join("test.sassyplugin.json"),
         manifest.to_json().map_err(anyhow::Error::msg)?,
     )?;
     Ok(())
@@ -38,8 +38,8 @@ fn local_install_update_and_rollback_bind_the_entire_guide() -> Result<()> {
     let mut m = sample()?;
     let make = |m: &PluginManifest, text: &str| -> Result<LocalPackage> {
         write(src.path(), m, text)?;
-        let bundle = src.path().join(format!("{}.opplugin", m.version));
-        LocalPackage::pack(&src.path().join("test.opplugin.json"), &bundle)?;
+        let bundle = src.path().join(format!("{}.sassyplugin", m.version));
+        LocalPackage::pack(&src.path().join("test.sassyplugin.json"), &bundle)?;
         LocalPackage::read(&bundle)
     };
     let registry = PluginRegistry::default();
@@ -84,7 +84,7 @@ fn local_capabilities_pin_both_approvals_and_provider_selection() -> Result<()> 
         version: "^1".into(),
     }];
     fs::write(
-        root.join("caller.opplugin.json"),
+        root.join("caller.sassyplugin.json"),
         caller.to_json().map_err(anyhow::Error::msg)?,
     )?;
     let registry = PluginRegistry::load(root, &[]);
@@ -117,7 +117,7 @@ fn local_capabilities_pin_both_approvals_and_provider_selection() -> Result<()> 
 fn host_support_uses_patch_and_major_version_precedence() -> Result<()> {
     let root = tempfile::tempdir()?;
     let mut m = sample()?;
-    let path = root.path().join("test.opplugin.json");
+    let path = root.path().join("test.sassyplugin.json");
     let mut host = semver::Version::parse(env!("CARGO_PKG_VERSION"))?;
     m.minimum_host_version = Some(format!("{host}+build"));
     write(root.path(), &m, "guide")?;

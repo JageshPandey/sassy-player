@@ -1,6 +1,7 @@
 mod adjust;
+pub(super) mod playlist;
 
-use gpui::{Context, Div, Pixels, SharedString, Window, div, prelude::*, px, rgba};
+use gpui::{Context, Div, Pixels, SharedString, Window, div, prelude::*, px};
 use gpui_ce_motion::Frame;
 use serde_json::{Value, json};
 
@@ -10,8 +11,8 @@ use super::{
     theme::icon,
     ui_state::{ContextMenu, MediaPanel, MenuPosition, StreamDialog},
     widgets::{
-        choice_row, command, heading, icon_button, item_id, row, section_label, segment, segments,
-        setting_line, step_value, text_button, tooltip,
+        choice_row, command, heading, icon_button, item_id, primary, row, secondary, section_label,
+        segment, segments, setting_line, step_value, tooltip,
     },
     window_layout::COMPACT_WIDTH,
 };
@@ -25,20 +26,14 @@ pub(super) fn panel_bottom(width: Pixels) -> Pixels {
 }
 
 fn menu_divider(p: super::theme::Palette) -> gpui::AnyElement {
-    div()
-        .h(px(1.))
-        .my_1()
-        .mx_2()
-        .flex_none()
-        .bg(p.line)
-        .into_any_element()
+    super::style::menu_divider(p).into_any_element()
 }
 
 impl PlayerView {
     pub(super) fn playback_panel_shell(&self, background: gpui::Rgba, window: &Window) -> Div {
         div()
             .absolute()
-            .rounded(px(16.))
+            .rounded(self.palette.round_panel())
             .border_1()
             .border_color(self.palette.line)
             // GPUI paints the shadow under the entire fill. It would darken
@@ -113,7 +108,7 @@ impl PlayerView {
             .opacity(motion.target().alpha())
             .w(px(250.))
             .max_h(height)
-            .rounded(px(12.))
+            .rounded(palette.round_card())
             .border_1()
             .border_color(palette.line)
             .bg(palette.menu)
@@ -122,6 +117,7 @@ impl PlayerView {
             .child(
                 div()
                     .id("context-menu")
+                    .key_context(super::style::DIALOG)
                     .max_h(height - px(8.))
                     .overflow_y_scroll()
                     .children({
@@ -172,195 +168,6 @@ impl PlayerView {
             )
     }
 
-    fn playlist(&self, window: &Window, slide: f32, cx: &Context<Self>) -> Div {
-        let ui = &self.ui;
-        let palette = self.palette;
-        let width = window.viewport_size().width;
-        let tip = |element, label| tooltip(element, ui.label(label), palette);
-        let tab = |id, label, historical| {
-            text_button(id, label, palette, historical == self.show_history)
-                .cursor_pointer()
-                .on_click(cx.listener(move |this, _, _, cx| {
-                    this.show_history = historical;
-                    cx.notify();
-                }))
-        };
-        let controls = div()
-            .flex()
-            .items_center()
-            .gap_2()
-            .flex_wrap()
-            .child(tab("queue-tab", ui.label("media.playlist"), false))
-            .child(tab("recent-tab", ui.label("media.recent"), true))
-            .child(div().flex_1())
-            .child(command(
-                tip(
-                    icon_button("appendFiles", "folderAdd", palette, false).h(px(28.)),
-                    "contextMenu.appendFiles",
-                ),
-                "appendFiles",
-                Value::Null,
-                !self.picker_open,
-                cx,
-            ))
-            .child(command(
-                tip(
-                    icon_button("appendFolder", "folder", palette, false).h(px(28.)),
-                    "contextMenu.appendFolder",
-                ),
-                "appendFolder",
-                Value::Null,
-                !self.picker_open,
-                cx,
-            ))
-            .child(command(
-                tip(
-                    icon_button("hide-playlist", "close", palette, false).h(px(28.)),
-                    "controls.hidePlaylist",
-                ),
-                "togglePlaylist",
-                Value::Null,
-                true,
-                cx,
-            ));
-        let history = self.show_history;
-        let rows = history.then(|| self.history_rows());
-        let count = rows.as_ref().map_or(ui.queue.len(), |rows| rows.len());
-        let list = div().flex_1().min_h_0().w_full();
-        let list = if count > 0 {
-            list.child(
-                gpui::uniform_list(
-                    if history {
-                        "native-history-items"
-                    } else {
-                        "native-playlist-items"
-                    },
-                    count,
-                    cx.processor(move |this, range: std::ops::Range<usize>, _, cx| {
-                        let ui = &this.ui;
-                        range
-                            .filter_map(|index| {
-                                let index = match &rows {
-                                    Some(rows) => *rows.get(index)?,
-                                    None => index,
-                                };
-                                let (item, action, name, duration) = if history {
-                                    let entry = ui.history.get(index)?;
-                                    (
-                                        row(("history", index), palette, false),
-                                        "historyItem",
-                                        &entry.name,
-                                        Some(entry.duration),
-                                    )
-                                } else {
-                                    let entry = ui.queue.get(index)?;
-                                    let active = ui.queue_index == Some(index);
-                                    (
-                                        row(("playlist-item", index), palette, active).child(
-                                            div()
-                                                .text_color(palette.muted)
-                                                .flex_none()
-                                                .min_w(px(20.))
-                                                .child((index + 1).to_string()),
-                                        ),
-                                        "queueItem",
-                                        &entry.name,
-                                        (active && ui.loaded).then_some(ui.duration),
-                                    )
-                                };
-                                let name = gpui::SharedString::from(name.clone());
-                                // A virtual row must fit the list before its label can ellipsize.
-                                let mut item = item.w_full().h(px(34.)).child(
-                                    div()
-                                        .flex_1()
-                                        .min_w_0()
-                                        .truncate()
-                                        .text_ellipsis_middle()
-                                        .child(name.clone()),
-                                );
-                                if history {
-                                    let entry = ui.history.get(index)?;
-                                    item = item.child(
-                                        div()
-                                            .flex_none()
-                                            .text_size(px(11.))
-                                            .text_color(palette.muted)
-                                            .child(format!(
-                                                "{} / {}",
-                                                time(entry.position),
-                                                time(entry.duration)
-                                            )),
-                                    );
-                                }
-                                Some(
-                                    this.with_media_details(
-                                        command(item, action, json!(index), true, cx),
-                                        MediaDetails {
-                                            name,
-                                            path: this
-                                                .controller
-                                                .playlist_path(history, index)
-                                                .map(ToOwned::to_owned),
-                                            duration_ms: duration
-                                                .map(|s| (s * 1000.).round() as u64),
-                                            size: None,
-                                        },
-                                        cx,
-                                    ),
-                                )
-                            })
-                            .collect()
-                    }),
-                )
-                .size_full(),
-            )
-        } else if history {
-            list.child(div().p_3().text_color(palette.muted).child(ui.label(
-                if ui.history.is_empty() {
-                    "media.emptyPlaylist"
-                } else {
-                    "media.quickOpen.searchEmpty"
-                },
-            )))
-        } else {
-            list.child(command(
-                row("add-to-empty-playlist", palette, false).child(ui.label("media.addFiles")),
-                "appendFiles",
-                Value::Null,
-                !self.picker_open,
-                cx,
-            ))
-        };
-        self.playback_panel_shell(palette.playback_panel, window)
-            .right(px(panel_edge(width)))
-            .top(px(56. + slide))
-            .bottom(panel_bottom(width) - px(slide))
-            .w(px(PLAYLIST_WIDTH).min(width - px(20.)))
-            .flex()
-            .flex_col()
-            .gap_2()
-            .p_3()
-            .child(controls)
-            .when(self.show_history && !ui.history.is_empty(), |el| {
-                el.child(self.history_search(cx))
-            })
-            .child(list)
-            .when(self.show_history && !ui.history.is_empty(), |el| {
-                el.child(command(
-                    text_button(
-                        "clear-recent",
-                        ui.label("settings.playback.clearHistory"),
-                        palette,
-                        false,
-                    ),
-                    "clearHistory",
-                    Value::Null,
-                    true,
-                    cx,
-                ))
-            })
-    }
-
     fn media_panel(
         &self,
         panel: MediaPanel,
@@ -386,8 +193,7 @@ impl PlayerView {
                             )
                             .flex_1()
                             .min_w(px(42.))
-                            .px(px(4.))
-                            .h(px(30.)),
+                            .px(px(4.)),
                             "speed",
                             json!(entry.value),
                             true,
@@ -497,7 +303,7 @@ impl PlayerView {
         } else {
             palette.playback_panel
         };
-        let width = px(width).min(viewport.width - px(20.));
+        let width = px(width).min(viewport.width - px(2. * panel_edge(viewport.width)));
         self.playback_panel_shell(background, window)
             .left(self.menu_left(kind, width, window))
             .bottom(bottom)
@@ -513,9 +319,7 @@ impl PlayerView {
                     .child(heading(ui.label(title), palette))
                     .child(command(
                         tooltip(
-                            icon_button("hide-media-panel", "close|windowClose", palette, false)
-                                .size(px(28.))
-                                .rounded_full(),
+                            icon_button("hide-media-panel", "close|windowClose", palette, false),
                             ui.label("common.close"),
                             palette,
                         ),
@@ -534,7 +338,8 @@ impl PlayerView {
                             MediaPanel::Speed => 306.,
                             _ => 460.,
                         })
-                        .min(viewport.height - bottom - px(72.)),
+                        // The heading of the panel and the title bar stay in view.
+                        .min((viewport.height - bottom - px(130.)).max(px(72.))),
                     )
                     .overflow_y_scroll()
                     .child(body),
@@ -567,7 +372,7 @@ impl PlayerView {
                 .min_w_0()
                 .when(wide, |list| list.flex_1())
                 .gap(px(2.))
-                .child(section_label(ui.label(title), palette).px_2().mb_1())
+                .child(section_label(ui.label(title), palette).mb_1())
                 .children(off)
                 .children(tracks(kind).map(|track| {
                     command(
@@ -586,10 +391,10 @@ impl PlayerView {
         };
         let load = command(
             row("addSubtitle", palette, false)
-                .min_h(px(34.))
+                .min_h(px(32.))
                 .px_2()
-                .rounded(px(palette.radius.min(8.)))
-                .text_size(px(13.5))
+                .rounded(palette.round())
+                .text_size(px(14.))
                 .text_color(palette.muted)
                 .child(icon("folderAdd", palette.muted, 16.))
                 .child(ui.label("media.loadExternalSubtitle")),
@@ -635,12 +440,11 @@ impl PlayerView {
             .gap_3()
             .children(self.track_plugin_controls(cx))
             .child(lists)
-            .child(div().h(px(1.)).bg(palette.line))
+            .child(super::style::groove(palette))
             .child(
                 div()
                     .flex()
                     .flex_col()
-                    .px_2()
                     .children(self.subtitle_look(cx))
                     .child(self.delay_controls(true, cx))
                     .child(self.delay_controls(false, cx))
@@ -654,16 +458,17 @@ impl PlayerView {
         div()
             .absolute()
             .inset_0()
-            .bg(rgba(0x00000076))
+            .bg(palette.overlay)
             .occlude()
             .flex()
             .items_center()
             .justify_center()
             .child(
                 div()
+                    .key_context(super::style::DIALOG)
                     .w(px(540.).min(window.viewport_size().width - px(24.)))
                     .max_h(px(450.))
-                    .rounded(px(16.))
+                    .rounded(palette.round_panel())
                     .bg(palette.surface)
                     .border_1()
                     .border_color(palette.line)
@@ -709,30 +514,18 @@ impl PlayerView {
                             .justify_end()
                             .gap_2()
                             .child(command(
-                                text_button(
-                                    "cancel-stream",
-                                    ui.label("common.cancel"),
-                                    palette,
-                                    false,
-                                ),
+                                secondary("cancel-stream", ui.label("common.cancel"), palette),
                                 "closeNetworkStream",
                                 Value::Null,
                                 true,
                                 cx,
                             ))
                             .child(
-                                text_button(
-                                    "submit-stream",
-                                    ui.label("streamDialog.open"),
-                                    palette,
-                                    true,
-                                )
-                                .cursor_pointer()
-                                .on_click(cx.listener(
-                                    |this, _, window, cx| {
+                                primary("submit-stream", ui.label("streamDialog.open"), palette)
+                                    .cursor_pointer()
+                                    .on_click(cx.listener(|this, _, window, cx| {
                                         this.commit_field(EditTarget::Stream, window, cx);
-                                    },
-                                )),
+                                    })),
                             ),
                     )
                     .child(
@@ -742,11 +535,10 @@ impl PlayerView {
                             .justify_between()
                             .child(heading(ui.label("streamDialog.recent"), palette))
                             .child(command(
-                                text_button(
+                                secondary(
                                     "clear-network-history",
                                     ui.label("streamDialog.clearHistory"),
                                     palette,
-                                    false,
                                 ),
                                 "clearNetworkHistory",
                                 Value::Null,

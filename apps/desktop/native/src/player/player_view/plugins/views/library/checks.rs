@@ -239,7 +239,7 @@ fn seed_independent_catalog_preview() -> Result<()> {
     let root = app.join("profile/dev.sassyplayer.gpui-smoke-library310/storage");
     ensure!(!root.exists(), "Refusing to change an existing profile");
     let plugins = root.join("plugins");
-    let package = LocalPackage::read(&app.join("media-library.opplugin"))?;
+    let package = LocalPackage::read(&app.join("media-library.sassyplugin"))?;
     let id = package.manifest().id.clone();
     ensure!(id == "dev.sassyplayer.media.library");
     PluginRegistry::default().install_local(&plugins, package)?;

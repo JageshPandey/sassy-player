@@ -10,7 +10,7 @@ use super::{PlayerView, settings::METADATA_LABEL_WIDTH};
 use crate::{
     player::{
         theme::icon,
-        widgets::{button_feedback, command, item_id, text_button, tooltip},
+        widgets::{command, disabled, item_id, press_area, primary, secondary, tooltip},
     },
     plugins::{PluginRegistry, PluginUpdate},
 };
@@ -37,7 +37,7 @@ impl PlayerView {
         let status = self.plugins.updates.get(id);
         let update_button = match status {
             Some(UpdateStatus::Available(candidate)) => command(
-                text_button(
+                primary(
                     item_id("plugin-update", id),
                     if self.plugins.center.review_update.as_deref() == Some(id) {
                         self.ui.label("center.accept").to_string()
@@ -47,26 +47,22 @@ impl PlayerView {
                             .replace("{version}", &candidate.version)
                     },
                     palette,
-                    true,
                 ),
                 "installPluginUpdate",
                 json!(id),
                 !self.plugins.busy,
                 cx,
             ),
-            Some(UpdateStatus::Checking | UpdateStatus::Installing) => text_button(
+            Some(UpdateStatus::Checking | UpdateStatus::Installing) => disabled(secondary(
                 item_id("plugin-update", id),
                 self.ui.label("plugins.working"),
                 palette,
-                false,
-            )
-            .opacity(0.6),
+            )),
             _ => command(
-                text_button(
+                secondary(
                     item_id("plugin-update", id),
                     self.ui.label("plugins.checkUpdate"),
                     palette,
-                    false,
                 ),
                 "checkPluginUpdate",
                 json!(id),
@@ -114,10 +110,10 @@ impl PlayerView {
                                         .child(self.ui.label("plugins.repository")),
                                 )
                                 .child(tooltip(
-                                    button_feedback(
+                                    press_area(
                                         div()
                                             .id(item_id("plugin-repository", id))
-                                            .rounded(px(6.))
+                                            .rounded(palette.round_small())
                                             .flex()
                                             .items_center()
                                             .gap_1()

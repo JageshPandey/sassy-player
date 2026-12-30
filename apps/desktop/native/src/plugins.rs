@@ -29,16 +29,16 @@ mod tests {
 
     const FIXTURES: &str = concat!(
         env!("CARGO_MANIFEST_DIR"),
-        "/../../../crates/sassy-plugin-runtime/tests/fixtures/api2"
+        "/../../../crates/sassy-plugin-runtime/tests/fixtures/packages"
     );
     const CAPTURE_JSON: &[u8] = include_bytes!(
-        "../../../../crates/sassy-plugin-runtime/tests/fixtures/api2/capture-tools.opplugin.json"
+        "../../../../crates/sassy-plugin-runtime/tests/fixtures/packages/capture-tools.sassyplugin.json"
     );
     const TYPOGRAPHY_JSON: &[u8] = include_bytes!(
-        "../../../../crates/sassy-plugin-runtime/tests/fixtures/api2/subtitle-typography.opplugin.json"
+        "../../../../crates/sassy-plugin-runtime/tests/fixtures/packages/subtitle-typography.sassyplugin.json"
     );
     const TYPOGRAPHY_WASM: &[u8] = include_bytes!(
-        "../../../../crates/sassy-plugin-runtime/tests/fixtures/api2/subtitle-typography.wasm"
+        "../../../../crates/sassy-plugin-runtime/tests/fixtures/packages/subtitle-typography.wasm"
     );
 
     #[test]
@@ -55,14 +55,14 @@ mod tests {
         let tmp = tempdir()?;
         let id = "example.filter";
         let mut meta: serde_json::Value = serde_json::from_slice(include_bytes!(
-            "../../../../crates/sassy-plugin-runtime/tests/fixtures/api2/dlssnr.opplugin.json"
+            "../../../../crates/sassy-plugin-runtime/tests/fixtures/packages/dlssnr.sassyplugin.json"
         ))?;
         meta["id"] = id.into();
-        let manifest = tmp.path().join("filter.opplugin.json");
+        let manifest = tmp.path().join("filter.sassyplugin.json");
         fs::write(&manifest, serde_json::to_vec(&meta)?)?;
         let dll = tmp.path().join("filter.dll");
         let mut bytes = include_bytes!(
-            "../../../../crates/sassy-plugin-runtime/tests/fixtures/api2/dlssnr.dll"
+            "../../../../crates/sassy-plugin-runtime/tests/fixtures/packages/dlssnr.dll"
         )
         .to_vec();
         fs::write(&dll, &bytes)?;
@@ -109,8 +109,8 @@ mod tests {
             assert_eq!(
                 diagnostics,
                 [
-                    "dlssnr.opplugin.json: This runtime requires Windows x64",
-                    "xefg.opplugin.json: This runtime requires Windows x64",
+                    "dlssnr.sassyplugin.json: This runtime requires Windows x64",
+                    "xefg.sassyplugin.json: This runtime requires Windows x64",
                 ]
             );
         }
@@ -262,7 +262,7 @@ mod tests {
         assert!(
             matches!(registry.dispatch_view(iptv,request)?.command,Some(ViewCommand::PlayStream{url}) if url=="https://example.com/997")
         );
-        let path = directory.path().join("test.opplugin.json");
+        let path = directory.path().join("test.sassyplugin.json");
         let mut manifest = registry.plugin(clip).unwrap().clone();
         manifest.id = "test.replace".into();
         fs::write(&path, manifest.to_json().unwrap())?;
@@ -272,7 +272,7 @@ mod tests {
         fs::write(
             &wasm,
             include_bytes!(
-                "../../../../crates/sassy-plugin-runtime/tests/fixtures/api2/segment-export.wasm"
+                "../../../../crates/sassy-plugin-runtime/tests/fixtures/packages/segment-export.wasm"
             ),
         )?;
         let first = Registry::load_single(&path).unwrap();
@@ -303,12 +303,12 @@ mod tests {
     #[test]
     fn a_rescan_preserves_valid_packages_and_rejects_shadowing() {
         let tmp = tempdir().unwrap();
-        fs::write(tmp.path().join("broken.opplugin.json"), "{}").unwrap();
-        fs::write(tmp.path().join("base.opplugin.json"), CAPTURE_JSON).unwrap();
-        fs::write(tmp.path().join("duplicate.opplugin.json"), CAPTURE_JSON).unwrap();
+        fs::write(tmp.path().join("broken.sassyplugin.json"), "{}").unwrap();
+        fs::write(tmp.path().join("base.sassyplugin.json"), CAPTURE_JSON).unwrap();
+        fs::write(tmp.path().join("duplicate.sassyplugin.json"), CAPTURE_JSON).unwrap();
         let mut manifest = PluginManifest::from_json(CAPTURE_JSON).unwrap();
         manifest.id = "example.capture".into();
-        let user_file = tmp.path().join("user.opplugin.json");
+        let user_file = tmp.path().join("user.sassyplugin.json");
         fs::write(&user_file, manifest.to_json().unwrap()).unwrap();
         let registry = PluginRegistry::load(tmp.path());
         assert_eq!(registry.diagnostics().len(), 2);
@@ -336,11 +336,11 @@ mod tests {
         let (json, wasm) = (TYPOGRAPHY_JSON, TYPOGRAPHY_WASM);
         let mut manifest = PluginManifest::from_json(json).unwrap();
         manifest.id = "example.wrapped".into();
-        let name = "test.opplugin.json";
+        let name = "test.sassyplugin.json";
         let before = PluginRegistry::load(tmp.path());
         assert!(before.plugin(&manifest.id).is_none());
         fs::write(nested.join(name), manifest.to_json().unwrap())?;
-        fs::write(deeper.join("ignored.opplugin.json"), "{}")?;
+        fs::write(deeper.join("ignored.sassyplugin.json"), "{}")?;
         fs::write(tmp.path().join("test.wasm"), wasm)?;
         let missing = PluginRegistry::load(tmp.path());
         assert!(missing.plugin(&manifest.id).is_none());
@@ -368,7 +368,7 @@ mod tests {
         let mut manifest = PluginManifest::from_json(json).unwrap();
         manifest.id = "example.subtitles".into();
         fs::write(
-            tmp.path().join("custom.opplugin.json"),
+            tmp.path().join("custom.sassyplugin.json"),
             manifest.to_json().unwrap(),
         )
         .unwrap();

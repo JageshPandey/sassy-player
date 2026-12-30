@@ -125,11 +125,11 @@ fn main() -> Result<()> {
     fs::create_dir(&root)?;
     let registry = PluginRegistry::load(&root, &[]);
     for (stem, suffix) in PACKAGES {
-        let file = packages.join(format!("{stem}.opplugin"));
+        let file = packages.join(format!("{stem}.sassyplugin"));
         let package = LocalPackage::read(&file).with_context(|| file.display().to_string())?;
         let manifest = package.manifest();
         ensure!(
-            manifest.id == format!("dev.sassyplayer.{suffix}") && manifest.api_version == 3,
+            manifest.id == format!("dev.sassyplayer.{suffix}"),
             "Unexpected package {stem}"
         );
         registry.install_local(&root, package)?;

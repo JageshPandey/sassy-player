@@ -74,7 +74,7 @@ Section "Uninstall"
 SectionEnd
 Function .onInit
   SetRegView 64
-  !insertmacro OP_SELECT_THUMBNAILS
+  !insertmacro SP_SELECT_THUMBNAILS
   ${GetParameters} $0
   ${GetOptions} $0 "/enable" $1
   ${IfNot} ${Errors}
@@ -90,7 +90,7 @@ FunctionEnd
         $file = "$dir\$version.bin"
         Set-Content -LiteralPath $file -Value $version -Encoding ascii
         $hash = (Get-FileHash $file).Hash
-        $arguments = @("/DOP_THUMBNAIL_FIXTURE=Software\$name", "/DSCRIPTS=$PSScriptRoot", "/DBUILD=$version",
+        $arguments = @("/DSP_THUMBNAIL_FIXTURE=Software\$name", "/DSCRIPTS=$PSScriptRoot", "/DBUILD=$version",
             "/DTHUMBNAIL_DLL=$file", "/DTHUMBNAIL_SHA256=$hash", "/DTHUMBNAIL_ID=$($hash.Substring(0,16))")
         & $Makensis /V2 @arguments "$dir\fixture.nsi"
         if ($LASTEXITCODE) { throw 'NSIS test compilation failed' }

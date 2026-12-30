@@ -1,44 +1,51 @@
 {
-  "apiVersion": 2,
-  "id": "dev.sassyplayer.iptv",
+  "apiVersion": 3,
+  "minimumHostVersion": "3.0.0",
+  "id": "dev.sassyplayer.segment.export",
   "version": "2.1.0",
   "name": {
-    "en": "IPTV"
+    "en": "Segment Export"
   },
   "author": "Test fixture",
   "description": {
-    "en": "Load an M3U list, browse groups and switch live streams."
+    "en": "Mark a range in a local video and export it as MP4 or MKV."
   },
   "repository": {
     "owner": "example",
     "name": "sassy-player-plugins",
-    "manifest": "iptv.opplugin.json"
+    "manifest": "segment-export.sassyplugin.json"
   },
   "runtime": "wasm",
   "permissions": [
     "nativeView",
     "storage",
-    "network",
-    "openStream"
+    "playbackRead",
+    "export"
   ],
+  "ai": {
+    "supported": false
+  },
   "actions": [
     {
       "id": "open",
       "label": {
-        "en": "IPTV"
+        "en": "Segment Export"
       },
       "command": {
         "type": "openView",
         "view": {
           "minimumHostVersion": "2.1.0",
-          "placement": "sidebar",
-          "events": []
+          "placement": "panel",
+          "events": [
+            "loaded",
+            "ended"
+          ]
         }
       }
     }
   ],
   "playbackControl": {
-    "icon": "stream",
+    "icon": "frames",
     "actions": [
       "open"
     ]

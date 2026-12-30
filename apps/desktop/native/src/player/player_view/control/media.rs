@@ -52,9 +52,9 @@ impl Policy {
         if !path.is_file()
             || !path
                 .extension()
-                .is_some_and(|ext| ext.eq_ignore_ascii_case("opplugin"))
+                .is_some_and(|ext| ext.eq_ignore_ascii_case("sassyplugin"))
         {
-            return Err("Expected a local .opplugin package".into());
+            return Err("Expected a local .sassyplugin package".into());
         }
         Ok(path)
     }

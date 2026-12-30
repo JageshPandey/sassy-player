@@ -2,21 +2,22 @@
 //! Keep drafts, focus and the open popup in the element tree, never in a plugin or
 //! in playback state. Dismounting a panel drops its menus and subscriptions.
 use super::{
-    PlayerView,
+    PlayerView, mix,
     quick_open::address::{AddressInput, input_field},
 };
 use crate::player::{
     motion,
     search::Query,
-    theme::{Palette, icon},
+    style::{CONTROL, DISABLED, focus_ring, time},
+    theme::{Palette, icon, luminance},
     widgets::item_id,
 };
 use gpui::{
     Anchor, AnchoredPositionMode, App, Bounds, Context, Div, Entity, FocusHandle, FontWeight,
-    KeyDownEvent, MouseButton, Pixels, RenderOnce, Role, ScrollHandle, SharedString, Stateful,
-    WeakEntity, Window, anchored, deferred, div, point, prelude::*, px, size,
+    KeyDownEvent, MouseButton, Pixels, RenderOnce, Rgba, Role, ScrollHandle, SharedString,
+    Stateful, WeakEntity, Window, anchored, deferred, div, point, prelude::*, px, size,
 };
-use gpui_ce_motion::{Easing, Motion, MotionState, Target, Transition};
+use gpui_ce_motion::{Motion, MotionState, Target};
 use sassy_plugin_sdk::{SettingUi, SettingsDensity, SettingsVariant};
 use std::{rc::Rc, time::Instant};
 
@@ -52,6 +53,9 @@ impl Skin {
 }
 
 type ToggleFn = Box<dyn Fn(&mut PlayerView, bool, &mut Window, &mut Context<PlayerView>)>;
+
+/// The one switch of the program. The side of the knob says whether it is on;
+/// the colour only repeats it.
 #[derive(IntoElement)]
 pub(in crate::player) struct Toggle {
     id: SharedString,
@@ -61,8 +65,28 @@ pub(in crate::player) struct Toggle {
     p: Palette,
     owner: WeakEntity<PlayerView>,
     action: ToggleFn,
-    skin: Skin,
 }
+
+pub(in crate::player) const TRACK: (f32, f32) = (44., 24.);
+const INSET: f32 = 2.;
+const KNOB: f32 = TRACK.1 - 2. * INSET;
+/// How much wider the knob gets while it is held.
+const STRETCH: f32 = 4.;
+
+/// Left edge and width of the knob. Both sides keep the same distance to the track.
+fn knob(on: f32, held: f32) -> (f32, f32) {
+    let width = KNOB + STRETCH * held;
+    (INSET + (TRACK.0 - 2. * INSET - width) * on, width)
+}
+
+struct ToggleState {
+    clock: Instant,
+    side: MotionState,
+    press: MotionState,
+    held: bool,
+    focus: FocusHandle,
+}
+
 impl Toggle {
     pub(in crate::player) fn new(
         id: impl Into<SharedString>,
@@ -80,12 +104,7 @@ impl Toggle {
             p,
             owner: cx.weak_entity(),
             action: Box::new(action),
-            skin: Skin::default(),
         }
-    }
-    pub(in crate::player) fn skin(mut self, skin: Skin) -> Self {
-        self.skin = skin;
-        self
     }
     pub(in crate::player) fn disabled(mut self, disabled: bool) -> Self {
         self.disabled = disabled;
@@ -97,55 +116,82 @@ impl RenderOnce for Toggle {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         let p = self.p;
         let on = self.checked;
+        let enabled = !self.disabled;
         let state = window.use_keyed_state(item_id("toggle-motion", &self.id), cx, |_, cx| {
-            (Instant::now(), MotionState::default(), cx.focus_handle())
+            ToggleState {
+                clock: Instant::now(),
+                side: MotionState::default(),
+                press: MotionState::default(),
+                held: false,
+                focus: cx.focus_handle().tab_stop(true),
+            }
         });
-        let (pos, focus) = state.update(cx, |(clock, state, focus), cx| {
-            let target = Target::default().x(if on { 1. } else { 0. });
-            let frame = state.sample(
-                Motion::new(target)
-                    .initial(target)
-                    .transition(Transition::Tween(
-                        std::time::Duration::from_millis(135),
-                        Easing::EaseOut,
-                    )),
-                clock.elapsed(),
-                cx.reduce_motion(),
-            );
-            (
-                motion::request_frame(frame, window).target().x_px(),
-                focus.clone(),
-            )
+        let (side, held, focus) = state.update(cx, |state, cx| {
+            let now = state.clock.elapsed();
+            let reduced = cx.reduce_motion();
+            let mut level = |motion: &mut MotionState, on: bool, ms| {
+                let target = Target::default().x(if on { 1. } else { 0. });
+                let frame = motion.sample(
+                    Motion::new(target)
+                        .initial(target)
+                        .transition(motion::leave(ms)),
+                    now,
+                    reduced,
+                );
+                motion::request_frame(frame, window).target().x_px()
+            };
+            let side = level(&mut state.side, on, time::SWITCH);
+            let held = level(&mut state.press, state.held && enabled, time::PRESS);
+            (side, held, state.focus.clone())
         });
-        let w = if self.skin.compact { 32. } else { 36. };
-        let h = if self.skin.compact { 18. } else { 21. };
-        let active = focus.is_focused(window);
+        let ring = enabled && focus.is_focused(window) && window.last_input_was_keyboard();
+        let (left, width) = knob(side, held);
+        // Off, the lighter one of the two theme colours keeps the knob visible.
+        let idle = if luminance(p.text) > luminance(p.surface) {
+            p.text
+        } else {
+            p.surface
+        };
+        let track = mix(Rgba { a: 0.45, ..p.muted }, p.accent, side);
+        let name = item_id("toggle-shell", &self.id);
         let owner = self.owner;
         let action = self.action;
-        let tint = if on {
-            p.accent
-        } else if self.skin.variant == SettingsVariant::Accent {
-            p.accent_border
-        } else {
-            gpui::Rgba { a: 0.42, ..p.muted }
+        let hold = |held: bool| {
+            let state = state.clone();
+            move |cx: &mut App| {
+                state.update(cx, |state, cx| {
+                    if state.held != held {
+                        state.held = held;
+                        cx.notify();
+                    }
+                })
+            }
         };
+        let (down, up, out) = (hold(true), hold(false), hold(false));
         div()
-            .id(item_id("toggle-shell", &self.id))
+            .id(name.clone())
+            .group(name.clone())
+            .relative()
             .flex_none()
-            .flex()
-            .items_center()
-            .p(px(2.))
-            .rounded_full()
-            .border_1()
-            .border_color(if active {
-                p.focus
-            } else {
-                gpui::Rgba::default()
+            .w(px(TRACK.0))
+            .h(px(TRACK.1))
+            .when(enabled, |d| {
+                d.cursor_pointer()
+                    .on_mouse_down(MouseButton::Left, move |_, _, cx| down(cx))
+                    .on_mouse_up(MouseButton::Left, move |_, _, cx| up(cx))
+                    .on_mouse_up_out(MouseButton::Left, move |_, _, cx| out(cx))
             })
-            .when(!self.disabled, |d| {
-                d.hover(|d| d.bg(p.control)).cursor_pointer()
+            .when(!enabled, |d| d.opacity(DISABLED))
+            .when(ring, |d| {
+                d.child(
+                    div()
+                        .absolute()
+                        .inset(px(-4.))
+                        .rounded_full()
+                        .border_2()
+                        .border_color(p.focus),
+                )
             })
-            .when(self.disabled, |d| d.opacity(0.5))
             .child(
                 gpui_base::Switch::new(self.id)
                     .track_focus(&focus)
@@ -153,22 +199,29 @@ impl RenderOnce for Toggle {
                     .accessibility_label(self.label)
                     .checked(on)
                     .disabled(self.disabled)
-                    .w(px(w))
-                    .h(px(h))
-                    .rounded(self.skin.radius(h / 2.))
-                    .bg(tint)
+                    .relative()
+                    .w(px(TRACK.0))
+                    .h(px(TRACK.1))
+                    .rounded_full()
+                    .bg(track)
                     .child(
                         div()
-                            .relative()
-                            .top(px(3.))
-                            .left(px(3. + (w - h) * pos))
-                            .size(px(h - 6.))
+                            .absolute()
+                            .inset_0()
                             .rounded_full()
-                            .bg(gpui::rgb(0xffffff))
-                            .shadow(vec![
-                                gpui::BoxShadow::new(px(0.), px(1.), gpui::hsla(0., 0., 0., 0.3))
-                                    .blur_radius(px(3.)),
-                            ]),
+                            .when(enabled, |d| {
+                                d.group_hover(name, move |d| d.bg(Rgba { a: 0.1, ..p.text }))
+                            }),
+                    )
+                    .child(
+                        div()
+                            .absolute()
+                            .top(px(INSET))
+                            .left(px(left))
+                            .w(px(width))
+                            .h(px(KNOB))
+                            .rounded_full()
+                            .bg(mix(idle, p.on_accent, side)),
                     )
                     .on_change(move |value, _, window, cx| {
                         cx.stop_propagation();
@@ -176,6 +229,18 @@ impl RenderOnce for Toggle {
                     }),
             )
     }
+}
+
+#[test]
+fn the_knob_keeps_the_same_gap_on_every_side() {
+    for held in [0., 0.5, 1.] {
+        let (left, width) = knob(0., held);
+        assert_eq!(left, INSET);
+        assert!(width >= KNOB);
+        let (left, width) = knob(1., held);
+        assert_eq!(TRACK.0 - left - width, INSET);
+    }
+    assert_eq!((TRACK.1 - KNOB) / 2., INSET);
 }
 
 #[derive(Clone)]
@@ -218,7 +283,7 @@ impl Choice {
     }
 }
 
-// Earlier service packages already declare these semantic bindings. A plugin's
+// The usual meaning of these fields. A plugin's
 // own localized description takes precedence in every surface.
 pub(in crate::player) fn subtitle_hint(
     ui: &crate::player::ui_state::UiState,
@@ -406,7 +471,7 @@ impl RenderOnce for ChoiceMenu {
         let len = self.options.len();
         let state =
             window.use_keyed_state(item_id("select-state", &self.id), cx, |_, cx| MenuState {
-                focus: cx.focus_handle(),
+                focus: cx.focus_handle().tab_stop(true),
                 open: None,
             });
         let focus = state.read(cx).focus.clone();
@@ -432,7 +497,7 @@ impl RenderOnce for ChoiceMenu {
                 });
             }
         });
-        let trigger_height = px(if self.skin.compact { 29. } else { 34. });
+        let trigger_height = px(CONTROL);
         let trigger = div()
             .id(item_id("select-button", &self.id))
             .flex()
@@ -445,14 +510,19 @@ impl RenderOnce for ChoiceMenu {
             .bg(self.skin.surface(p))
             .rounded(self.skin.radius(10.))
             .border_1()
-            .border_color(if open || focus.is_focused(window) {
-                p.accent
-            } else {
-                p.line
-            })
+            .border_color(if open { p.focus } else { p.line })
+            .when(
+                !open && focus.is_focused(window) && window.last_input_was_keyboard(),
+                |mut d| {
+                    let ring = focus_ring(d.style().clone(), p.focus);
+                    *d.style() = ring;
+                    d
+                },
+            )
             .when(!disabled, |d| {
                 d.cursor_pointer()
-                    .hover(|d| d.bg(p.hover).border_color(p.accent_border))
+                    .hover(|d| d.bg(p.hover))
+                    .active(|d| d.bg(p.pressed))
                     .on_mouse_down(MouseButton::Left, {
                         let activate = set_open.clone();
                         move |_, window, cx| {
@@ -461,7 +531,7 @@ impl RenderOnce for ChoiceMenu {
                         }
                     })
             })
-            .when(disabled, |d| d.opacity(0.5))
+            .when(disabled, |d| d.opacity(DISABLED))
             .when_some(selected.and_then(|s| s.glyph), |d, name| {
                 d.child(icon(name, if open { p.accent } else { p.muted }, 15.))
             })
@@ -531,7 +601,7 @@ impl RenderOnce for ChoiceMenu {
                 .flex()
                 .flex_col()
                 .w(width)
-                .p(px(5.))
+                .p(px(4.))
                 .gap_1()
                 .rounded(self.skin.radius(14.))
                 .bg(p.popup_surface())
@@ -555,7 +625,7 @@ impl RenderOnce for ChoiceMenu {
                             .items_center()
                             .gap_1()
                             .h(px(32.))
-                            .rounded(px(9.))
+                            .rounded(p.round())
                             .px_2()
                             .bg(p.input)
                             .child(icon("search", p.muted, 14.))
@@ -588,7 +658,7 @@ impl RenderOnce for ChoiceMenu {
                                 .when(position == cursor, |d| d.aria_active_descendant())
                                 .flex()
                                 .items_center()
-                                .min_h(px(if rich { 52. } else { 33. }))
+                                .min_h(px(if rich { 52. } else { CONTROL }))
                                 .gap_2()
                                 .py_1()
                                 .px_2()
@@ -596,7 +666,8 @@ impl RenderOnce for ChoiceMenu {
                                 .cursor_pointer()
                                 .when(active, |d| d.bg(p.selected_control()))
                                 .when(!active && position == cursor, |d| d.bg(p.hover))
-                                .hover(|d| d.bg(if active { p.accent_muted } else { p.hover }))
+                                .hover(|d| d.bg(if active { p.pressed } else { p.hover }))
+                                .active(|d| d.bg(p.pressed))
                                 .when_some(item.glyph, |d, name| {
                                     d.child(
                                         div()
@@ -604,11 +675,7 @@ impl RenderOnce for ChoiceMenu {
                                             .items_center()
                                             .justify_center()
                                             .when(rich, |d| {
-                                                d.size(px(30.)).rounded(px(8.)).bg(if active {
-                                                    p.accent_soft
-                                                } else {
-                                                    p.control
-                                                })
+                                                d.size(px(30.)).rounded(p.round()).bg(p.control)
                                             })
                                             .child(icon(name, fg, 16.)),
                                     )

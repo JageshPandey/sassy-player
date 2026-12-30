@@ -1,3 +1,4 @@
+use crate::player::widgets::action_button;
 use std::{cell::Cell, f32::consts::FRAC_PI_2, rc::Rc, time::Duration};
 
 use gpui::{Context, Div, FontWeight, Pixels, Stateful, Window, canvas, div, prelude::*, px};
@@ -12,7 +13,7 @@ use crate::player::{
     locale,
     motion::sample_disclosure,
     theme::icon,
-    widgets::{command, item_id, page_header, text_button, tooltip},
+    widgets::{command, item_id, page_header, secondary, tooltip},
 };
 
 pub(super) const METADATA_LABEL_WIDTH: Pixels = px(68.);
@@ -30,7 +31,7 @@ impl PlayerView {
                 .flex_none()
                 .items_center()
                 .gap_1()
-                .rounded(px(6.))
+                .rounded(p.round_small())
                 .px_2()
                 .py(px(2.))
                 .bg(p.accent_soft)
@@ -72,7 +73,7 @@ impl PlayerView {
             .flex_col()
             .gap_1()
             .p_2()
-            .rounded(px(8.))
+            .rounded(p.round())
             .bg(p.control)
             .child(
                 line.child(icon("sparkles", p.accent, 14.))
@@ -221,11 +222,10 @@ impl PlayerView {
             .child(
                 page_header(ui.label("center.title"), palette)
                     .child(command(
-                        text_button(
+                        secondary(
                             "manage-playback-bar",
                             ui.label("settings.toolbar.manage"),
                             palette,
-                            false,
                         ),
                         "settingsSection",
                         json!("toolbar"),
@@ -233,14 +233,14 @@ impl PlayerView {
                         cx,
                     ))
                     .child(command(
-                        text_button("plugins-folder", ui.label("plugins.folder"), palette, false),
+                        secondary("plugins-folder", ui.label("plugins.folder"), palette),
                         "openPluginDirectory",
                         Value::Null,
                         true,
                         cx,
                     ))
                     .child(command(
-                        text_button("rescan-plugins", ui.label("plugins.rescan"), palette, false),
+                        secondary("rescan-plugins", ui.label("plugins.rescan"), palette),
                         "reloadPlugins",
                         Value::Null,
                         !self.plugins.busy,
@@ -298,7 +298,7 @@ impl PlayerView {
                             .flex()
                             .flex_col()
                             .overflow_hidden()
-                            .rounded(px(12.))
+                            .rounded(palette.round_card())
                             .bg(palette.strong)
                             .border_1()
                             .border_color(palette.line)
@@ -363,7 +363,7 @@ impl PlayerView {
                 div()
                     .size(px(28.))
                     .flex_none()
-                    .rounded(px(7.))
+                    .rounded(palette.round_small())
                     .bg(palette.accent_soft)
                     .flex()
                     .items_center()
@@ -405,7 +405,7 @@ impl PlayerView {
                     .flex_none()
                     .flex()
                     .items_center()
-                    .gap(px(5.))
+                    .gap(px(4.))
                     .rounded_full()
                     .bg(if enabled {
                         palette.accent_soft
@@ -413,7 +413,7 @@ impl PlayerView {
                         palette.control
                     })
                     .px_2()
-                    .py(px(3.))
+                    .py(px(4.))
                     .text_size(px(11.))
                     .text_color(status_color)
                     .child(div().size(px(5.)).rounded_full().bg(status_color))
@@ -453,7 +453,7 @@ impl PlayerView {
             .filter(|action| enabled && playback_controls::action_supported(&action.command))
             .map(|action| {
                 command(
-                    text_button(
+                    action_button(
                         item_id(&plugin.id, &action.id),
                         if self
                             .plugins
@@ -467,8 +467,7 @@ impl PlayerView {
                         },
                         palette,
                         action.command.panel().is_some(),
-                    )
-                    .px_2(),
+                    ),
                     "runPluginAction",
                     json!([plugin.id, action.id]),
                     !self.plugins.busy,
@@ -482,8 +481,7 @@ impl PlayerView {
             .pt_3()
             .pb_3()
             .mx_3()
-            .border_t_1()
-            .border_color(palette.line)
+            .map(|el| crate::player::style::rule_top(el, palette))
             .when_some(plugin.description.as_ref(), |el, description| {
                 el.child(
                     div()
@@ -523,10 +521,10 @@ impl PlayerView {
                         )
                         .children(plugin.permissions.iter().map(|permission| {
                             div()
-                                .rounded(px(5.))
+                                .rounded(palette.round_small())
                                 .bg(palette.control)
                                 .px_2()
-                                .py(px(3.))
+                                .py(px(4.))
                                 .text_size(px(11.))
                                 .child(ui.label(permission_label(*permission)))
                         })),
@@ -572,11 +570,10 @@ impl PlayerView {
                     .justify_between()
                     .gap_2()
                     .pt_2()
-                    .border_t_1()
-                    .border_color(palette.line)
+                    .map(|el| crate::player::style::rule_top(el, palette))
                     .child(div().flex().min_w_0().flex_wrap().gap_2().children(actions))
                     .child(command(
-                        text_button(
+                        action_button(
                             item_id("plugin-enabled", &plugin.id),
                             ui.label(if enabled {
                                 "plugins.disable"
@@ -587,8 +584,7 @@ impl PlayerView {
                             }),
                             palette,
                             !enabled,
-                        )
-                        .px_2(),
+                        ),
                         "togglePlugin",
                         json!(plugin.id),
                         !self.plugins.busy,
@@ -609,8 +605,7 @@ impl PlayerView {
                 .map(|(effect, panel)| {
                     div()
                         .pt_3()
-                        .border_t_1()
-                        .border_color(palette.line)
+                        .map(|el| crate::player::style::rule_top(el, palette))
                         .child(self.video_effect_fields(effect, panel, cx))
                 }),
         );
@@ -721,7 +716,7 @@ fn actionable_plugin_diagnostics_keep_file_and_field() {
 #[test]
 fn ai_badges_require_a_declaration_and_tools_not_just_a_name() {
     let mut plugin = PluginManifest::from_json(include_bytes!(
-        "../../../../../../../crates/sassy-plugin-sdk/examples/smart-capture-v3.opplugin.json"
+        "../../../../../../../crates/sassy-plugin-sdk/examples/smart-capture-v3.sassyplugin.json"
     ))
     .unwrap();
     assert!(supports_ai(&plugin));

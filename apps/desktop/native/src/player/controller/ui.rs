@@ -23,7 +23,7 @@ use super::{
         LAST_MEDIA_DIRECTORY, LAST_VERSION, MEDIA_BROWSER_OPTIONS, MOUSE, NATIVE_PLAYBACK_CONTROLS,
         PLUGIN_PLAYBACK_CONTROLS, QUIET_KEYBOARD, SHORTCUT_EXTRAS, SHORTCUTS, TIMELINE_PREVIEW,
         TIMELINE_PREVIEW_SIZE, TITLEBAR_OPACITY, TRANSPORT_OPACITY, all_chords, default_chords,
-        default_extras, load_extras, tidy_extras,
+        default_extras, encode_extras, load_extras, tidy_extras,
     },
 };
 use crate::player::{
@@ -368,7 +368,7 @@ impl Controller {
             extras.insert(action.into(), keys.collect());
         }
         tidy_extras(bindings, extras);
-        let saved = serde_json::to_string(&*extras)?;
+        let saved = encode_extras(extras)?;
         self.preferences.set(SHORTCUT_EXTRAS, Some(saved));
         self.save_shortcuts()
     }

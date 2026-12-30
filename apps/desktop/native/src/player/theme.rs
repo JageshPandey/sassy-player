@@ -257,22 +257,9 @@ impl Palette {
         }]
     }
 
-    // Composite the selected tint over the control surface, so an active button
-    // remains legible on bright video without darkening the entire panel.
+    /// The row of a list that is chosen: neutral, the accent is for actions.
     pub(super) fn selected_control(self) -> Rgba {
-        if let Some(c) = self.selected {
-            return c;
-        }
-        let tint = self.accent_soft;
-        let base = self.control;
-        let a = tint.a + (1. - tint.a) * base.a;
-        let blend = |x, y| (x * tint.a + y * base.a * (1. - tint.a)) / a.max(f32::EPSILON);
-        Rgba {
-            r: blend(tint.r, base.r),
-            g: blend(tint.g, base.g),
-            b: blend(tint.b, base.b),
-            a,
-        }
+        self.selected.unwrap_or(self.hover)
     }
 
     pub fn new(
@@ -316,9 +303,14 @@ impl Palette {
             thumb: custom("--thumb").unwrap_or(text),
             volume: custom("--volume").unwrap_or(accent),
             sidebar: custom("--sidebar").unwrap_or(surface),
-            card: custom("--card").unwrap_or(Rgba {
-                a: control.a * 0.55,
-                ..control
+            // On a light page a group is white paper, on a dark one it glows a little.
+            card: custom("--card").unwrap_or(if luminance(surface) > 0.4 {
+                rgba(0xffffffd9)
+            } else {
+                Rgba {
+                    a: control.a * 0.55,
+                    ..control
+                }
             }),
             input: custom("--input").unwrap_or(control),
             menu: custom("--menu").unwrap_or(strong),

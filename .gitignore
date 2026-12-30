@@ -4,8 +4,8 @@ target/
 # The video engine, downloaded by restore-windows-mpv.ps1
 /vendor/native/
 *.dll
-!/crates/sassy-plugin-runtime/tests/fixtures/api2/dlssnr.dll
-!/crates/sassy-plugin-runtime/tests/fixtures/api2/xefg.dll
+!/crates/sassy-plugin-runtime/tests/fixtures/packages/dlssnr.dll
+!/crates/sassy-plugin-runtime/tests/fixtures/packages/xefg.dll
 
 # Never share the private update key
 update-key.txt

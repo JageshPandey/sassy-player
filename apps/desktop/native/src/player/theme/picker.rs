@@ -1,7 +1,7 @@
-//! Shared colour editor for Appearance, Theme Designer and API 2/3 native controls.
+//! Shared colour editor for Appearance, Theme Designer and plugin controls.
 use crate::player::{
     player_view::PlayerView,
-    widgets::{item_id, text_button},
+    widgets::{item_id, secondary},
 };
 use gpui::{
     Background, Bounds, ClipboardItem, Context, Div, MouseButton, MouseDownEvent, MouseMoveEvent,
@@ -144,6 +144,7 @@ fn track(
     id: &str,
     axis: u8,
     base: Hsv,
+    p: super::Palette,
     callback: Handler,
     cx: &Context<PlayerView>,
 ) -> Stateful<Div> {
@@ -188,7 +189,7 @@ fn track(
         .w_full()
         .flex_none()
         .cursor_pointer()
-        .rounded_md()
+        .rounded(p.round_small())
         .overflow_hidden();
     let x = match axis {
         0 => {
@@ -294,9 +295,11 @@ impl PlayerView {
             .w_full()
             .min_w_0()
             .flex_none()
-            .child(track(id, 0, base, callback.clone(), cx))
-            .child(track(id, 1, base, callback.clone(), cx))
-            .when(alpha, |d| d.child(track(id, 2, base, callback.clone(), cx)))
+            .child(track(id, 0, base, p, callback.clone(), cx))
+            .child(track(id, 1, base, p, callback.clone(), cx))
+            .when(alpha, |d| {
+                d.child(track(id, 2, base, p, callback.clone(), cx))
+            })
             .child(
                 div()
                     .flex()
@@ -306,7 +309,7 @@ impl PlayerView {
                     .child(
                         div()
                             .flex()
-                            .rounded_md()
+                            .rounded(p.round_small())
                             .overflow_hidden()
                             .border_1()
                             .border_color(p.line)
@@ -315,7 +318,7 @@ impl PlayerView {
                             ),
                     )
                     .child(
-                        text_button(item_id("copy-color", id), code.clone(), p, false)
+                        secondary(item_id("copy-color", id), code.clone(), p)
                             .cursor_pointer()
                             .on_click(move |_, _, cx| {
                                 cx.write_to_clipboard(ClipboardItem::new_string(code.clone()))
@@ -337,22 +340,25 @@ impl PlayerView {
             let tile = |index: usize, color: Rgba| {
                 let callback = callback.clone();
                 let key = id.to_owned();
-                div()
+                let swatch = div()
                     .id(item_id("swatch", &format!("{id}-{index}")))
                     .min_w(px(12.))
                     .flex_1()
                     .h(px(21.))
-                    .rounded(px(4.))
+                    .rounded(p.round_small().min(px(4.)))
                     .bg(color)
                     .cursor_pointer()
                     .border_1()
                     .border_color(if packed(color) == n { p.text } else { p.line })
                     .hover(move |s| s.border_color(p.text))
-                    .on_click(cx.listener(move |v, _, _, cx| {
+                    .active(|s| s.opacity(0.8));
+                crate::player::style::focusable(swatch, p).on_click(cx.listener(
+                    move |v, _, _, cx| {
                         MEMORY.with_borrow_mut(|m| m.remember(&key, Hsv::from_color(color)));
                         callback(v, color, true, cx);
                         cx.notify();
-                    }))
+                    },
+                ))
             };
             let mut ramp = div().flex().flex_col().gap_1();
             for (row, (s, v)) in [

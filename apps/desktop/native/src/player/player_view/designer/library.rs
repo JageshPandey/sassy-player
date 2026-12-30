@@ -347,7 +347,7 @@ impl view::View<'_, '_> {
             .min_h_0()
             .gap_2()
             .p_3()
-            .rounded(px(13.))
+            .rounded(p.round_card())
             .border_1()
             .border_color(p.line)
             .bg(p.sidebar)
@@ -408,10 +408,10 @@ impl view::View<'_, '_> {
                                         .items_center()
                                         .justify_center()
                                         .gap_2()
-                                        .rounded_md()
+                                        .rounded(p.round())
                                         .bg(p.control)
-                                        .hover(move |d| d.bg(p.hover))
-                                        .active(move |d| d.bg(p.selected_control()))
+                                        .border_1()
+                                        .border_color(gpui::transparent_black())
                                         .cursor_pointer()
                                         .child(glyph)
                                         .child(
@@ -427,7 +427,7 @@ impl view::View<'_, '_> {
                                         .on_click(cx.listener(move |v, _, _, cx| {
                                             v.use_icon(key.clone(), cx)
                                         }));
-                                    row = row.child(tile);
+                                    row = row.child(crate::player::widgets::press_area(tile, p));
                                 }
                                 row
                             })

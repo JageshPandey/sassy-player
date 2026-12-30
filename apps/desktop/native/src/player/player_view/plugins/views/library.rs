@@ -43,9 +43,7 @@ pub(in crate::player::player_view::plugins) use stream::Relay;
 const DATA: TableDefinition<&str, &[u8]> = TableDefinition::new("library");
 
 pub(in crate::player::player_view::plugins) fn applies(m: &PluginManifest) -> bool {
-    m.api_version == 3
-        && m.permissions.contains(&Permission::MediaList)
-        && m.permissions.contains(&Permission::Storage)
+    m.permissions.contains(&Permission::MediaList) && m.permissions.contains(&Permission::Storage)
 }
 
 fn database(root: &Path, id: &str) -> PathBuf {
@@ -560,7 +558,7 @@ mod tests {
     }
 
     #[test]
-    #[ignore = "set SASSY_PLAYER_TEST_LIBRARY to the independent media library .opplugin"]
+    #[ignore = "set SASSY_PLAYER_TEST_LIBRARY to the independent media library .sassyplugin"]
     fn independent_library_scan_query_edit_and_play_request() -> Result<()> {
         use crate::plugins::PluginRegistry;
         use sassy_plugin_runtime::catalog::LocalPackage;

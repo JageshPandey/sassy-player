@@ -11,9 +11,9 @@ if (-not $Makensis) {
 $name = 'SassyPlayerPluginTest-' + [guid]::NewGuid().ToString('N')
 $dir = Join-Path ([IO.Path]::GetTempPath()) $name
 $key = "HKCU:\Software\$name"
-$extension = "$key\Classes\.opplugin"
+$extension = "$key\Classes\.sassyplugin"
 $type = "$key\Classes\SassyPlayer.PluginPackage"
-$verb = "$key\Classes\SystemFileAssociations\.opplugin\shell\SassyPlayer.Preview"
+$verb = "$key\Classes\SystemFileAssociations\.sassyplugin\shell\SassyPlayer.Preview"
 $handler = '{59E7044C-6E17-484D-A857-788246673621}'
 $clsid = "$key\Classes\CLSID\$handler"
 $server = "$clsid\InprocServer32"
@@ -39,8 +39,8 @@ Name "Plugin package fixture"
 OutFile "${BUILD}.exe"
 InstallDir "$EXEDIR"
 !addincludedir "${SCRIPTS}"
-!define OP_CLASSES "${OP_PLUGIN_FIXTURE}\Classes"
-!define CAPABILITIES "${OP_PLUGIN_FIXTURE}\Capabilities"
+!define SP_CLASSES "${SP_PLUGIN_FIXTURE}\Classes"
+!define CAPABILITIES "${SP_PLUGIN_FIXTURE}\Capabilities"
 !include "MUI2.nsh"
 !insertmacro MUI_PAGE_INSTFILES
 !insertmacro MUI_UNPAGE_INSTFILES
@@ -61,16 +61,25 @@ SectionEnd
         $file = "$dir\$version.bin"
         Set-Content -LiteralPath $file -Value $version -Encoding ascii
         $hash = (Get-FileHash -LiteralPath $file).Hash
-        $arguments = @("/DOP_PLUGIN_FIXTURE=Software\$name", "/DSCRIPTS=$PSScriptRoot", "/DBUILD=$version",
+        $arguments = @("/DSP_PLUGIN_FIXTURE=Software\$name", "/DSCRIPTS=$PSScriptRoot", "/DBUILD=$version",
             "/DPLUGIN_PREVIEW_DLL=$file", "/DPLUGIN_PREVIEW_SHA256=$hash", "/DPLUGIN_PREVIEW_ID=$($hash.Substring(0,16))",
             "/DPLUGIN_ICON=$icon")
         & $Makensis /V2 @arguments "$dir\fixture.nsi"
         if ($LASTEXITCODE) { throw 'NSIS plugin package fixture compilation failed' }
     }
+    # Version 3.10 registered another file ending. An update takes it away.
+    $gone = "$key\Classes\.opplugin"
+    New-Item -Path "$gone\OpenWithProgids" -Force | Out-Null
+    Set-Item -LiteralPath $gone -Value 'SassyPlayer.PluginPackage'
+    New-ItemProperty -LiteralPath "$gone\OpenWithProgids" -Name 'SassyPlayer.PluginPackage' -Value '' | Out-Null
+    $goneVerb = "$key\Classes\SystemFileAssociations\.opplugin"
+    New-Item -Path "$goneVerb\shell\SassyPlayer.Preview\command" -Force | Out-Null
     Invoke-PluginFixture old
+    Assert-Gone $gone
+    Assert-Gone $goneVerb
     Assert-Registered $extension 'SassyPlayer.PluginPackage'
     Assert-Registered "$extension\OpenWithProgids" '' 'SassyPlayer.PluginPackage'
-    Assert-Registered "$key\Capabilities\FileAssociations" 'SassyPlayer.PluginPackage' '.opplugin'
+    Assert-Registered "$key\Capabilities\FileAssociations" 'SassyPlayer.PluginPackage' '.sassyplugin'
     $protocol = "$key\Classes\sassyplayer"
     Assert-Registered "$protocol\shell\open\command" ('"{0}\sassy-player.exe" --market-url "%1"' -f $dir)
     Assert-Registered $protocol '' 'URL Protocol'
@@ -99,7 +108,7 @@ SectionEnd
     Invoke-PluginFixture remove "_?=$dir"
     foreach ($path in $verb, $type, $clsid, $extension, "$dir\shell") { Assert-Gone $path }
     Assert-Registered "$key\PreviewHandlers" $null $handler
-    Assert-Registered "$key\Capabilities\FileAssociations" $null '.opplugin'
+    Assert-Registered "$key\Capabilities\FileAssociations" $null '.sassyplugin'
     Assert-Gone $protocol
     New-Item -Path $extension | Out-Null
     Set-Item -LiteralPath $extension -Value 'Example.Other'

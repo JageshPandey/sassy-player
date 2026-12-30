@@ -4,6 +4,7 @@ mod navigation;
 mod scrollbar;
 mod toolbar;
 
+use crate::player::widgets::disabled;
 use gpui::{Context, Div, FontWeight, MouseButton, Rgba, Window, div, prelude::*, px};
 
 use super::{
@@ -12,7 +13,7 @@ use super::{
 };
 use crate::player::{
     theme::icon,
-    widgets::{icon_button, text_button, tooltip as quick_tooltip},
+    widgets::{icon_button, primary, secondary, tooltip as quick_tooltip},
     window_layout::COMPACT_WIDTH,
 };
 
@@ -81,8 +82,7 @@ impl PlayerView {
             .items_center()
             .justify_between()
             .px_4()
-            .border_b_1()
-            .border_color(palette.line)
+            .map(|el| crate::player::style::rule_bottom(el, palette))
             .bg(palette.control)
             .child(
                 div()
@@ -97,11 +97,10 @@ impl PlayerView {
                         picker.mode == QuickOpenMode::Open && self.has_quick_sources(),
                         |header| {
                             header.child(
-                                text_button(
+                                secondary(
                                     "quick-network",
                                     self.ui.label("media.quickOpen.networkSources"),
                                     palette,
-                                    false,
                                 )
                                 .cursor_pointer()
                                 .on_click(cx.listener(|view, _, _, cx| view.quick_sources(cx))),
@@ -140,7 +139,7 @@ impl PlayerView {
                     .overflow_hidden()
                     .occlude()
                     .on_drop(cx.listener(Self::drop_paths))
-                    .rounded(px(17.))
+                    .rounded(palette.round_panel())
                     .shadow_lg()
                     .bg(Rgba {
                         a: 1.,
@@ -201,7 +200,6 @@ impl PlayerView {
     fn quick_search_field(&self, search: &QuickSearch, window: &Window, cx: &Context<Self>) -> Div {
         let palette = self.palette;
         let close = icon_button("quick-close-search", "close", palette, false)
-            .size(px(27.))
             .cursor_pointer()
             .on_click(cx.listener(|view, _, _, cx| view.close_quick_search(cx)));
         div()
@@ -213,7 +211,7 @@ impl PlayerView {
             .my_2()
             .pl_3()
             .pr_1()
-            .rounded(px(9.))
+            .rounded(palette.round())
             .border_1()
             .border_color(if search.input.read(cx).is_focused(window) {
                 palette.accent_border
@@ -265,19 +263,18 @@ impl PlayerView {
         } else {
             "media.quickOpen.openSelected"
         });
-        let action = text_button("quick-open-selection", action_label, palette, true).px_4();
+        let action = primary("quick-open-selection", action_label, palette);
         let action = if enabled {
             action
                 .cursor_pointer()
                 .on_click(cx.listener(|view, _, _, cx| view.open_quick_selection(cx)))
         } else {
-            action.opacity(0.42)
+            disabled(action)
         };
-        let cancel = text_button(
+        let cancel = secondary(
             "quick-cancel",
             self.ui.label("media.quickOpen.cancel"),
             palette,
-            false,
         )
         .cursor_pointer()
         .on_click(cx.listener(|view, _, _, cx| view.close_quick_open(cx)));
@@ -289,8 +286,7 @@ impl PlayerView {
             .px_4()
             .py_2()
             .bg(palette.control)
-            .border_t_1()
-            .border_color(palette.line)
+            .map(|el| crate::player::style::rule_top(el, palette))
             .child(
                 div()
                     .flex()

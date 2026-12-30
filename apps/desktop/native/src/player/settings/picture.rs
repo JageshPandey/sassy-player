@@ -61,15 +61,9 @@ impl PlayerView {
             )
             .when(!sdr_only, |card| {
                 card.child(
-                    text_button(
-                        "windows-hdr",
-                        ui.label("settings.picture.openWindows"),
-                        p,
-                        false,
-                    )
-                    .cursor_pointer()
-                    .tab_stop(true)
-                    .on_click(cx.listener(|_, _, _, cx| cx.open_url("ms-settings:display"))),
+                    secondary("windows-hdr", ui.label("settings.picture.openWindows"), p)
+                        .cursor_pointer()
+                        .on_click(cx.listener(|_, _, _, cx| cx.open_url("ms-settings:display"))),
                 )
             })
     }
@@ -90,18 +84,11 @@ impl PlayerView {
             .justify_between()
             .gap_2()
             .p_2()
-            .border_b_1()
-            .border_color(p.line)
+            .map(|el| crate::player::style::rule_bottom(el, p))
             .child(
-                text_button_content(
-                    "picture-back",
-                    self.display_label("settings.title"),
-                    p,
-                    false,
-                )
-                .cursor_pointer()
-                .tab_stop(true)
-                .on_click(cx.listener(|v, _, _, cx| v.sync_settings_window(cx))),
+                secondary("picture-back", self.display_label("settings.title"), p)
+                    .cursor_pointer()
+                    .on_click(cx.listener(|v, _, _, cx| v.sync_settings_window(cx))),
             )
             .child(tooltip(
                 div()
@@ -114,7 +101,7 @@ impl PlayerView {
                 p,
             ))
             .child(command(
-                text_button("picture-done", ui.label("settings.picture.done"), p, true),
+                primary("picture-done", ui.label("settings.picture.done"), p),
                 "closeSettings",
                 Value::Null,
                 true,
@@ -154,7 +141,7 @@ impl PlayerView {
                     .w(panel.width)
                     .max_h(panel.max_height)
                     .overflow_hidden()
-                    .rounded(px(14.))
+                    .rounded(p.round_panel())
                     .bg(p.transport)
                     .border_1()
                     .border_color(p.line)
@@ -172,16 +159,13 @@ impl PlayerView {
         cx: &Context<Self>,
     ) -> Stateful<Div> {
         let current = self.picture();
-        let active = match key {
-            "reset" => false,
-            _ => current.levels == next.levels,
-        };
-        text_button(
-            item_id("picture-choice", key),
-            self.ui.label(&format!("settings.picture.{key}")),
-            self.palette,
-            active,
-        )
+        let id = item_id("picture-choice", key);
+        let label = self.ui.label(&format!("settings.picture.{key}"));
+        if key == "reset" {
+            secondary(id, label, self.palette)
+        } else {
+            chip(id, label, self.palette, current.levels == next.levels)
+        }
         .cursor_pointer()
         .on_click(cx.listener(move |v, _, _, cx| v.change_picture(next, cx)))
     }
@@ -210,14 +194,12 @@ impl PlayerView {
                                 !self.inline_settings() && ui.loaded && !ui.audio_only,
                                 |row| {
                                     row.child(
-                                        text_button(
+                                        secondary(
                                             "adjust-overlay",
                                             ui.label("preferences.inlinePicture"),
                                             pal,
-                                            false,
                                         )
                                         .cursor_pointer()
-                                        .tab_stop(true)
                                         .on_click(
                                             cx.listener(|v, _, _, cx| {
                                                 v.adjust_picture_in_player(cx)
@@ -269,7 +251,6 @@ impl PlayerView {
             .when_some(self.picture_output(), |d, label| {
                 d.child(
                     div()
-                        .px(px(4.))
                         .text_color(pal.muted)
                         .text_size(px(12.))
                         .child(format!("{}  {label}", ui.label("settings.picture.output"))),

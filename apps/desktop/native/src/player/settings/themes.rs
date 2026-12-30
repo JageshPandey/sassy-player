@@ -6,7 +6,7 @@ pub(in crate::player) fn sample(p: Palette) -> Div {
     div()
         .relative()
         .w_full()
-        .rounded(px(p.radius))
+        .rounded(p.round())
         .overflow_hidden()
         .flex()
         .flex_col()
@@ -97,7 +97,7 @@ impl PlayerView {
         let system = current.selected == "system";
         let change = |id: &str, name: SharedString, active: bool, next: Choice| {
             command(
-                text_button(item_id("design", id), name, p, active),
+                chip(item_id("design", id), name, p, active),
                 "themeChoice",
                 json!(next),
                 true,
@@ -128,7 +128,7 @@ impl PlayerView {
                 continue;
             }
             bar = bar.child(command(
-                text_button(item_id("open", label), tr(label), p, false),
+                secondary(item_id("open", label), tr(label), p),
                 intent,
                 Value::Null,
                 true,
@@ -161,7 +161,7 @@ impl PlayerView {
                         div()
                             .id(item_id("theme", &t.id))
                             .w(px(178.))
-                            .rounded(px(p.radius))
+                            .rounded(p.round())
                             .p_1()
                             .border_1()
                             .border_color(if active { p.accent } else { p.line })
@@ -231,7 +231,7 @@ impl PlayerView {
         div()
             .flex()
             .flex_col()
-            .gap_5()
+            .gap_6()
             .child(
                 card(p)
                     .id("find-theme")

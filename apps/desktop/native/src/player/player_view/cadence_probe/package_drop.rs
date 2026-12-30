@@ -192,7 +192,7 @@ pub(super) async fn exercise(window: WindowHandle<PlayerView>, cx: &mut AsyncApp
         ),
     ];
     for (settings, packages) in cases {
-        let files = packages.map(|(name, _)| dir.join(format!("{name}.opplugin")));
+        let files = packages.map(|(name, _)| dir.join(format!("{name}.sassyplugin")));
         ensure!(files.iter().all(|path| path.is_file()), "missing {files:?}");
         let ids = packages.map(|(_, id)| id);
         if let Some(section) = settings {

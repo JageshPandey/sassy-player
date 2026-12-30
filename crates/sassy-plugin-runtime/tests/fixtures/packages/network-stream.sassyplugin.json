@@ -1,5 +1,6 @@
 {
-  "apiVersion": 2,
+  "apiVersion": 3,
+  "minimumHostVersion": "3.0.0",
   "id": "dev.sassyplayer.network.stream",
   "version": "2.0.0",
   "name": {
@@ -12,11 +13,14 @@
   "repository": {
     "owner": "example",
     "name": "sassy-player-plugins",
-    "manifest": "network-stream.opplugin.json"
+    "manifest": "network-stream.sassyplugin.json"
   },
   "permissions": [
     "openStream"
   ],
+  "ai": {
+    "supported": false
+  },
   "actions": [
     {
       "id": "open-stream",

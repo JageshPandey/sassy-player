@@ -117,8 +117,7 @@ impl PlayerView {
             .flex()
             .items_center()
             .justify_between()
-            .border_b_1()
-            .border_color(p.line)
+            .map(|el| crate::player::style::rule_bottom(el, p))
             .pb_1()
             .mb_1()
             .child(
@@ -133,7 +132,7 @@ impl PlayerView {
             .left(px(16.))
             .top(px(if window.is_fullscreen() { 16. } else { 51. }))
             .w(px(width))
-            .rounded(px(11.))
+            .rounded(p.round_card())
             .border_1()
             .border_color(p.line)
             .map(|panel| crate::player::widgets::chrome_fill(panel, p.transport, window))
@@ -229,8 +228,7 @@ impl PlayerView {
                 let count = ((height - 245.) / 18.).clamp(0., 7.) as usize;
                 panel = panel.child(
                     div()
-                        .border_t_1()
-                        .border_color(p.line)
+                        .map(|el| crate::player::style::rule_top(el, p))
                         .mt_1()
                         .pt_1()
                         .children(report.rows().into_iter().take(count).map(row)),

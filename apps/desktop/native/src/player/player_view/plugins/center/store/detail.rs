@@ -1,5 +1,6 @@
 use super::*;
 use crate::player::locale::resolve_language;
+use crate::player::widgets::primary;
 use crate::player::widgets::{icon_button, tooltip};
 use gpui::{ObjectFit, StyledImage, img};
 
@@ -62,7 +63,7 @@ impl PlayerView {
             .w(px(layout.width))
             .flex_none()
             .overflow_hidden()
-            .rounded(px(10.));
+            .rounded(p.round());
         if tile
             .image
             .as_ref()
@@ -77,7 +78,7 @@ impl PlayerView {
                             .right_2()
                             .top_2()
                             .p_2()
-                            .rounded_md()
+                            .rounded(p.round_small())
                             .bg(p.control)
                             .child(icon("fullscreen", p.text, 16.)),
                     )
@@ -143,7 +144,7 @@ impl PlayerView {
             .items_center()
             .justify_center()
             .overflow_hidden()
-            .rounded(px(10.))
+            .rounded(p.round())
             .bg(p.strong)
             .cursor_pointer()
             .when_some(store.images.get(&card.previews[index]), |panel, image| {
@@ -165,7 +166,11 @@ impl PlayerView {
                     .child(icon(glyph, gpui::rgb(0xffffff), 18.)),
             )
             .on_click(cx.listener(move |v, _, _, cx| v.market_action(op, "", cx)));
-        tooltip(preview, self.ui.label(label), p)
+        tooltip(
+            crate::player::style::focusable(preview, p),
+            self.ui.label(label),
+            p,
+        )
     }
 
     fn gallery_bar(&self, card: &Card, cx: &Context<Self>) -> Div {
@@ -192,7 +197,7 @@ impl PlayerView {
                     .flex()
                     .items_center()
                     .justify_center()
-                    .rounded_md()
+                    .rounded(p.round_small())
                     .overflow_hidden()
                     .border_2()
                     .border_color(if store.gallery == n { p.accent } else { p.line })
@@ -201,6 +206,7 @@ impl PlayerView {
                     .on_click(cx.listener(move |v, _, _, cx| {
                         v.market_action("gallery", &n.to_string(), cx)
                     }));
+                let thumb = crate::player::style::focusable(thumb, p);
                 if let Some(image) = store.images.get(key) {
                     thumb.child(img(image.clone()).size_full().object_fit(ObjectFit::Cover))
                 } else {
@@ -438,7 +444,7 @@ impl PlayerView {
                         .text_xs()
                         .px_2()
                         .py_1()
-                        .rounded_md()
+                        .rounded(p.round_small())
                         .bg(p.control)
                         .child(self.ui.label(permission_label(perm)))
                 }),
@@ -498,11 +504,12 @@ impl PlayerView {
                 actions.child(b("install", &index.to_string(), "install", true))
             } else if self.ui.themes.iter().any(|t| t.id == id) {
                 actions.child(
-                    text_button("apply-market-theme", self.ui.label("design.apply"), p, true)
-                        .on_click(cx.listener({
+                    primary("apply-market-theme", self.ui.label("design.apply"), p).on_click(
+                        cx.listener({
                             let id = id.to_string();
                             move |v, _, _, cx| v.market_action("useTheme", &id, cx)
-                        })),
+                        }),
+                    ),
                 )
             } else {
                 actions.child(self.market_label("installed"))
@@ -533,7 +540,7 @@ impl PlayerView {
             info = info.child(row().child(self.market_label("related")).children(
                 related.into_iter().map(|(key, name)| {
                     let key = key.clone();
-                    text_button(item_id("related", &key), name, p, false).on_click(
+                    secondary(item_id("related", &key), name, p).on_click(
                         cx.listener(move |v, _, _, cx| v.market_action("detail", &key, cx)),
                     )
                 }),

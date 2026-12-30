@@ -16,12 +16,12 @@ impl PlayerView {
                 .gap_2()
                 .px_4()
                 .py_2()
-                .min_h(px(52.))
+                .min_h(px(56.))
         };
         let panel = div()
             .flex()
             .flex_col()
-            .gap_5()
+            .gap_6()
             .child(page_header(label("title"), palette))
             .child(
                 card(palette)
@@ -55,7 +55,7 @@ impl PlayerView {
             };
             let button = |key: &str, op: &str| {
                 command(
-                    text_button(item_id(key, client.name()), label(key), palette, false),
+                    secondary(item_id(key, client.name()), label(key), palette),
                     "aiControl",
                     json!([op, i]),
                     !self.control.syncing,
@@ -94,11 +94,10 @@ impl PlayerView {
                 .flex()
                 .flex_col()
                 .gap_2()
-                .child(section_label(label("clients"), palette).px(px(4.)))
+                .child(section_label(label("clients"), palette))
                 .child(row_group(clients, palette))
                 .child(
                     div()
-                        .px(px(4.))
                         .text_size(px(13.))
                         .text_color(palette.muted)
                         .child(label("clientHint")),

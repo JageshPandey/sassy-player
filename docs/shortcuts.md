@@ -14,6 +14,7 @@ replace it, or use the plus to add one more.
 | `Ctrl+Left` / `Ctrl+Right` | Big jump |
 | `,` / `.` | One frame back or forward |
 | `PageUp` / `PageDown` | Previous or next video |
+| `Alt+Left` / `Alt+Right` | Previous or next video |
 | `R` | Start again |
 | `X` / `C` / `Z` | Slower, faster, normal speed |
 

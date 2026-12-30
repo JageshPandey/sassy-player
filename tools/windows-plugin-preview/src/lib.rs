@@ -1,4 +1,4 @@
-//! Stream-only Explorer preview for .opplugin, hosted by low-integrity Prevhost.
+//! Stream-only Explorer preview for .sassyplugin, hosted by low-integrity Prevhost.
 #![cfg(windows)]
 mod manifest;
 #[cfg(test)]

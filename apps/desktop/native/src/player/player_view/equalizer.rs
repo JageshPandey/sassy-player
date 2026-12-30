@@ -16,7 +16,7 @@ use crate::player::{
     sound::{BANDS, Gains, OWN, PRESETS, RANGE, STEP, Sound},
     theme::Palette,
     ui_state::MediaPanel,
-    widgets::{command, item_id, text_button},
+    widgets::{chip, command, item_id},
 };
 
 const BARS: usize = 44;
@@ -318,7 +318,7 @@ impl Render for Equalizer {
         let active = self.drag.or(self.hover);
         let small = |text: SharedString| {
             div()
-                .text_size(px(10.5))
+                .text_size(px(11.))
                 .line_height(px(14.))
                 .text_color(p.muted)
                 .child(text)
@@ -338,10 +338,10 @@ impl Render for Equalizer {
             .w_full()
             .h(px(HEIGHT))
             .cursor_pointer()
-            .rounded(px(8.))
-            .tab_stop(true)
+            .rounded(p.round())
+            .tab_index(0)
             .aria_label(self.label.clone())
-            .focus_visible(move |s| s.bg(p.accent_muted))
+            .focus_visible(move |s| crate::player::style::focus_ring(s, p.focus))
             .on_key_down(cx.listener(|this, event: &KeyDownEvent, _, cx| {
                 let last = BANDS.len() - 1;
                 let band = this.hover.unwrap_or(0);
@@ -509,14 +509,12 @@ impl PlayerView {
         let names = PRESETS.iter().map(|(name, _)| *name).chain([OWN]);
         let presets = names.map(|name| {
             command(
-                text_button(
+                chip(
                     item_id("sound-preset", name),
                     ui.label(&format!("sound.presets.{name}")),
                     p,
                     current == name && (sound.enabled || name == "flat"),
-                )
-                .rounded_full()
-                .px(px(12.)),
+                ),
                 "soundPreset",
                 json!(name),
                 !sound.passthrough && (name != OWN || sound.has_own()),
@@ -549,14 +547,14 @@ impl PlayerView {
                         div()
                             .flex_1()
                             .min_w_0()
-                            .text_size(px(12.5))
+                            .text_size(px(13.))
                             .text_color(p.muted)
                             .child(ui.label(hint)),
                     )
                     .child(toggle),
             )
             .children(self.equalizer.clone())
-            .child(div().flex().flex_wrap().gap(px(6.)).children(presets))
+            .child(div().flex().flex_wrap().gap(px(8.)).children(presets))
             .when_some(self.ui.sound_format.clone(), |body, format| {
                 body.child(
                     div()

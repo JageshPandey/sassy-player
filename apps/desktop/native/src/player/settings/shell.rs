@@ -1,8 +1,8 @@
 use super::{entries::Entry, *};
-use gpui::{KeyDownEvent, WindowControlArea};
+use gpui::WindowControlArea;
 
 /// The height Windows uses for a title bar that holds a search field.
-const HEADER: f32 = 48.;
+const HEADER: f32 = 50.;
 /// Rows get hard to read across when they are wider than this.
 const PAGE: f32 = 920.;
 
@@ -37,13 +37,17 @@ impl PlayerView {
         let active = self.preferences.modified;
         let label = ui.label("preferences.modified");
         let toggle = tooltip(
-            text_button_content(
+            chip(
                 "changed-only",
                 div()
                     .flex()
                     .items_center()
                     .gap_2()
-                    .child(icon("filter", if active { p.accent } else { p.muted }, 15.))
+                    .child(icon(
+                        "filter",
+                        if active { p.on_chosen() } else { p.muted },
+                        16.,
+                    ))
                     .when(!compact, |d| d.child(label.clone()))
                     .when(count > 0, |d| {
                         d.child(
@@ -55,28 +59,19 @@ impl PlayerView {
                                 .rounded_full()
                                 .font_weight(FontWeight::SEMIBOLD)
                                 .text_size(px(11.))
-                                .bg(if active { p.accent } else { p.hover })
-                                .text_color(if active { p.on_accent } else { p.text })
+                                .bg(if active { p.surface } else { p.hover })
+                                .text_color(p.text)
                                 .child(count.to_string()),
                         )
                     }),
                 p,
                 active,
             )
-            .aria_label(label.clone())
-            .h(px(32.))
-            .tab_stop(true)
-            .focus_visible(move |s| s.border_color(p.focus)),
+            .aria_label(label.clone()),
             label,
             p,
         )
         .cursor_pointer()
-        .on_key_down(cx.listener(|v, e: &KeyDownEvent, _, cx| {
-            if matches!(e.keystroke.key.as_str(), "space" | "enter") {
-                cx.stop_propagation();
-                v.switch_filter(cx);
-            }
-        }))
         .on_click(cx.listener(|v, _, _, cx| v.switch_filter(cx)));
         let title = self.header_drag(
             div()
@@ -85,7 +80,7 @@ impl PlayerView {
                 .items_center()
                 .w(columns.nav)
                 .h_full()
-                .gap(px(10.))
+                .gap(px(12.))
                 .map(|d| {
                     if columns.rail {
                         d.justify_center()
@@ -110,9 +105,6 @@ impl PlayerView {
             .flex_none()
             .items_center()
             .h(px(HEADER))
-            .border_b_1()
-            .border_color(p.line)
-            .bg(p.strong)
             .child(title)
             .child(
                 div()
@@ -175,14 +167,11 @@ impl PlayerView {
         let button = row(key, palette, false)
             .flex_none()
             .min_h(px(34.))
-            .gap(px(10.))
+            .gap(px(12.))
             .when(active, |d| {
                 d.bg(palette.hover).font_weight(FontWeight::SEMIBOLD)
             })
             .aria_label(label.clone())
-            .tab_stop(true)
-            .rounded(px(8.))
-            .focus_visible(move |s| s.bg(palette.pressed))
             .text_color(palette.text)
             .child(icon(
                 glyph,
@@ -216,12 +205,6 @@ impl PlayerView {
         button
             .cursor_pointer()
             .on_click(cx.listener(move |v, _, _, cx| visit(v, cx)))
-            .on_key_down(cx.listener(move |v, e: &KeyDownEvent, _, cx| {
-                if matches!(e.keystroke.key.as_str(), "space" | "enter") {
-                    cx.stop_propagation();
-                    visit(v, cx);
-                }
-            }))
     }
 
     fn settings_nav(
@@ -239,18 +222,16 @@ impl PlayerView {
             .flex_none()
             .overflow_y_scroll()
             .restrict_scroll_to_axis()
-            .p(px(if rail { 7. } else { 10. }))
+            .px(px(if rail { 8. } else { 12. }))
+            .pb(px(12.))
             .flex()
             .flex_col()
-            .gap(px(2.))
-            .bg(p.strong)
-            .border_r_1()
-            .border_color(p.line);
+            .gap(px(2.));
         let mut last = None;
         for &(section, glyph, group) in Section::ALL {
             if last != Some(group) {
                 if rail && last.is_some() {
-                    nav = nav.child(div().flex_none().h(px(1.)).bg(p.line).mx_1().my_1());
+                    nav = nav.child(crate::player::style::menu_divider(p));
                 }
                 if !rail {
                     let label = self.ui.label(
@@ -328,14 +309,12 @@ impl PlayerView {
                     }))
                     .when(modified, |d| {
                         d.child(
-                            text_button(
+                            secondary(
                                 "show-all",
                                 self.ui.label("preferences.allSettings"),
                                 self.palette,
-                                false,
                             )
                             .cursor_pointer()
-                            .tab_stop(true)
                             .on_click(cx.listener(|v, _, w, cx| {
                                 v.clear_search_focus(w, cx);
                                 v.switch_filter(cx);
@@ -364,7 +343,7 @@ impl PlayerView {
                             .flex_row()
                             .items_center()
                             .py_2()
-                            .min_h(px(52.))
+                            .min_h(px(56.))
                             .child(
                                 div()
                                     .min_w_0()
@@ -372,7 +351,7 @@ impl PlayerView {
                                     .child(ui.label("preferences.layout")),
                             )
                             .child(
-                                text_button_content(
+                                secondary(
                                     "go-toolbar",
                                     div()
                                         .flex()
@@ -381,10 +360,8 @@ impl PlayerView {
                                         .child(ui.label("layout.customize"))
                                         .child(icon("tracks", p.muted, 14.)),
                                     p,
-                                    false,
                                 )
                                 .cursor_pointer()
-                                .tab_stop(true)
                                 .on_click(cx.listener(
                                     |v, _, w, cx| {
                                         v.visit_setting("toolbar", "settings.nav.toolbar", w, cx)
@@ -394,7 +371,7 @@ impl PlayerView {
                     )
                     .child(
                         self.entries_for(native().filter(|r| is(r, "rememberLayout")), narrow, cx)
-                            .mt_6(),
+                            .mt_8(),
                     )
                     .when(ui.layout.saved.is_some(), |page| {
                         page.child(div().mt_3().flex().child(self.setting_button(
@@ -408,7 +385,7 @@ impl PlayerView {
                     })
                     .child(
                         self.entries_for(native().filter(|r| is(r, "incognito")), narrow, cx)
-                            .mt_6(),
+                            .mt_8(),
                     )
             }
             Section::Sound => self.sound_settings(narrow, native(), cx),
@@ -438,7 +415,7 @@ impl PlayerView {
             Section::Associations => div()
                 .flex()
                 .flex_col()
-                .gap_5()
+                .gap_6()
                 .child(self.default_app_settings(cx))
                 .child(self.play_verb_settings(cx))
                 .child(self.explorer_settings(cx)),
@@ -461,7 +438,7 @@ impl PlayerView {
             div()
                 .flex()
                 .flex_col()
-                .gap_5()
+                .gap_6()
                 .child(page_header(
                     ui.label(&format!("settings.nav.{}", page.id())),
                     p,
@@ -502,13 +479,13 @@ impl PlayerView {
         };
         let rail = width < px(707.);
         let nav_width = px(if rail {
-            54.
+            56.
         } else if width < px(830.) {
-            172.
+            180.
         } else {
-            212.
+            224.
         });
-        let padding = px(if rail { 12. } else { 28. });
+        let padding = px(if rail { 20. } else { 32. });
         let content_width = (width - nav_width - padding * 2.).min(px(PAGE));
         let columns = Columns {
             nav: nav_width,
@@ -536,8 +513,8 @@ impl PlayerView {
             .overflow_y_scroll()
             .restrict_scroll_to_axis()
             .px(padding)
-            .pt_5()
-            .pb_8()
+            .pt(px(28.))
+            .pb(px(40.))
             .child(
                 content
                     .w_full()
@@ -556,7 +533,7 @@ impl PlayerView {
             .flex()
             .flex_col()
             .overflow_hidden()
-            .bg(palette.surface)
+            .bg(palette.frame())
             .when(inline, |d| {
                 // Only an overlay has an outside-click handler to shield.
                 // Consuming a caption press in a separate window prevents
@@ -565,7 +542,7 @@ impl PlayerView {
                     .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
                     .w(width)
                     .h((size.height - px(24.)).min(px(696.)))
-                    .rounded(px(14.))
+                    .rounded(palette.round_panel())
                     .border_1()
                     .border_color(palette.line)
             })
@@ -584,6 +561,12 @@ impl PlayerView {
                             .min_h_0()
                             .flex()
                             .flex_col()
+                            .overflow_hidden()
+                            .rounded_tl(palette.round_panel())
+                            .border_t_1()
+                            .border_l_1()
+                            .border_color(palette.line)
+                            .bg(palette.sheet())
                             .child(content)
                             .children(self.restore_notice(cx)),
                     ),

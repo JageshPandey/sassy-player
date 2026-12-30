@@ -9,8 +9,8 @@ use crate::player::{
     subtitle_style::{HEIGHT_STEPS, SIZE_STEPS},
     theme::{Palette, icon},
     widgets::{
-        command, disabled, icon_button, item_id, section_label, segment, segments, setting_line,
-        step_value, text_button, tooltip,
+        command, disabled, icon_button, item_id, secondary, section_label, segment, segments,
+        setting_line, step_value, tooltip,
     },
 };
 
@@ -163,7 +163,7 @@ impl PlayerView {
     ) -> Stateful<Div> {
         let p = self.palette;
         let reset = tooltip(
-            icon_button(item_id(kind, "reset"), "undo", p, false).size(px(30.)),
+            icon_button(item_id(kind, "reset"), "undo", p, false),
             self.ui.label(label),
             p,
         );
@@ -205,7 +205,7 @@ impl PlayerView {
                 (*name).into()
             };
             self.geometry_button(
-                segment(("aspect", index), label, p, view.aspect == index).flex_1(),
+                segment(("aspect", index), label, p, view.aspect == index).flex_auto(),
                 video,
                 move |next| next.aspect = index,
                 cx,
@@ -271,12 +271,7 @@ impl PlayerView {
             ))
             .child(note(ui.label("media.view.zoomHint"), p))
             .child(self.geometry_button(
-                text_button(
-                    "reset-view",
-                    ui.label("shortcuts.actions.resetView"),
-                    p,
-                    false,
-                ),
+                secondary("reset-view", ui.label("shortcuts.actions.resetView"), p),
                 video && view != Geometry::default(),
                 |next| *next = Geometry::default(),
                 cx,
@@ -297,8 +292,7 @@ impl PlayerView {
             .flex()
             .flex_col()
             .gap_2()
-            .border_t_1()
-            .border_color(p.line)
+            .map(|el| crate::player::style::rule_top(el, p))
             .pt_3()
             .child(
                 div()
@@ -307,11 +301,10 @@ impl PlayerView {
                     .justify_between()
                     .child(section_label(ui.label("media.view.screenshots"), p))
                     .child(command(
-                        text_button(
+                        secondary(
                             "view-screenshot",
                             ui.label("plugins.captureTakeScreenshot"),
                             p,
-                            false,
                         ),
                         "takeScreenshot",
                         Value::Null,
@@ -326,7 +319,7 @@ impl PlayerView {
                     .gap_2()
                     .child(command(
                         tooltip(
-                            icon_button("screenshot-folder", "folder", p, false).size(px(30.)),
+                            icon_button("screenshot-folder", "folder", p, false),
                             ui.label("plugins.captureOpenDirectory"),
                             p,
                         ),
@@ -337,12 +330,7 @@ impl PlayerView {
                     ))
                     .child(note(folder, p).flex_1().min_w_0().truncate())
                     .child(command(
-                        text_button(
-                            "choose-screenshot-folder",
-                            ui.label("common.choose"),
-                            p,
-                            false,
-                        ),
+                        secondary("choose-screenshot-folder", ui.label("common.choose"), p),
                         "chooseScreenshotFolder",
                         Value::Null,
                         !self.picker_open,

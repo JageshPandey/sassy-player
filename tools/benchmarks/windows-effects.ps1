@@ -27,13 +27,13 @@ $studioEffects = $Cases -eq 'studio' -and $env:SASSY_PLAYER_TEST_SUBTITLE_LAYER
 $needsRuntime = $needsRuntime -or $studioEffects
 $provider = if ($Interpolator) {
     $package = (Resolve-Path -LiteralPath $Interpolator).Path
-    $files = @(Get-ChildItem -LiteralPath $package -Filter '*.opplugin.json' -File)
+    $files = @(Get-ChildItem -LiteralPath $package -Filter '*.sassyplugin.json' -File)
     if ($files.Count -ne 1) { throw 'Use a directory containing one staged frame provider.' }
     $manifest = Get-Content -LiteralPath $files[0].FullName -Raw | ConvertFrom-Json
     if ($manifest.runtime -ne 'native' -or $manifest.permissions -notcontains 'frameGeneration') {
         throw 'Expected a native interpolation package'
     }
-    $files[0].Name -replace '\.opplugin\.json$', ''
+    $files[0].Name -replace '\.sassyplugin\.json$', ''
 }
 $needsXe = $needsRuntime -and (!$Interpolator -or $provider -eq 'xefg' -or $Cases -eq 'providers')
 $needsNr = $needsRuntime -and ($studioEffects -or $Cases -match '(^|,)(nr\d+|rapid|loop|providers)')
@@ -44,14 +44,14 @@ $run = (New-Item -ItemType Directory -Path "$lab/$([guid]::NewGuid().ToString('N
 Write-Host "Isolated benchmark in $run"
 $profile = "$run/roaming/dev.sassyplayer.gpui-smoke-cadence/storage/video-runtimes"
 if ($needsRuntime -or $Cases -in 'plugins','disclosure','extensions') {
-    $fixtures = "$root/crates/sassy-plugin-runtime/tests/fixtures/api2"
+    $fixtures = "$root/crates/sassy-plugin-runtime/tests/fixtures/packages"
     $plugins = New-Item -ItemType Directory -Force -Path "$(Split-Path $profile)/plugins"
     Get-ChildItem -LiteralPath $fixtures -File |
         Where-Object { !$studioEffects -or $_.Name -match '^(dlssnr|xefg)\.' } |
         Copy-Item -Destination $plugins.FullName
 }
 if ($Interpolator) {
-    foreach ($file in "$provider.opplugin.json","$provider.dll") {
+    foreach ($file in "$provider.sassyplugin.json","$provider.dll") {
         Copy-Item -LiteralPath "$package/$file" -Destination "$plugins/$file" -Force
     }
     if ($manifest.ai.supported) {
@@ -61,23 +61,23 @@ if ($Interpolator) {
     }
 }
 if ($Cases -in 'panel-open','panel-idle') {
-    if (!$Example) { throw 'Supply -Example with the directory of trusted Windows .opplugin packages.' }
+    if (!$Example) { throw 'Supply -Example with the directory of trusted Windows .sassyplugin packages.' }
     $plugins = Join-Path (Split-Path $profile) 'plugins'
     foreach ($id in 'ai-subtitles','dlssnr','lsfg4','xefg') {
-        Expand-Archive -LiteralPath (Join-Path $Example "$id.opplugin") -DestinationPath (Join-Path $plugins "package-$id")
+        Expand-Archive -LiteralPath (Join-Path $Example "$id.sassyplugin") -DestinationPath (Join-Path $plugins "package-$id")
     }
 }
 if ($Cases -eq 'plugins' -and $Example) {
     $source = (Resolve-Path -LiteralPath $Example).Path
     New-Item -ItemType Directory -Force -Path "$plugins/skills/segment-export" | Out-Null
-    foreach ($file in 'segment-export.opplugin.json','segment-export.wasm','skills/segment-export/SKILL.md') {
+    foreach ($file in 'segment-export.sassyplugin.json','segment-export.wasm','skills/segment-export/SKILL.md') {
         Copy-Item -LiteralPath "$source/$file" -Destination "$plugins/$file" -Force
     }
 }
 if ($Cases -eq 'extensions') {
     if (!$Example) { throw 'Supply -Example with the local inspector package directory.' }
     $plugins = New-Item -ItemType Directory -Force -Path "$run/roaming/inspector-fixture"
-    foreach ($file in 'example.inspector.opplugin.json','example.inspector.wasm') {
+    foreach ($file in 'example.inspector.sassyplugin.json','example.inspector.wasm') {
         Copy-Item -LiteralPath "$Example/$file" -Destination $plugins.FullName
     }
 }
@@ -85,7 +85,7 @@ if ($Cases -eq 'workspace310') {
     if (!$Example) { throw 'Supply -Example with the trusted locally built media library package directory.' }
     $plugins = New-Item -ItemType Directory -Force -Path "$(Split-Path $profile)/plugins"
     New-Item -ItemType Directory -Path "$plugins/skills/media-library" -Force | Out-Null
-    foreach ($file in 'media-library.opplugin.json','media-library.wasm','skills/media-library/SKILL.md') {
+    foreach ($file in 'media-library.sassyplugin.json','media-library.wasm','skills/media-library/SKILL.md') {
         Copy-Item -LiteralPath "$Example/$file" -Destination "$plugins/$file"
     }
     # The browser scan must never open other files beside the supplied fixture.
@@ -95,7 +95,7 @@ if ($Cases -eq 'workspace310') {
 if ($Cases -eq 'native') {
     if (!$Example) { throw 'Supply -Example with the trusted, locally built pass-through package directory.' }
     $plugins = New-Item -ItemType Directory -Force -Path "$(Split-Path $profile)/plugins"
-    foreach ($file in 'example.opplugin.json','example.dll') {
+    foreach ($file in 'example.sassyplugin.json','example.dll') {
         Copy-Item -LiteralPath "$Example/$file" -Destination $plugins.FullName
     }
 }
@@ -163,8 +163,8 @@ try {
             $start.Environment['SASSY_PLAYER_TEST_SPEECH_ARCHIVE'] = (Resolve-Path -LiteralPath $SpeechArchive).Path
         }
         $null = $start.Environment.Remove('SASSY_PLAYER_TEST_LOCAL_PACKAGE')
-        if (Test-Path -LiteralPath "$Example/test.opplugin") {
-            $start.Environment['SASSY_PLAYER_TEST_LOCAL_PACKAGE'] = (Resolve-Path -LiteralPath "$Example/test.opplugin").Path
+        if (Test-Path -LiteralPath "$Example/test.sassyplugin") {
+            $start.Environment['SASSY_PLAYER_TEST_LOCAL_PACKAGE'] = (Resolve-Path -LiteralPath "$Example/test.sassyplugin").Path
         } else {
             Copy-Item -LiteralPath "$Example/plugins" -Destination "$storage/plugins" -Recurse -Force
         }

@@ -1,3 +1,4 @@
+use crate::player::widgets::action_button;
 use std::{path::PathBuf, sync::Arc};
 
 use anyhow::{Context as _, Result, ensure};
@@ -13,7 +14,7 @@ use super::{PlaybackControlPopup, PlayerView};
 use crate::player::{
     capture::{Screenshot, recording_encoding_available},
     theme::icon,
-    widgets::{command, icon_button, item_id, text_button, tooltip},
+    widgets::{chip, command, icon_button, item_id, secondary, tooltip},
 };
 
 impl PlayerView {
@@ -44,7 +45,7 @@ impl PlayerView {
                 ImageFormat::Webp => "WebP",
             };
             command(
-                text_button(
+                chip(
                     item_id("capture-image", format.extension()),
                     name,
                     palette,
@@ -58,7 +59,7 @@ impl PlayerView {
         });
         let recording_options = RecordingFormat::ALL.into_iter().map(|format| {
             command(
-                text_button(
+                chip(
                     item_id("capture-container", format.extension()),
                     format.extension().to_ascii_uppercase(),
                     palette,
@@ -134,7 +135,7 @@ impl PlayerView {
                         .into_iter()
                         .map(|(source, key)| {
                             command(
-                                text_button(
+                                chip(
                                     item_id("capture-source", key),
                                     self.ui.label(key),
                                     palette,
@@ -150,7 +151,7 @@ impl PlayerView {
                         }),
                     )
                     .child(command(
-                        text_button(
+                        chip(
                             "capture-subtitles",
                             self.ui.label("plugins.captureSubtitles"),
                             palette,
@@ -189,27 +190,20 @@ impl PlayerView {
                     .flex_wrap()
                     .gap_2()
                     .child(command(
-                        text_button(
-                            "capture-frame",
-                            self.ui.label(screenshot_label),
-                            palette,
-                            false,
-                        )
-                        .gap_2()
-                        .child(icon("camera", palette.muted, 15.)),
+                        secondary("capture-frame", self.ui.label(screenshot_label), palette)
+                            .child(icon("camera", palette.muted, 15.)),
                         "captureFrame",
                         Value::Null,
                         self.ui.loaded && !self.ui.audio_only && !self.plugins.screenshot_pending,
                         cx,
                     ))
                     .child(command(
-                        text_button(
+                        action_button(
                             "capture-record",
                             self.ui.label(recording_label),
                             palette,
                             recording,
                         )
-                        .gap_2()
                         .child(icon(
                             if recording { "stop" } else { "record" },
                             palette.danger,
@@ -232,13 +226,11 @@ impl PlayerView {
                     .flex()
                     .items_center()
                     .gap_1()
-                    .border_t_1()
-                    .border_color(palette.line)
+                    .map(|el| crate::player::style::rule_top(el, palette))
                     .pt_2()
                     .child(command(
                         tooltip(
-                            icon_button("open-capture-directory", "folder", palette, false)
-                                .size(px(30.)),
+                            icon_button("open-capture-directory", "folder", palette, false),
                             self.ui.label("plugins.captureOpenDirectory"),
                             palette,
                         ),
@@ -256,11 +248,10 @@ impl PlayerView {
                             .child(directory_name),
                     )
                     .child(command(
-                        text_button(
+                        secondary(
                             "choose-capture-directory",
                             self.ui.label("plugins.captureChangeDirectory"),
                             palette,
-                            false,
                         ),
                         "captureChooseDirectory",
                         Value::Null,
@@ -275,11 +266,10 @@ impl PlayerView {
                     .gap_2()
                     .when(options.directory.is_some(), |el| {
                         el.child(command(
-                            text_button(
+                            secondary(
                                 "default-capture-directory",
                                 self.ui.label("plugins.captureUseDownloads"),
                                 palette,
-                                false,
                             ),
                             "captureUseDownloads",
                             Value::Null,
@@ -288,7 +278,7 @@ impl PlayerView {
                         ))
                     })
                     .child(command(
-                        text_button(
+                        chip(
                             "capture-reveal",
                             self.ui.label("plugins.captureReveal"),
                             palette,
@@ -383,7 +373,7 @@ impl PlayerView {
                     .gap_1()
                     .children(codecs.into_iter().map(|(id, codec, label)| {
                         command(
-                            text_button(
+                            chip(
                                 item_id("recording-codec", id),
                                 label,
                                 palette,
@@ -412,7 +402,7 @@ impl PlayerView {
                         .gap_1()
                         .children(processors.into_iter().map(|(id, mode, label)| {
                             command(
-                                text_button(
+                                chip(
                                     item_id("recording-acceleration", id),
                                     self.ui.label(label),
                                     palette,
@@ -440,7 +430,7 @@ impl PlayerView {
                 el.child(div().flex().gap_1().flex_wrap().children(
                     [0, 30, 60, 90, 120].into_iter().map(|fps| {
                         command(
-                            text_button(
+                            chip(
                                 item_id("capture-rate", &fps.to_string()),
                                 if fps == 0 {
                                     self.ui.label("plugins.captureFollow").to_string()

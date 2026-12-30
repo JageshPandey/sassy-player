@@ -8,7 +8,7 @@ use super::{
 };
 use crate::player::{
     panels::time,
-    widgets::{command, icon_button, row, text_button, tooltip},
+    widgets::{command, icon_button, row, secondary, tooltip},
 };
 
 pub(super) struct Rename {
@@ -90,7 +90,7 @@ impl PlayerView {
                 .flex_none()
                 .min_w(px(46.))
                 .font_family("Consolas")
-                .text_size(px(12.5))
+                .text_size(px(13.))
                 .text_color(p.accent)
                 .child(time(item.position));
             let line = div().flex().items_center().gap_1().w_full();
@@ -115,7 +115,7 @@ impl PlayerView {
                                     .flex_1()
                                     .min_w_0()
                                     .h(px(32.))
-                                    .rounded(px(p.radius))
+                                    .rounded(p.round())
                                     .border_1()
                                     .border_color(p.accent)
                                     .bg(p.input)
@@ -124,7 +124,6 @@ impl PlayerView {
                     )
                     .child(
                         icon_button(("save-bookmark", index), "check", p, true)
-                            .size(px(30.))
                             .cursor_pointer()
                             .on_click(cx.listener(|view, _, window, cx| {
                                 view.finish_rename(true, window, cx);
@@ -149,7 +148,7 @@ impl PlayerView {
             ))
             .child(
                 tooltip(
-                    icon_button(("rename-bookmark", index), "edit", p, false).size(px(30.)),
+                    icon_button(("rename-bookmark", index), "edit", p, false),
                     ui.label("media.bookmarks.rename"),
                     p,
                 )
@@ -160,7 +159,7 @@ impl PlayerView {
             )
             .child(command(
                 tooltip(
-                    icon_button(("delete-bookmark", index), "close", p, false).size(px(30.)),
+                    icon_button(("delete-bookmark", index), "close", p, false),
                     ui.label("media.bookmarks.delete"),
                     p,
                 ),
@@ -184,7 +183,7 @@ impl PlayerView {
                 list
             })
             .child(
-                text_button("add-bookmark", ui.label("media.bookmarks.add"), p, false)
+                secondary("add-bookmark", ui.label("media.bookmarks.add"), p)
                     .when(ui.loaded, |el| {
                         el.cursor_pointer()
                             .on_click(cx.listener(|view, _, _, cx| view.add_bookmark(cx)))

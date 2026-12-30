@@ -109,6 +109,13 @@ impl UiState {
             .collect()
     }
 
+    /// The keys for the tooltip of a button. Two are enough to learn.
+    pub fn shortcut_hint(&self, action: &str) -> Vec<String> {
+        let mut keys = self.shortcut_keys(action);
+        keys.truncate(2);
+        keys
+    }
+
     /// The action a key starts.
     pub fn shortcut_owner(&self, chord: &str) -> Option<&str> {
         self.shortcut_bindings

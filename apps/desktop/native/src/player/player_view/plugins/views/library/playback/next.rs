@@ -1,7 +1,10 @@
 //! One countdown per episode. All delayed actions belong to the media
 //! generation that scheduled them, including a slow remote resolution.
 use super::*;
-use crate::player::{theme::icon, widgets::text_button};
+use crate::player::{
+    theme::icon,
+    widgets::{primary, secondary},
+};
 use gpui::{Div, FontWeight, MouseButton, Window, div, px};
 
 #[derive(Clone, Copy, PartialEq)]
@@ -188,7 +191,7 @@ impl PlayerView {
                 .flex_col()
                 .gap_2()
                 .p_3()
-                .rounded(px(13.))
+                .rounded(p.round_card())
                 .border_1()
                 .border_color(p.accent_border)
                 .bg(self.plugin_panel_background(&current.plugin))
@@ -223,7 +226,7 @@ impl PlayerView {
                         .items_center()
                         .gap_2()
                         .child(
-                            text_button("cancel-next", self.ui.label("common.cancel"), p, false)
+                            secondary("cancel-next", self.ui.label("common.cancel"), p)
                                 .cursor_pointer()
                                 .on_click(cx.listener(|view, _, _, cx| {
                                     if let Some(current) = &mut view.plugins.catalog_playback {
@@ -234,7 +237,7 @@ impl PlayerView {
                         )
                         .when(current.advance != Advance::Preparing, |el| {
                             el.child(
-                                text_button("play-next", self.ui.label("plugins.playNow"), p, true)
+                                primary("play-next", self.ui.label("plugins.playNow"), p)
                                     .cursor_pointer()
                                     .on_click(
                                         cx.listener(|view, _, _, cx| view.start_next_episode(cx)),

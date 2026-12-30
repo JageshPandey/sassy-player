@@ -3,7 +3,7 @@ use crate::player::player_view::controls::{Choice, ChoiceMenu, Skin, Toggle};
 use crate::player::{
     player_view::quick_open::address::input_field,
     theme::Palette,
-    widgets::{disabled, item_id, text_button, tooltip},
+    widgets::{chip, disabled, item_id, secondary, tooltip},
 };
 use gpui::{Bounds, Div, MouseButton, Pixels, canvas, div, px, relative};
 use gpui_base::Progress;
@@ -330,7 +330,7 @@ impl Controls<'_> {
                 .items_center()
                 .h(px(31.))
                 .w(px(114.))
-                .rounded(px(7.))
+                .rounded(p.round_small())
                 .border_1()
                 .border_color(if valid { p.accent } else { p.danger })
                 .bg(p.control)
@@ -352,8 +352,7 @@ impl Controls<'_> {
                 )
                 .child(input_field(&field, None, p, cx))
                 .child(
-                    text_button(item_id("commit-control", &c.id), "✓", p, false)
-                        .px_1()
+                    secondary(item_id("commit-control", &c.id), "✓", p)
                         .when(valid, |el| {
                             el.cursor_pointer()
                                 .on_click(cx.listener(move |v, _, w, cx| click(v, w, cx)))
@@ -362,8 +361,7 @@ impl Controls<'_> {
                 )
                 .into_any_element();
         }
-        text_button(item_id("edit-control", &key), display.clone(), p, false)
-            .px_2()
+        secondary(item_id("edit-control", &key), display.clone(), p)
             .when(busy, disabled)
             .when(!busy, |el| {
                 el.cursor_pointer()
@@ -440,7 +438,7 @@ impl Controls<'_> {
         };
         let option = |index: usize, label: String, selected: bool| {
             let key = id.clone();
-            text_button(
+            chip(
                 item_id("option", &format!("{key}-{index}")),
                 label,
                 p,
@@ -490,7 +488,6 @@ impl Controls<'_> {
                             v.change_control(target, id.clone(), value.to_string(), cx)
                         },
                     )
-                    .skin(skin)
                     .disabled(busy),
                 ),
             ),
@@ -521,8 +518,7 @@ impl Controls<'_> {
                     let key = id.clone();
                     let enabled =
                         !busy && (*min..=*max).contains(&v) && v.abs_diff(*value) == *step;
-                    text_button(item_id(label, &key), label, p, false)
-                        .px_2()
+                    secondary(item_id(label, &key), label, p)
                         .when(!enabled, disabled)
                         .when(enabled, |el| {
                             el.cursor_pointer()
@@ -551,7 +547,12 @@ impl Controls<'_> {
                             .items_center()
                             .gap_2()
                             .child(self.editable_value(c, format!("#{rgb:06X}")))
-                            .child(div().size(px(18.)).rounded(px(5.)).bg(gpui::rgb(*rgb))),
+                            .child(
+                                div()
+                                    .size(px(18.))
+                                    .rounded(p.round_small())
+                                    .bg(gpui::rgb(*rgb)),
+                            ),
                     ),
                 );
                 if !busy {

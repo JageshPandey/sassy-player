@@ -89,7 +89,7 @@ fn service_asset(
 pub(super) fn parse(source: &str, schema: u32, bytes: &[u8]) -> Result<Vec<Listing>> {
     let index: Index = serde_json::from_slice(bytes)?;
     ensure!(
-        matches!(schema, 2..=5)
+        matches!(schema, 3..=5)
             && index.schema == schema
             && source.eq_ignore_ascii_case(&index.source)
             && (1..=128).contains(&index.entries.len()),
@@ -111,8 +111,7 @@ pub(super) fn parse(source: &str, schema: u32, bytes: &[u8]) -> Result<Vec<Listi
             .context("Missing catalog repository")?;
         let version = Version::parse(&manifest.version)?;
         ensure!(
-            manifest.api_version == schema.min(3)
-                && version.pre.is_empty()
+            version.pre.is_empty()
                 && entry.tag == format!("v{version}")
                 && format!("{}/{}", repo.owner, repo.name).eq_ignore_ascii_case(source)
                 && seen.insert(manifest.id.clone()),
@@ -218,10 +217,10 @@ fn fetch_snapshot(
     source: &str,
     mut get: impl FnMut(u32) -> Result<Option<Vec<u8>>>,
 ) -> Result<Option<Vec<Listing>>> {
-    for schema in [5, 4, 3, 2] {
+    for schema in [5, 4, 3] {
         if let Some(bytes) = get(schema)? {
             let entries = parse(source, schema, &bytes)?;
-            if !entries.is_empty() || schema == 2 {
+            if !entries.is_empty() || schema == 3 {
                 return Ok(Some(entries));
             }
         }
@@ -290,13 +289,13 @@ mod tests {
     fn api3_guide_is_digest_bound_and_fallback_requires_an_absent_catalog() -> Result<()> {
         let source = "Example/repo";
         let mut m = PluginManifest::from_json(include_bytes!(
-            "../../../../sassy-plugin-sdk/examples/smart-capture-v3.opplugin.json"
+            "../../../../sassy-plugin-sdk/examples/smart-capture-v3.sassyplugin.json"
         ))
         .map_err(anyhow::Error::msg)?;
         m.repository = Some(PluginRepository {
             owner: "Example".into(),
             name: "repo".into(),
-            manifest: "test.opplugin.json".into(),
+            manifest: "test.sassyplugin.json".into(),
         });
         let index = |m: &PluginManifest| -> Result<serde_json::Value> {
             let text = m.to_json().map_err(anyhow::Error::msg)?;
@@ -329,35 +328,31 @@ mod tests {
             })
             .is_err()
         );
-        m.api_version = 2;
-        m.minimum_host_version = None;
-        m.ai = None;
-        m.tools.clear();
-        m.provides.clear();
-        let v2 = index(&m)?;
-        let items = fetch_snapshot(source, |schema| {
-            Ok(if schema == 2 {
-                Some(serde_json::to_vec(&v2)?)
-            } else {
-                None
-            })
-        })?
-        .unwrap();
-        assert_eq!(items[0].manifest.api_version, 2);
+        // Older catalogs are neither asked for nor read.
+        assert!(
+            fetch_snapshot(source, |schema| {
+                assert!(schema >= 3);
+                Ok(None)
+            })?
+            .is_none()
+        );
+        doc["schema"] = json!(2);
+        assert!(parse(source, 2, &serde_json::to_vec(&doc)?).is_err());
         Ok(())
     }
     #[test]
     fn only_matching_verified_packages_are_accepted() -> Result<()> {
-        let text = include_str!("../../../tests/fixtures/api2/subtitle-typography.opplugin.json");
+        let text =
+            include_str!("../../../tests/fixtures/packages/subtitle-typography.sassyplugin.json");
         let m = PluginManifest::from_json(text.as_bytes()).map_err(anyhow::Error::msg)?;
         let repo = m.repository.unwrap();
         let source = format!("{}/{}", repo.owner, repo.name);
         let hash = format!("sha256:{}", hex::encode(Sha256::digest(text.as_bytes())));
-        let mut doc = json!({"schema":2,"source":source,"entries":[{"tag":format!("v{}",m.version),"manifest":text,"digest":hash,
+        let mut doc = json!({"schema":3,"source":source,"entries":[{"tag":format!("v{}",m.version),"manifest":text,"digest":hash,
             "module":{"name":repo.manifest.replace(PACKAGE_SUFFIX,".wasm"),"size":123,"digest":hash}}]});
-        let parse_doc = |d: &serde_json::Value| parse(&source, 2, &serde_json::to_vec(d).unwrap());
+        let parse_doc = |d: &serde_json::Value| parse(&source, 3, &serde_json::to_vec(d).unwrap());
         assert_eq!(parse_doc(&doc)?.len(), 1);
-        assert!(parse("other/repo", 2, &serde_json::to_vec(&doc)?).is_err());
+        assert!(parse("other/repo", 3, &serde_json::to_vec(&doc)?).is_err());
         for (field, value) in [
             ("tag", json!("v9.0.0")),
             ("digest", json!("bad")),

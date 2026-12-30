@@ -1,8 +1,8 @@
 #![cfg(feature = "manifest")]
 
 use sassy_plugin_sdk::{
-    API_VERSION, Action, CaptureSettings, CaptureSource, FrameGenerationFactor, HostAction,
-    ImageFormat, LocalizedText, NativePanel, PanelSlot, Permission, PlaybackControl,
+    API_VERSION, Action, AiSupport, CaptureSettings, CaptureSource, FrameGenerationFactor,
+    HostAction, ImageFormat, LocalizedText, NativePanel, PanelSlot, Permission, PlaybackControl,
     PlaybackControlIcon, PluginManifest, PluginRepository, RecordingAcceleration, RecordingCodec,
     RecordingEncoding, RecordingFormat, Runtime, SubtitleStyleSetting,
 };
@@ -14,6 +14,11 @@ mod smart_capture;
 fn subtitles() -> PluginManifest {
     PluginManifest {
         api_version: API_VERSION,
+        minimum_host_version: Some("3.0.0".into()),
+        ai: Some(AiSupport {
+            supported: false,
+            skill: None,
+        }),
         id: "example.subtitles".into(),
         version: "1.0.0".into(),
         name: LocalizedText::new("Subtitle size"),
@@ -55,8 +60,10 @@ fn round_trip_preserves_identity_labels_and_commands() {
 fn optional_platforms_narrow_portable_packages_on_both_apis() {
     for mut manifest in [
         subtitles(),
-        PluginManifest::from_json(include_bytes!("../examples/smart-capture-v3.opplugin.json"))
-            .unwrap(),
+        PluginManifest::from_json(include_bytes!(
+            "../examples/smart-capture-v3.sassyplugin.json"
+        ))
+        .unwrap(),
     ] {
         assert!(manifest.platforms.is_empty());
         assert!(!manifest.to_json().unwrap().contains("\"platforms\""));
@@ -128,9 +135,10 @@ fn manifest_translations_support_sparse_and_legacy_packages() {
     assert_eq!(parsed.name.for_locale("en-US"), "Subtitles K");
     assert_eq!(parsed.actions[0].label.for_locale("ja-JP"), "Reset");
 
-    let mut v3 =
-        PluginManifest::from_json(include_bytes!("../examples/smart-capture-v3.opplugin.json"))
-            .unwrap();
+    let mut v3 = PluginManifest::from_json(include_bytes!(
+        "../examples/smart-capture-v3.sassyplugin.json"
+    ))
+    .unwrap();
     v3.tools[0].description = serde_json::from_value(json!({"fr":"Enregistrer"})).unwrap();
     let parsed = PluginManifest::from_json(v3.to_json().unwrap().as_bytes()).unwrap();
     assert_eq!(
@@ -200,7 +208,7 @@ fn optional_plugin_metadata_round_trips_without_changing_old_packages() {
     manifest.repository = Some(PluginRepository {
         owner: "Example-Team".into(),
         name: "player.plugins".into(),
-        manifest: "subtitles.opplugin.json".into(),
+        manifest: "subtitles.sassyplugin.json".into(),
     });
     let parsed = PluginManifest::from_json(manifest.to_json().unwrap().as_bytes()).unwrap();
     assert_eq!(manifest, parsed);
@@ -216,7 +224,7 @@ fn repository_metadata_only_accepts_github_names_and_a_flat_release_asset() {
     let valid = PluginRepository {
         owner: "Example-Team".into(),
         name: "player.plugins".into(),
-        manifest: "subtitles.opplugin.json".into(),
+        manifest: "subtitles.sassyplugin.json".into(),
     };
     for repository in [
         PluginRepository {
@@ -232,7 +240,7 @@ fn repository_metadata_only_accepts_github_names_and_a_flat_release_asset() {
             ..valid.clone()
         },
         PluginRepository {
-            manifest: "../subtitles.opplugin.json".into(),
+            manifest: "../subtitles.sassyplugin.json".into(),
             ..valid.clone()
         },
         PluginRepository {
@@ -569,7 +577,7 @@ fn frame_generation_factors_use_a_checked_numeric_range() {
 #[test]
 fn existing_wasm_package_and_entry_point_keep_the_same_contract() {
     let manifest =
-        PluginManifest::from_json(include_bytes!("../examples/smart-capture.opplugin.json"))
+        PluginManifest::from_json(include_bytes!("../examples/smart-capture.sassyplugin.json"))
             .unwrap();
     assert_eq!(manifest.runtime, Some(Runtime::Wasm));
     assert!(manifest.playback_control.is_none());

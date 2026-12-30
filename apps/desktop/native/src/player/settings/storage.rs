@@ -70,7 +70,7 @@ impl PlayerView {
             };
             let confirm = storage.confirm == Some(which);
             let enabled = !browser || matches!(storage.bytes,Some(Ok(n)) if n>0);
-            let button = text_button(
+            let button = action_button(
                 item_id("clear", key),
                 ui.label(if confirm {
                     "preferences.confirm"
@@ -80,24 +80,22 @@ impl PlayerView {
                 p,
                 confirm,
             )
-            .when(!enabled, |d| d.opacity(0.45))
+            .when(!enabled, disabled)
             .when(enabled, |d| {
-                d.cursor_pointer()
-                    .tab_stop(true)
-                    .on_click(cx.listener(move |v, _, _, cx| {
-                        if v.preferences.storage.confirm == Some(which) {
-                            v.preferences.storage.confirm = None;
-                            if browser {
-                                v.measure_cache(true, cx);
-                            } else {
-                                v.send("clearHistory", Value::Null, cx);
-                            }
+                d.cursor_pointer().on_click(cx.listener(move |v, _, _, cx| {
+                    if v.preferences.storage.confirm == Some(which) {
+                        v.preferences.storage.confirm = None;
+                        if browser {
+                            v.measure_cache(true, cx);
                         } else {
-                            v.preferences.storage.confirm = Some(which);
+                            v.send("clearHistory", Value::Null, cx);
                         }
-                        v.preferences.dirty.set(true);
-                        cx.notify();
-                    }))
+                    } else {
+                        v.preferences.storage.confirm = Some(which);
+                    }
+                    v.preferences.dirty.set(true);
+                    cx.notify();
+                }))
             });
             div()
                 .id(item_id("storage", key))
@@ -120,19 +118,13 @@ impl PlayerView {
                 )
                 .when(confirm, |d| {
                     d.child(
-                        text_button(
-                            item_id("cancel-clear", key),
-                            ui.label("common.cancel"),
-                            p,
-                            false,
-                        )
-                        .cursor_pointer()
-                        .tab_stop(true)
-                        .on_click(cx.listener(|v, _, _, cx| {
-                            v.reset_confirmation();
-                            v.preferences.dirty.set(true);
-                            cx.notify();
-                        })),
+                        secondary(item_id("cancel-clear", key), ui.label("common.cancel"), p)
+                            .cursor_pointer()
+                            .on_click(cx.listener(|v, _, _, cx| {
+                                v.reset_confirmation();
+                                v.preferences.dirty.set(true);
+                                cx.notify();
+                            })),
                     )
                 })
                 .child(button)
@@ -141,7 +133,7 @@ impl PlayerView {
         div()
             .flex()
             .flex_col()
-            .gap_4()
+            .gap_6()
             .child(page_header(ui.label("settings.nav.storage"), p))
             .child(row_group(
                 vec![clear(Clear::Browser), clear(Clear::History)],
@@ -149,7 +141,6 @@ impl PlayerView {
             ))
             .child(
                 div()
-                    .px(px(4.))
                     .text_size(px(13.))
                     .text_color(p.muted)
                     .child(ui.label("preferences.cacheHelp")),

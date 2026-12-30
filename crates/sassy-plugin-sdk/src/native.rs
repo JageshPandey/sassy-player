@@ -157,7 +157,7 @@ impl Call {
 pub unsafe trait Provider: Sized + Send {
     const STAGE: u32;
     const DELIVERY: i32 = 0;
-    /// Bit n advertises n×. Zero selects the API 2 defaults.
+    /// Bit n advertises n×. Zero selects 2x, 4x and 6x.
     const FACTORS: u32 = 0;
     /// Supported uses of the provider's output textures. Set to zero for playback only.
     const OUTPUTS: u32 = if Self::STAGE == FILTER || Self::DELIVERY == TEXTURE_SEQUENCE {

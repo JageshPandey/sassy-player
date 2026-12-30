@@ -185,6 +185,8 @@ pub(super) struct PlayerView {
     sample_until: Instant,
     transport_tick: Option<Task<()>>,
     idle_task: Option<Task<()>>,
+    /// Tab was used, so the controls show without the pointer.
+    keyboard_controls: bool,
     feedback_task: Option<Task<()>>,
     indicator: feedback::Indicator,
     pub(super) seek_hovered: bool,
@@ -201,6 +203,7 @@ pub(super) struct PlayerView {
     /// The section whose start and end can be adjusted.
     section_edit: Option<usize>,
     history_search: history_search::HistorySearch,
+    pub(super) playlist: super::panels::playlist::Playlist,
     stage_press: Option<Point<Pixels>>,
     single_click: Option<Task<()>>,
     last_stage_click: Option<(Instant, Point<Pixels>)>,
@@ -450,6 +453,7 @@ impl PlayerView {
             sample_until: now + SETTLE_TIME,
             transport_tick: None,
             idle_task: None,
+            keyboard_controls: false,
             feedback_task: None,
             indicator: Default::default(),
             seek_hovered: false,
@@ -463,6 +467,7 @@ impl PlayerView {
             bookmark_rename: None,
             section_edit: None,
             history_search: history_search::HistorySearch::new(cx),
+            playlist: Default::default(),
             stage_press: None,
             single_click: None,
             last_stage_click: None,
@@ -833,7 +838,11 @@ impl PlayerView {
         {
             self.media_details = Default::default();
         }
+        if self.ui.playlist && !state.playlist {
+            self.playlist.closed();
+        }
         if self.ui.incognito != state.incognito {
+            self.playlist.forget();
             self.private_covers = Default::default();
             self.reset_quick_previews(cx);
         }
@@ -1040,6 +1049,14 @@ impl PlayerView {
     fn open_quick_media_properties(&mut self, path: std::path::PathBuf, cx: &mut Context<Self>) {
         self.exit_quick_address();
         self.restore_quick_focus = true;
+        self.open_media_properties(path, cx);
+    }
+
+    pub(super) fn open_media_properties(
+        &mut self,
+        path: std::path::PathBuf,
+        cx: &mut Context<Self>,
+    ) {
         let title = path
             .file_name()
             .unwrap_or(path.as_os_str())
@@ -1741,7 +1758,7 @@ impl PlayerView {
                                 .child(
                                     div()
                                         .font_weight(FontWeight::BOLD)
-                                        .text_size(px(22.))
+                                        .text_size(px(20.))
                                         .child(media.name.clone()),
                                 )
                                 .child(
@@ -1824,8 +1841,10 @@ impl Render for PlayerView {
         }
         self.was_hovered = hovered;
         let idle = self.controls_idle();
+        self.keyboard_controls &= !idle;
         let show_chrome = !self.adjusting_picture()
             && (pinned
+                || self.keyboard_controls
                 || self.ui.hide_delay == 0
                 || (hovered
                     // A pointer resting on a button must not hold the bar
@@ -2051,6 +2070,7 @@ impl Render for PlayerView {
             .text_color(palette.text)
             .track_focus(&self.focus)
             .on_key_down(cx.listener(Self::keyboard))
+            .capture_any_mouse_up(cx.listener(Self::return_focus))
             .on_drag_move(
                 cx.listener(|v, event: &gpui::DragMoveEvent<ExternalPaths>, _, cx| {
                     if v.package_drag.is_none() {
@@ -2188,7 +2208,7 @@ impl Render for PlayerView {
                             .absolute()
                             .top(px(50.))
                             .left(px(24.))
-                            .rounded(px(7.))
+                            .rounded(palette.round_small())
                             .bg(palette.control)
                             .px_2()
                             .py_1()
@@ -2209,7 +2229,7 @@ impl Render for PlayerView {
                             .left_6()
                             .top(px(52.))
                             .max_w(px(540.))
-                            .rounded_md()
+                            .rounded(palette.round())
                             .p_3()
                             .bg(palette.strong)
                             .border_1()
@@ -2233,7 +2253,7 @@ impl Render for PlayerView {
                         .absolute()
                         .top(px(54.))
                         .right_6()
-                        .rounded_md()
+                        .rounded(palette.round())
                         .px_3()
                         .py_2()
                         .bg(palette.strong)
@@ -2509,7 +2529,7 @@ fn caption_strip(palette: Palette, top: f32, window: &Window) -> Div {
         .right(px(24.))
         .h(px(30.))
         .flex()
-        .rounded(px(9.))
+        .rounded(palette.round())
         .overflow_hidden()
         .map(|panel| super::widgets::chrome_fill(panel, palette.titlebar, window))
         .occlude()
@@ -2530,9 +2550,19 @@ fn caption(name: &'static str, palette: Palette) -> Stateful<Div> {
         .justify_center()
         .child(icon(caption_glyph(name), palette.text, 16.));
     if name == "close" {
+        let fill = |a: f32| {
+            super::style::over(
+                gpui::Rgba {
+                    a,
+                    ..palette.danger
+                },
+                palette.surface,
+            )
+        };
+        let (hover, pressed) = (fill(0.75), fill(0.55));
         button
-            .hover(|style| style.bg(rgb(0xd13b3b)))
-            .active(|style| style.bg(rgb(0xa92f2f)))
+            .hover(move |style| style.bg(hover))
+            .active(move |style| style.bg(pressed))
     } else {
         button_feedback(button, palette)
     }

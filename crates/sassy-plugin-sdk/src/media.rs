@@ -116,7 +116,7 @@ pub struct RecordingEncoding {
 }
 
 /// A typed subtitle style change. Values use mpv's scaled units for text subtitles.
-/// Sassy Player 3.0 applies individual edits and ignores the legacy API 2 `AssOverride` flag.
+/// Sassy Player 3.0 applies individual edits.
 #[derive(Clone, Debug, Deserialize, Serialize, PartialEq)]
 #[serde(tag = "property", rename_all = "camelCase", deny_unknown_fields)]
 pub enum SubtitleStyleSetting {
@@ -134,7 +134,6 @@ pub enum SubtitleStyleSetting {
     BackgroundRadius { value: f64 },
     BackgroundPadding { value: f64 },
     LineSpacing { value: f64 },
-    AssOverride { value: bool },
 }
 
 impl SubtitleStyleSetting {
@@ -157,7 +156,7 @@ impl SubtitleStyleSetting {
                 }
                 return Err("subtitle text color must use #RRGGBB".into());
             }
-            Self::AssOverride { .. } | Self::Background { .. } => return Ok(()),
+            Self::Background { .. } => return Ok(()),
             Self::BackgroundOpacity { value } => ("background opacity", *value, 0., 100.),
             Self::BackgroundRadius { value } => ("background radius", *value, 0., 80.),
             Self::BackgroundPadding { value } => ("background padding", *value, 0., 64.),

@@ -91,10 +91,8 @@ impl PlayerView {
         self.extra_actions(PanelSlot::Titlebar)
             .into_iter()
             .map(|e| {
-                let button = icon_button(item_id("plugin-title", &e.key()), e.glyph, p, false)
-                    .w(px(34.))
-                    .h(px(30.))
-                    .flex_none();
+                let button =
+                    icon_button(item_id("plugin-title", &e.key()), e.glyph, p, false).flex_none();
                 tooltip(button, format!("{} · {}", e.name, e.label), p)
                     .when(!self.plugins.busy, |el| {
                         el.cursor_pointer()
@@ -154,15 +152,7 @@ impl PlayerView {
                 continue;
             }
             if selection.is_some() && result.is_empty() {
-                result.push(
-                    div()
-                        .h(px(1.))
-                        .my_1()
-                        .mx_2()
-                        .flex_none()
-                        .bg(p.line)
-                        .into_any_element(),
-                );
+                result.push(crate::player::style::menu_divider(p).into_any_element());
             }
             let key = e.key();
             let event = event.clone();

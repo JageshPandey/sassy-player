@@ -170,7 +170,7 @@ struct Drag {
 impl Render for Drag {
     fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
         div()
-            .rounded(px(self.palette.radius))
+            .rounded(self.palette.round())
             .px_3()
             .py_1()
             .text_size(px(13.))
@@ -179,11 +179,6 @@ impl Render for Drag {
             .shadow(self.palette.elevation())
             .child(self.label.clone())
     }
-}
-
-fn tab_stop(el: Stateful<Div>, p: Palette) -> Stateful<Div> {
-    el.tab_index(0)
-        .focus_visible(move |s| s.border_color(p.focus).bg(p.accent_soft))
 }
 
 impl PlayerView {
@@ -338,7 +333,7 @@ impl PlayerView {
             })
             || self.search_anchor(title).is_some()
             || (!menu && self.search_anchor("settings.toolbar.native").is_some());
-        let edit = text_button(
+        let edit = action_button(
             "layout-edit",
             ui.label(if expanded {
                 "layout.done"
@@ -359,7 +354,7 @@ impl PlayerView {
             .flex()
             .flex_col()
             .gap_4()
-            .child(page_header(ui.label(title), p).child(tab_stop(edit, p)))
+            .child(page_header(ui.label(title), p).child(edit))
             .child(
                 div()
                     .text_size(px(13.))
@@ -383,10 +378,7 @@ impl PlayerView {
                             .child(ui.label("layout.hint")),
                     )
                     .child(command(
-                        tab_stop(
-                            text_button("layout-reset", ui.label("common.reset"), p, false),
-                            p,
-                        ),
+                        secondary("layout-reset", ui.label("common.reset"), p),
                         reset,
                         Value::Null,
                         true,
@@ -486,15 +478,14 @@ impl PlayerView {
             .gap_1()
             .child(div().flex().justify_center().child(panel.child(strip)))
             .when(!menu, |panel| {
-                let toggle =
-                    text_button("layout-narrow", self.ui.label("layout.narrow"), p, narrow)
-                        .cursor_pointer()
-                        .on_click(cx.listener(|v, _, _, cx| {
-                            v.layout_editor.narrow = !v.layout_editor.narrow;
-                            v.preferences.dirty.set(true);
-                            cx.notify();
-                        }));
-                panel.child(div().flex().justify_end().child(tab_stop(toggle, p)))
+                let toggle = chip("layout-narrow", self.ui.label("layout.narrow"), p, narrow)
+                    .cursor_pointer()
+                    .on_click(cx.listener(|v, _, _, cx| {
+                        v.layout_editor.narrow = !v.layout_editor.narrow;
+                        v.preferences.dirty.set(true);
+                        cx.notify();
+                    }));
+                panel.child(div().flex().justify_end().child(toggle))
             })
     }
 
@@ -557,9 +548,7 @@ impl PlayerView {
             "layout.add"
         });
         let button = if remove {
-            icon_button_box(item_id("layout-remove", &c.key), p, false)
-                .size(px(26.))
-                .child("−")
+            icon_button_box(item_id("layout-remove", &c.key), p, false).child("−")
         } else {
             row(item_id("layout-add", &c.key), p, false)
                 .gap_1()
@@ -578,7 +567,7 @@ impl PlayerView {
             && (!matches!(group, Group::MenuPlugins | Group::BarPlugins)
                 || !self.layout_plugins_busy());
         let toggle = command(
-            tab_stop(button.aria_label(tip.clone()), p),
+            button.aria_label(tip.clone()),
             group.toggle(),
             json!(c.plugin.as_ref().unwrap_or(&c.key)),
             enabled,
@@ -607,7 +596,7 @@ impl PlayerView {
             .items_center()
             .gap_1()
             .min_h(px(32.))
-            .rounded(px(p.radius))
+            .rounded(p.round())
             .text_size(px(13.))
             .border_1()
             .border_color(gpui::transparent_black());
@@ -664,12 +653,12 @@ impl PlayerView {
                 let key = key.clone();
                 let tip = format!("{} · {}", self.ui.label(name), c.label);
                 let button = icon_button_box(item_id(name, &key), p, false)
-                    .size(px(26.))
                     .aria_label(tip.clone())
                     .child(glyph);
                 let button = if enabled {
-                    tab_stop(button, p).cursor_pointer().on_click(cx.listener(
-                        move |v, _, _, cx| {
+                    button
+                        .cursor_pointer()
+                        .on_click(cx.listener(move |v, _, _, cx| {
                             v.move_item(
                                 group,
                                 &key,
@@ -680,8 +669,7 @@ impl PlayerView {
                                 },
                                 cx,
                             );
-                        },
-                    ))
+                        }))
                 } else {
                     disabled(button)
                 };

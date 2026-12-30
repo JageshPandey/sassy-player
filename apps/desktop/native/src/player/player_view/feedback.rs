@@ -13,8 +13,9 @@ use serde_json::Value;
 use super::PlayerView;
 use crate::player::{
     motion::{arrive, leave},
+    style::GLYPH_TEXT,
     theme::icon,
-    widgets::command,
+    widgets::{command, primary},
 };
 
 /// Presses this close together are shown as one longer jump.
@@ -286,25 +287,16 @@ impl PlayerView {
     /// The main action of an empty player.
     pub(super) fn open_button(&self, cx: &Context<Self>) -> Stateful<Div> {
         let p = self.palette;
-        let button = div()
-            .id("open-video")
-            .mt_4()
-            .h(px(44.))
-            .px_6()
+        let label = div()
             .flex()
             .items_center()
             .gap_2()
-            .rounded_full()
-            .bg(p.accent)
-            .text_color(p.on_accent)
-            .text_size(px(15.))
-            .font_weight(FontWeight::SEMIBOLD)
-            .hover(|style| style.opacity(0.9))
-            .active(|style| style.opacity(0.75))
-            // A second click must not count as a double click on the stage.
-            .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
-            .child(icon("openMedia", p.on_accent, 20.))
+            .child(icon("openMedia", p.on_accent, GLYPH_TEXT))
             .child(self.ui.label("media.openVideo"));
+        let button = primary("open-video", label, p)
+            .mt_4()
+            // A second click must not count as a double click on the stage.
+            .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation());
         command(button, "openMedia", Value::Null, !self.picker_open, cx)
     }
 }

@@ -11,11 +11,12 @@ use super::{
 use crate::player::{
     browser_options::{Category, SortBy},
     player_view::controls::{DropdownEdge, dropdown, dropdown_max_height},
+    style::{CONTROL, GLYPH_TEXT},
     theme::icon,
-    widgets::{icon_button_box, row},
+    widgets::{chip, row, secondary, segment, segments},
 };
 
-const BUTTON_HEIGHT: Pixels = px(30.);
+const BUTTON_HEIGHT: Pixels = px(CONTROL);
 
 fn option_spacing(limit: Pixels, count: usize) -> (Pixels, Pixels) {
     let divider_margin = if limit < px(200.) { px(1.) } else { px(4.) };
@@ -121,47 +122,33 @@ impl PlayerView {
             (false, "gridView", "media.quickOpen.gridView"),
             (true, "listView", "media.quickOpen.listView"),
         ];
-        let switcher = div()
-            .flex()
-            .flex_none()
-            .gap(px(2.))
-            .rounded(px(9.))
-            .border_1()
-            .border_color(palette.line)
-            .p(px(2.))
-            .children(layouts.into_iter().filter_map(|(list, glyph, key)| {
+        let switcher =
+            segments(palette).children(layouts.into_iter().filter_map(|(list, glyph, key)| {
                 let active = picker.list_view == list;
                 if active && width < 250. {
                     return None;
                 }
-                let button = icon_button_box(glyph, palette, active)
-                    .w(px(30.))
-                    .h(px(24.))
-                    .rounded(px(6.))
-                    .cursor_pointer()
-                    .child(icon(
-                        glyph,
-                        if active {
-                            palette.accent
-                        } else {
-                            palette.muted
-                        },
-                        16.,
-                    ))
-                    .on_click(cx.listener(move |view, _, _, cx| {
+                let ink = if active {
+                    palette.on_chosen()
+                } else {
+                    palette.muted
+                };
+                let mark = icon(glyph, ink, GLYPH_TEXT);
+                let button = segment(glyph, mark, palette, active).on_click(cx.listener(
+                    move |view, _, _, cx| {
                         view.set_quick_layout(list, width, cx);
-                    }));
+                    },
+                ));
                 Some(quick_tooltip(button, self.ui.label(key), palette))
             }));
         div()
             .flex()
             .flex_none()
             .items_center()
-            .gap(px(6.))
+            .gap(px(8.))
             .px_3()
             .py_1()
-            .border_b_1()
-            .border_color(palette.line)
+            .map(|el| crate::player::style::rule_bottom(el, palette))
             .child(sort)
             .when(picker.mode != QuickOpenMode::AppendFolder, |el| {
                 el.child(category)
@@ -210,23 +197,24 @@ impl PlayerView {
         compact: bool,
     ) -> Stateful<Div> {
         let palette = self.palette;
-        let button = icon_button_box(id, palette, active)
-            .h(BUTTON_HEIGHT)
-            .border_color(if active {
-                palette.accent_border
-            } else {
-                palette.line
-            })
-            .text_size(px(12.))
-            .cursor_pointer()
-            .child(icon(glyph, palette.muted, 15.))
-            .when(!compact, |el| {
-                el.w_auto()
-                    .px_2()
-                    .gap(px(5.))
-                    .text_color(if active { palette.accent } else { palette.text })
-                    .child(label.clone())
-            });
+        let ink = if active {
+            palette.on_chosen()
+        } else {
+            palette.muted
+        };
+        let content = div()
+            .flex()
+            .items_center()
+            .gap_1()
+            .child(icon(glyph, ink, GLYPH_TEXT))
+            .when(!compact, |el| el.child(label.clone()));
+        // A filter that is on looks like every other selected choice.
+        let button = if active {
+            chip(id, content, palette, true)
+        } else {
+            secondary(id, content, palette)
+        }
+        .when(compact, |el| el.w(BUTTON_HEIGHT).px_0());
         quick_tooltip(button, label, palette)
     }
 
@@ -312,7 +300,7 @@ impl PlayerView {
             })
             .border_1()
             .border_color(palette.line)
-            .rounded(px(12.))
+            .rounded(palette.round_card())
             .shadow_lg()
             .occlude()
             .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
@@ -325,7 +313,7 @@ impl PlayerView {
                 };
                 div()
                     .when(matches!(choice, Choice::Descending(false)), |el| {
-                        el.child(div().mx_2().my(divider_margin).h(px(1.)).bg(palette.line))
+                        el.child(crate::player::style::menu_divider(palette).my(divider_margin))
                     })
                     .child(
                         row(("quick-toolbar-option", index), palette, active)

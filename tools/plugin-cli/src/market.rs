@@ -79,10 +79,7 @@ pub fn submit(path: &Path, license: &str, commit: &str, listed: &str) -> Result<
     let package = LocalPackage::read(path)?;
     package.review()?;
     let m = package.manifest();
-    ensure!(
-        m.api_version == 3 && m.description.is_some(),
-        "Provide API 3 and a description"
-    );
+    ensure!(m.description.is_some(), "Provide a description");
     let repo = m
         .repository
         .as_ref()
@@ -96,7 +93,7 @@ pub fn submit(path: &Path, license: &str, commit: &str, listed: &str) -> Result<
         "Archive manifest mismatch"
     );
     let scratch = tempfile::tempdir()?;
-    let other = scratch.path().join("review.opplugin");
+    let other = scratch.path().join("review.sassyplugin");
     LocalPackage::pack(&manifest, &other)?;
     ensure!(
         package.review()? == LocalPackage::read(&other)?.review()?,
@@ -104,7 +101,7 @@ pub fn submit(path: &Path, license: &str, commit: &str, listed: &str) -> Result<
     );
     let stem = repo
         .manifest
-        .strip_suffix(".opplugin.json")
+        .strip_suffix(".sassyplugin.json")
         .context("Bad release manifest")?;
     let file = |name: String| -> Result<Value> {
         let bytes = fs::read(dir.join(&name))?;

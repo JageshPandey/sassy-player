@@ -186,8 +186,8 @@ pub(in crate::player) fn package(
     ensure!(
         path.extension()
             .and_then(|e| e.to_str())
-            .is_some_and(|v| v.eq_ignore_ascii_case("opplugin")),
-        "Expected .opplugin"
+            .is_some_and(|v| v.eq_ignore_ascii_case("sassyplugin")),
+        "Expected .sassyplugin"
     );
     let mut out = src.clone();
     out.assets.remove("preview.webp");
@@ -247,7 +247,7 @@ mod tests {
             ThemeKind::Complete,
             ThemeKind::Mixed,
         ] {
-            let path = temp.path().join(format!("{kind:?}.opplugin"));
+            let path = temp.path().join(format!("{kind:?}.sassyplugin"));
             package(&src, &meta, kind, &path).unwrap();
             let loaded = LocalPackage::read(&path).unwrap();
             assert_eq!(loaded.theme().unwrap().unwrap().theme.kind, kind);

@@ -83,9 +83,9 @@ def run(executable, packages, profile, suffix):
             assert call("plugin_catalog", open=True, id=target)["opened"]
             assert call("plugin_install", testing=True, id=target, version=item["version"])["enabled"]
             print("Signed testing catalog and installation OK", flush=True)
-        for package in sorted(packages.glob("theme-*.opplugin")):
+        for package in sorted(packages.glob("theme-*.sassyplugin")):
             with zipfile.ZipFile(package) as archive:
-                manifest = json.loads(archive.read("plugin.opplugin.json"))
+                manifest = json.loads(archive.read("plugin.sassyplugin.json"))
             args = dict(id=manifest["id"], version=manifest["version"], path=str(package))
             if os.environ.get("SASSY_PLAYER_TEST_MARKET"):
                 if args["id"] == target:
@@ -123,11 +123,11 @@ def run(executable, packages, profile, suffix):
                             '<path d="M4 2L22 12L4 22Z"/></svg>')
             assert call("theme_design", **edit)["theme"]["icons"]["play"].endswith(".svg")
             print("SVG validation passed", flush=True)
-            path = Path(folder) / "bundle.opplugin"
+            path = Path(folder) / "bundle.sassyplugin"
             call("theme_design", action="export", path=str(path))
             assert path.is_file()
             with zipfile.ZipFile(path) as package:
-                assert set(package.namelist()) == {"plugin.opplugin.json", "plugin.optheme"}
+                assert set(package.namelist()) == {"plugin.sassyplugin.json", "plugin.sassytheme"}
             call("theme_design", action="cancel")
             assert not call("theme_list")["preview"]
             call("theme_design", action="import", path=str(path))

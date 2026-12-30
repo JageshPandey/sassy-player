@@ -3,12 +3,13 @@
 use super::super::exports::{Job, Media};
 use super::library::selection::{self, Catalog, Hit, PAGE};
 use super::*;
+use crate::player::widgets::action_button;
 use crate::player::{
     capture::export,
     media_info,
     player_view::quick_open::address::input_field,
     theme::Palette,
-    widgets::{item_id, slider, text_button},
+    widgets::{chip, item_id, secondary, slider},
 };
 use gpui::{Div, ObjectFit, PathPromptOptions, RenderImage, div, img, px};
 use sassy_plugin_sdk::VideoExport;
@@ -796,7 +797,7 @@ impl Editor {
         };
         let preview_height = (height - reserved).clamp(94., 420.);
         let row = || div().flex_none().flex().items_center().gap_2().flex_wrap();
-        let button = |tag: &'static str| text_button(tag, ui.label(tag), p, false).cursor_pointer();
+        let button = |tag: &'static str| secondary(tag, ui.label(tag), p).cursor_pointer();
         let mut body = div()
             .flex_none()
             .flex()
@@ -822,7 +823,7 @@ impl Editor {
                             .min_w(px(145.))
                             .h(px(32.))
                             .flex()
-                            .rounded(px(8.))
+                            .rounded(p.round())
                             .bg(p.control)
                             .child(input_field(
                                 &self.address,
@@ -858,7 +859,7 @@ impl Editor {
                                 .min_w(px(160.))
                                 .h(px(32.))
                                 .flex()
-                                .rounded(px(8.))
+                                .rounded(p.round())
                                 .bg(p.control)
                                 .child(input_field(
                                     &picker.input,
@@ -884,11 +885,10 @@ impl Editor {
                 .child(row().children(
                     picker.hits.iter().take(PAGE).enumerate().map(|(n, hit)| {
                         let hit = hit.clone();
-                        text_button(
+                        secondary(
                             item_id("export-library-item", &n.to_string()),
                             format!("+ {}", hit.label),
                             p,
-                            false,
                         )
                         .max_w(px((width - 60.).clamp(140., 440.)))
                         .truncate()
@@ -903,7 +903,7 @@ impl Editor {
                 el.child(ui.label("plugins.exportReading"))
             })
             .child(row().children(self.clips.iter().enumerate().map(|(i, c)| {
-                text_button(
+                chip(
                     item_id("export-input", &i.to_string()),
                     c.name.clone(),
                     p,
@@ -933,7 +933,7 @@ impl Editor {
                     || ui.label(key).to_string(),
                     |n| format!("{} {n}s", ui.label("plugins.exportSample")),
                 );
-                text_button(
+                action_button(
                     item_id("export-submit", &label),
                     label,
                     p,
@@ -973,7 +973,7 @@ impl Editor {
                         .items_center()
                         .justify_center()
                         .h(px(preview_height))
-                        .rounded(px(9.))
+                        .rounded(p.round())
                         .overflow_hidden()
                         .bg(p.control)
                         .when_some(self.frame.clone(), |el, frame| {

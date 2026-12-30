@@ -2,10 +2,11 @@ mod packages;
 mod store;
 use super::{PlayerView, playback_controls, settings::permission_label, updates::UpdateStatus};
 use crate::player::updates::DownloadProgress;
+use crate::player::widgets::action_button;
 use crate::{
     player::{
         theme::icon,
-        widgets::{command, item_id, text_button},
+        widgets::{chip, command, item_id, secondary},
     },
     plugins::PluginRegistry,
 };
@@ -768,11 +769,16 @@ impl PlayerView {
         let tr = |key: &str| self.ui.label(&format!("center.{key}")).to_string();
         let b = |op: &str, v: &str, label: String, on: bool, allow: bool| {
             command(
-                text_button(item_id(&format!("center-{op}"), v), label, p, on)
-                    .text_size(px(13.))
-                    .px_2(),
+                if op == "tab" {
+                    chip(item_id(&format!("center-{op}"), v), label, p, on)
+                } else {
+                    action_button(item_id(&format!("center-{op}"), v), label, p, on)
+                }
+                .text_size(px(13.))
+                .px_2(),
                 "center",
-                json!([op, v]),
+                // The button inside the empty page leads to the same place as the tab.
+                json!([if op == "browse" { "tab" } else { op }, v]),
                 allow && !self.plugins.busy,
                 cx,
             )
@@ -825,9 +831,11 @@ impl PlayerView {
                     .flex()
                     .flex_col()
                     .gap_2()
-                    .p_3()
-                    .rounded(px(12.))
-                    .bg(p.strong)
+                    .p_4()
+                    .rounded(p.round_card())
+                    .border_1()
+                    .border_color(p.line)
+                    .bg(p.control)
                     .child(
                         div()
                             .text_size(px(13.))
@@ -837,7 +845,7 @@ impl PlayerView {
                     .child(
                         row().child(
                             b(
-                                "tab",
+                                "browse",
                                 "1",
                                 tr(if state.has_store() {
                                     "browse"
@@ -882,7 +890,7 @@ impl PlayerView {
         let id = &plugin.id;
         let b = |op: &str, key: &str| {
             command(
-                text_button(item_id(op, id), self.ui.label(key), p, false).text_size(px(12.)),
+                secondary(item_id(op, id), self.ui.label(key), p),
                 "center",
                 json!([op, id]),
                 !self.plugins.busy,
@@ -946,8 +954,7 @@ fn compatibility(m: &PluginManifest) -> String {
         Some(Runtime::Theme) => "Theme",
         Some(Runtime::Native) => "Native · Win64",
         Some(Runtime::Service) => "Service",
-        None if m.api_version == 3 => "API 3",
-        None => "API 2",
+        None => "API 3",
     };
     format!("{engine}   ·   Sassy Player ≥ {version}")
 }

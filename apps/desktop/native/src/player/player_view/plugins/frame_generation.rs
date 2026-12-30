@@ -27,7 +27,7 @@ use crate::player::{
         FrameGenerationResolution, NR_FRAME_LIMITS, NeuralRenderingStyle, NeuralRuntimeBusy,
         VerifiedInterpolator, VerifiedNrRuntime, VideoEffect, compute_adapters,
     },
-    widgets::{command, icon_button, slider, text_button, tooltip},
+    widgets::{chip, command, icon_button, secondary, slider, tooltip},
 };
 use sassy_plugin_sdk::{Component, native::Settings};
 
@@ -503,7 +503,7 @@ impl PlayerView {
             VideoEffect::NeuralRendering => "setNeuralRenderingGpu",
         };
         let auto = command(
-            text_button(
+            chip(
                 format!("{runtime}-gpu-auto"),
                 ui.label("plugins.computeGpuAuto"),
                 palette,
@@ -527,11 +527,10 @@ impl PlayerView {
             .child(div().child(auto));
         let refresh = || {
             command(
-                text_button(
+                secondary(
                     format!("{runtime}-gpu-refresh"),
                     ui.label("plugins.computeGpuRefresh"),
                     palette,
-                    false,
                 ),
                 "refreshComputeGpus",
                 Value::Null,
@@ -554,7 +553,7 @@ impl PlayerView {
                         format!("{} · PCI {}", gpu.name, gpu.pci)
                     };
                     div().child(command(
-                        text_button(
+                        chip(
                             format!("{runtime}-gpu-{index}"),
                             label,
                             palette,
@@ -653,7 +652,7 @@ impl PlayerView {
             .gap_2()
             .when(!other_active || waiting, |row| {
                 row.child(command(
-                    text_button(
+                    chip(
                         format!("{runtime_folder}-off"),
                         ui.label(if waiting {
                             "plugins.enhancementCancel"
@@ -684,7 +683,7 @@ impl PlayerView {
                             format!("{}×", factor.multiplier())
                         };
                         command(
-                            text_button(
+                            chip(
                                 format!("frame-generation-{}", factor.multiplier()),
                                 label,
                                 palette,
@@ -698,7 +697,7 @@ impl PlayerView {
                     }),
             ),
             VideoEffect::NeuralRendering => toggles.child(command(
-                text_button(
+                chip(
                     "dlssnr-on",
                     ui.label("plugins.enhancementOn"),
                     palette,
@@ -789,8 +788,7 @@ impl PlayerView {
                                 "folder",
                                 palette,
                                 false,
-                            )
-                            .size(px(30.)),
+                            ),
                             ui.label("plugins.enhancementFolder"),
                             palette,
                         ),
@@ -876,7 +874,7 @@ impl PlayerView {
             .child(div().flex().flex_wrap().gap_2().children(resolutions.map(
                 |(resolution, id, label)| {
                     command(
-                        text_button(
+                        chip(
                             format!("xefg-resolution-{id}"),
                             label,
                             palette,
@@ -933,7 +931,7 @@ impl PlayerView {
                             format!("{rate} fps")
                         };
                         command(
-                            text_button(
+                            chip(
                                 format!("dlssnr-rate-{rate}"),
                                 name,
                                 palette,
@@ -970,7 +968,7 @@ impl PlayerView {
                             ]
                             .map(|(style, label)| {
                                 command(
-                                    text_button(
+                                    chip(
                                         label,
                                         ui.label(label),
                                         palette,
@@ -1000,7 +998,7 @@ impl PlayerView {
                         parameters.tone,
                     ))
                     .child(div().child(command(
-                        text_button(
+                        chip(
                             "dlssnr-skin-mask",
                             ui.label("plugins.nrSkinMask"),
                             palette,
@@ -1024,7 +1022,7 @@ impl PlayerView {
                 panel.requested.is_some() && (panel.options.count > 0 || parameters.strength > 0),
                 |el| {
                     el.child(div().child(command(
-                        text_button(
+                        chip(
                             "dlssnr-compare",
                             self.ui.label(if panel.compare_original {
                                 "plugins.nrShowProcessed"

@@ -162,7 +162,10 @@ pub(in crate::player::player_view) async fn probe_extensions(
     let fixture = PathBuf::from(std::env::var_os("APPDATA").unwrap()).join("inspector-fixture");
     let folder = window.update(cx, |v, _, _| v.controller.plugin_directory().join("ins"))?;
     std::fs::create_dir_all(&folder)?;
-    for name in ["example.inspector.opplugin.json", "example.inspector.wasm"] {
+    for name in [
+        "example.inspector.sassyplugin.json",
+        "example.inspector.wasm",
+    ] {
         std::fs::copy(fixture.join(name), folder.join(name))?;
     }
     window.update(cx, |v, _, cx| {

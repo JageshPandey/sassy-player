@@ -2,13 +2,19 @@ use std::{cell::Cell, rc::Rc};
 
 use gpui::{
     Bounds, Context, Div, ElementId, IntoElement, MouseButton, MouseDownEvent, Pixels, Render,
-    Rgba, SharedString, Stateful, Window, canvas, div, prelude::*, px, relative, transparent_black,
+    Rgba, SharedString, Stateful, Window, canvas, div, prelude::*, px, relative,
 };
 use sassy_core::PlaybackCommand;
 use serde_json::Value;
 
+pub(super) use super::style::{
+    action_button, button_feedback, chip, icon_button, icon_button_box, press_area, primary, quiet,
+    row, secondary, segment, segments,
+};
 use super::{
     player_view::{PlayerView, mix},
+    settings::shortcuts::caps,
+    style::{self, space, text},
     theme::{Palette, icon},
 };
 
@@ -63,11 +69,22 @@ pub(super) fn tooltip(
     label: impl Into<SharedString>,
     palette: Palette,
 ) -> Stateful<Div> {
+    tooltip_keys(element, label, Vec::new(), palette)
+}
+
+/// The same, with the keys that do the same as the button.
+pub(super) fn tooltip_keys(
+    element: Stateful<Div>,
+    label: impl Into<SharedString>,
+    keys: Vec<String>,
+    palette: Palette,
+) -> Stateful<Div> {
     let label = label.into();
     element.tooltip(move |window, cx| {
         let below = window.viewport_size().height - window.mouse_position().y;
         cx.new(|_| Tooltip {
             label: label.clone(),
+            keys: keys.clone(),
             palette,
             lifted: below < px(TOOLTIP_LIFT),
         })
@@ -80,6 +97,7 @@ const TOOLTIP_LIFT: f32 = 58.;
 
 struct Tooltip {
     label: SharedString,
+    keys: Vec<String>,
     palette: Palette,
     /// At the lower edge there is no room below the pointer. Without empty
     /// space under it, the text would cover the button it explains.
@@ -88,9 +106,33 @@ struct Tooltip {
 
 impl Render for Tooltip {
     fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+        let p = self.palette;
+        let keys = self.keys.iter().map(|chord| {
+            div()
+                .flex()
+                .flex_none()
+                .gap(px(2.))
+                .children(caps(chord).into_iter().map(|cap| {
+                    div()
+                        .px(px(space::XS))
+                        .min_w(px(18.))
+                        .text_center()
+                        .rounded(px(4.))
+                        .bg(p.control)
+                        .border_1()
+                        .border_color(p.line)
+                        .text_size(px(text::TINY))
+                        .line_height(px(16.))
+                        .text_color(p.muted)
+                        .child(cap)
+                }))
+        });
         let text = div()
+            .flex()
+            .items_center()
+            .gap(px(space::S))
             .max_w(px(470.))
-            .rounded(px(7.))
+            .rounded(p.round_small())
             .bg(self.palette.tooltip)
             .border(px(self.palette.border))
             .border_color(self.palette.line)
@@ -99,7 +141,8 @@ impl Render for Tooltip {
             .py_1()
             .text_color(self.palette.text)
             .text_size(px(12.))
-            .child(self.label.clone());
+            .child(div().min_w_0().child(self.label.clone()))
+            .children(keys);
         div()
             .when(self.lifted, |el| el.pb(px(TOOLTIP_LIFT)))
             .child(text)
@@ -130,7 +173,7 @@ pub(super) fn disabled(mut el: Stateful<Div>) -> Stateful<Div> {
     let old = std::mem::take(state);
     state.element_id = old.element_id;
     state.base_style = old.base_style;
-    el.opacity(0.38).cursor_default()
+    el.opacity(style::DISABLED).cursor_default()
 }
 
 pub(super) fn status_line(
@@ -148,7 +191,7 @@ pub(super) fn status_line(
         .items_center()
         .justify_between()
         .gap_1()
-        .rounded(px(7.))
+        .rounded(p.round_small())
         .px_2()
         .py_1()
         .bg(p.control)
@@ -162,105 +205,6 @@ pub(super) fn status_line(
                 .font_weight(gpui::FontWeight::SEMIBOLD)
                 .child(detail.into()),
         )
-}
-
-pub(super) fn icon_button(
-    id: impl Into<ElementId>,
-    name: impl Into<SharedString>,
-    palette: Palette,
-    active: bool,
-) -> Stateful<Div> {
-    icon_button_box(id, palette, active).child(icon(name, palette.glyph(active), 18.))
-}
-
-pub(super) fn icon_button_box(
-    id: impl Into<ElementId>,
-    palette: Palette,
-    active: bool,
-) -> Stateful<Div> {
-    button_feedback(
-        div()
-            .id(id)
-            .flex_none()
-            .w(px(36.))
-            .h(px(34.))
-            .flex()
-            .items_center()
-            .justify_center()
-            .rounded(px(palette.radius))
-            .border(px(palette.border))
-            .border_color(transparent_black())
-            .when(active, |el| el.bg(palette.accent_muted)),
-        palette,
-    )
-}
-
-pub(super) fn button_feedback(el: Stateful<Div>, palette: Palette) -> Stateful<Div> {
-    el.hover(move |style| style.bg(palette.hover))
-        .active(move |style| style.bg(palette.pressed))
-}
-
-pub(super) fn text_button(
-    id: impl Into<ElementId>,
-    label: impl Into<SharedString>,
-    palette: Palette,
-    active: bool,
-) -> Stateful<Div> {
-    text_button_content(id, label.into(), palette, active)
-}
-
-pub(super) fn text_button_content(
-    id: impl Into<ElementId>,
-    label: impl IntoElement,
-    palette: Palette,
-    active: bool,
-) -> Stateful<Div> {
-    button_feedback(
-        div()
-            .id(id)
-            .flex_none()
-            .min_h(px(32.))
-            .px_3()
-            .py_1()
-            .rounded(px(palette.radius.min(9.)))
-            .flex()
-            .items_center()
-            .justify_center()
-            .text_size(px(13.))
-            .text_color(if active { palette.accent } else { palette.text })
-            .bg(if active {
-                palette.selected_control()
-            } else {
-                palette.control
-            })
-            .border(px(palette.border))
-            .border_color(if active {
-                palette.accent_border
-            } else {
-                palette.line
-            })
-            .child(label),
-        palette,
-    )
-}
-
-pub(super) fn row(id: impl Into<ElementId>, palette: Palette, active: bool) -> Stateful<Div> {
-    button_feedback(
-        div()
-            .id(id)
-            .flex()
-            .items_center()
-            .gap_2()
-            .min_w_0()
-            .min_h(px(32.))
-            .px_3()
-            .py_1()
-            .rounded(px(palette.radius))
-            .when(active, |el| {
-                el.bg(palette.accent_soft).text_color(palette.accent)
-            }),
-        palette,
-    )
 }
 
 /// How much thicker the timeline gets under the pointer.
@@ -473,7 +417,7 @@ fn slider_value(x: Pixels, bounds: Bounds<Pixels>, max: f64) -> f64 {
 
 pub(super) fn heading(label: impl IntoElement, palette: Palette) -> impl IntoElement {
     div()
-        .text_size(px(15.))
+        .text_size(px(text::HEADING))
         .font_weight(gpui::FontWeight::SEMIBOLD)
         .text_color(palette.text)
         .child(label)
@@ -498,10 +442,8 @@ pub(super) fn choice_row(
     content: impl IntoElement,
 ) -> Stateful<Div> {
     row(id, palette, false)
-        .min_h(px(34.))
         .px_2()
-        .rounded(px(palette.radius.min(8.)))
-        .text_size(px(13.5))
+        .text_size(px(text::BODY))
         .text_color(if active { palette.text } else { palette.muted })
         .when(active, |row| row.font_weight(gpui::FontWeight::SEMIBOLD))
         .child(div().flex_none().size(px(16.)).when(active, |mark| {
@@ -510,50 +452,13 @@ pub(super) fn choice_row(
         .child(div().flex_1().min_w_0().child(content))
 }
 
-/// Buttons that belong together share one rounded track.
-pub(super) fn segments(palette: Palette) -> Div {
-    div()
-        .flex()
-        .flex_none()
-        .items_center()
-        .gap(px(2.))
-        .p(px(2.))
-        .rounded(px(palette.radius.min(9.)))
-        .bg(palette.control)
-}
-
-pub(super) fn segment(
-    id: impl Into<ElementId>,
-    label: impl IntoElement,
-    palette: Palette,
-    active: bool,
-) -> Stateful<Div> {
-    button_feedback(
-        div()
-            .id(id)
-            .flex()
-            .items_center()
-            .justify_center()
-            .h(px(26.))
-            .min_w(px(30.))
-            .px(px(10.))
-            .rounded(px(palette.radius.min(7.)))
-            .text_size(px(12.5))
-            .font_weight(gpui::FontWeight::MEDIUM)
-            .text_color(if active { palette.accent } else { palette.text })
-            .when(active, |el| el.bg(palette.accent_soft))
-            .child(label),
-        palette,
-    )
-}
-
 /// The value between the two buttons of a stepper.
 pub(super) fn step_value(value: impl IntoElement, width: f32, palette: Palette) -> Div {
     div()
         .flex_none()
         .w(px(width))
         .text_center()
-        .text_size(px(12.5))
+        .text_size(px(text::BODY))
         .text_color(palette.text)
         .child(value)
 }
@@ -564,8 +469,14 @@ pub(super) fn setting_line(label: impl IntoElement, control: impl IntoElement) -
         .flex()
         .items_center()
         .gap_3()
-        .min_h(px(36.))
-        .child(div().flex_1().min_w_0().text_size(px(13.5)).child(label))
+        .min_h(px(40.))
+        .child(
+            div()
+                .flex_1()
+                .min_w_0()
+                .text_size(px(text::BODY))
+                .child(label),
+        )
         .child(control)
 }
 
@@ -577,12 +488,12 @@ pub(super) fn page_header(title: impl IntoElement, palette: Palette) -> Div {
         .flex_wrap()
         .items_center()
         .gap_2()
-        .min_h(px(34.))
+        .min_h(px(style::CONTROL))
         .child(
             div()
                 .flex_1()
                 .min_w(px(120.))
-                .text_size(px(21.))
+                .text_size(px(text::TITLE))
                 .line_height(px(28.))
                 .font_weight(gpui::FontWeight::SEMIBOLD)
                 .text_color(palette.text)
@@ -590,37 +501,29 @@ pub(super) fn page_header(title: impl IntoElement, palette: Palette) -> Div {
         )
 }
 
-/// Rows in one card, separated by fine lines that start below the text.
+/// Rows in one card, separated by fine lines as wide as the text.
 pub(super) fn row_group(rows: Vec<gpui::AnyElement>, palette: Palette) -> Div {
     let last = rows.len().saturating_sub(1);
-    let mut group = div()
+    let mut group = style::raised(div(), palette)
         .flex()
         .flex_col()
         .w_full()
-        .overflow_hidden()
-        .rounded(px(palette.radius + 2.))
-        .bg(palette.card)
-        .border_1()
-        .border_color(palette.line);
+        .overflow_hidden();
     for (index, row) in rows.into_iter().enumerate() {
         group = group.child(row);
         if index < last {
-            group = group.child(div().flex_none().h(px(1.)).ml(px(16.)).bg(palette.line));
+            group = group.child(style::divider(palette));
         }
     }
     group
 }
 
 pub(super) fn card(palette: Palette) -> Div {
-    div()
+    style::raised(div(), palette)
         .flex()
         .flex_col()
-        .gap_3()
-        .rounded(px(palette.radius + 2.))
-        .p_4()
-        .bg(palette.card)
-        .border_1()
-        .border_color(palette.line)
+        .gap(px(space::L))
+        .p(px(space::L))
 }
 
 #[test]

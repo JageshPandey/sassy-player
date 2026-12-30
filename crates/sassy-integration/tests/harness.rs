@@ -219,7 +219,7 @@ fn install_upgrade_repair_and_remove_for_every_client() {
             }
         }
         let data: Value = serde_json::from_str(&read(
-            skills.join("sassy-plugin-dev/references/examples/smart-capture-v3.opplugin.json"),
+            skills.join("sassy-plugin-dev/references/examples/smart-capture-v3.sassyplugin.json"),
         ))
         .unwrap();
         assert_eq!(data["apiVersion"], 3);

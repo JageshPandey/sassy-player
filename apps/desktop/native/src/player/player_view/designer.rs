@@ -13,7 +13,7 @@ use crate::{
             icon,
             picker::hex,
         },
-        widgets::{disabled, item_id, text_button},
+        widgets::{disabled, item_id},
     },
     plugins::PluginRegistry,
 };
@@ -549,7 +549,7 @@ impl PlayerView {
         let draft = s.draft.clone();
         let kind = s.kind;
         let root = self.controller.plugin_directory();
-        let file = format!("{}-{}.opplugin", meta.id, meta.version);
+        let file = format!("{}-{}.sassyplugin", meta.id, meta.version);
         let choose = (!save).then(|| {
             cx.prompt_for_new_path(
                 &dirs::download_dir().unwrap_or_else(std::env::temp_dir),
@@ -576,7 +576,7 @@ impl PlayerView {
                             return Ok(None);
                         };
                         if path.extension().is_none() {
-                            path.set_extension("opplugin");
+                            path.set_extension("sassyplugin");
                         }
                         design::package(&draft, &build, kind, &path)?;
                         Ok(Some((None, path)))
@@ -647,7 +647,7 @@ pub(super) fn install(
         "Expected a personal copy"
     );
     let temp = tempfile::tempdir()?;
-    let path = temp.path().join("personal.opplugin");
+    let path = temp.path().join("personal.sassyplugin");
     design::package(src, details, kind, &path)?;
     let local = LocalPackage::read(&path)?;
     let key = local.review()?;

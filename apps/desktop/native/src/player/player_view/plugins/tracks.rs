@@ -184,7 +184,7 @@ impl PlayerView {
                     el.child(
                         div()
                             .p_2()
-                            .rounded(px(10.))
+                            .rounded(palette.round())
                             .border_1()
                             .border_color(palette.line)
                             .children(

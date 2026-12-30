@@ -165,10 +165,20 @@ pub(super) fn default_chords() -> BTreeMap<String, String> {
 }
 
 /// Keys that people know from other players, next to the first one.
-const SECOND_KEYS: [(&str, &[&str]); 2] = [
+const SECOND_KEYS: [(&str, &[&str]); 4] = [
     ("toggleFullscreen", &["Enter", "F11"]),
     ("togglePlayback", &["K"]),
+    LATER_SECOND_KEYS[0],
+    LATER_SECOND_KEYS[1],
 ];
+/// Added after people could already save their own second keys.
+const LATER_SECOND_KEYS: [(&str, &[&str]); 2] = [
+    ("previousItem", &["Alt+ArrowLeft"]),
+    ("nextItem", &["Alt+ArrowRight"]),
+];
+/// Saved next to the second keys once they include the later ones, so a key
+/// that someone removes stays removed.
+const SECOND_KEYS_MARK: &str = "defaults:alt-arrows";
 
 pub(super) type Extras = BTreeMap<String, Vec<String>>;
 
@@ -196,8 +206,27 @@ pub(super) fn load_extras(stored: Option<&String>, bindings: &BTreeMap<String, S
     let mut extras = stored
         .and_then(|value| serde_json::from_str(value).ok())
         .unwrap_or_else(default_extras);
+    if extras.remove(SECOND_KEYS_MARK).is_none() {
+        for (action, keys) in LATER_SECOND_KEYS {
+            for key in keys {
+                let used = extras.values().flatten().any(|used| used == key);
+                if !used {
+                    extras
+                        .entry(action.to_owned())
+                        .or_default()
+                        .push((*key).to_owned());
+                }
+            }
+        }
+    }
     tidy_extras(bindings, &mut extras);
     extras
+}
+
+pub(super) fn encode_extras(extras: &Extras) -> serde_json::Result<String> {
+    let mut stored = extras.clone();
+    stored.insert(SECOND_KEYS_MARK.to_owned(), Vec::new());
+    serde_json::to_string(&stored)
 }
 
 fn decode_chords(value: &str) -> BTreeMap<String, String> {
@@ -493,7 +522,19 @@ mod tests {
         assert_eq!(extras["toggleFullscreen"], ["Enter", "F11"]);
         // Without a first key the others are off as well.
         chords.remove("toggleFullscreen");
-        assert!(load_extras(None, &chords).is_empty());
+        assert!(!load_extras(None, &chords).contains_key("toggleFullscreen"));
+        // Alt and an arrow reach people who already chose their own keys.
+        let own = load_extras(Some(&r#"{"restart":["F4"]}"#.to_owned()), &default_chords());
+        assert_eq!(own["restart"], ["F4"]);
+        assert_eq!(own["previousItem"], ["Alt+ArrowLeft"]);
+        assert_eq!(own["nextItem"], ["Alt+ArrowRight"]);
+        // A key that does something else keeps doing it, and removed is removed.
+        let taken = r#"{"restart":["Alt+ArrowLeft"]}"#.to_owned();
+        assert!(!load_extras(Some(&taken), &default_chords()).contains_key("previousItem"));
+        let mut less = default_extras();
+        less.remove("nextItem");
+        let saved = encode_extras(&less).unwrap();
+        assert_eq!(load_extras(Some(&saved), &default_chords()), less);
         let saved = r#"{"openMedia":["F2","F2","Space"]}"#.to_owned();
         assert_eq!(load_extras(Some(&saved), &chords)["openMedia"], ["F2"]);
     }

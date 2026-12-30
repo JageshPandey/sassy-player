@@ -88,7 +88,9 @@ impl PluginRegistry {
             );
             checked.native.context("No service program")?
         };
-        let directory = tempfile::Builder::new().prefix("op-service-").tempdir()?;
+        let directory = tempfile::Builder::new()
+            .prefix("sassy-service-")
+            .tempdir()?;
         let path = directory.path().join(if cfg!(windows) {
             "worker.exe"
         } else {

@@ -98,7 +98,7 @@ mod tests {
     #[test]
     #[ignore = "needs an interactive Windows credential store"]
     fn remember_replace_isolate_and_reset() -> io::Result<()> {
-        let dir = std::env::temp_dir().join(format!("op-vault-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("sassy-vault-{}", std::process::id()));
         let make = || Vault::new(&dir, "example.test", "example/test");
         let url = "https://example.invalid/v1";
         make().save(url, Some("dummy"))?;

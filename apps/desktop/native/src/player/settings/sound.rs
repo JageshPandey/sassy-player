@@ -20,16 +20,9 @@ impl PlayerView {
                 p,
             )
         };
-        let note = |text: SharedString| {
-            div()
-                .px(px(4.))
-                .text_size(px(13.))
-                .text_color(p.muted)
-                .child(text)
-        };
-        let open = text_button("open-equalizer", ui.label("sound.open"), p, true)
+        let note = |text: SharedString| div().text_size(px(13.)).text_color(p.muted).child(text);
+        let open = primary("open-equalizer", ui.label("sound.open"), p)
             .cursor_pointer()
-            .tab_stop(true)
             .on_click(cx.listener(|v, _, _, cx| {
                 v.send("closeSettings", Value::Null, cx);
                 v.send("openEqualizer", Value::Null, cx);
@@ -37,7 +30,7 @@ impl PlayerView {
         div()
             .flex()
             .flex_col()
-            .gap_3()
+            .gap_4()
             .child(page_header(ui.label("settings.nav.sound"), p).child(open))
             .child(group(equalizer))
             .child(note(ui.label("sound.settingsHint")))

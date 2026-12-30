@@ -9,10 +9,10 @@ use crate::player::theme::icon;
 use crate::player::{
     controller::Controller,
     locale,
-    widgets::{button_feedback, item_id, text_button, tooltip},
+    widgets::{chip, item_id, press_area, primary, secondary, tooltip},
 };
 use gpui::{ClickEvent, Context, Div, Entity, KeyDownEvent, Window, div, prelude::*, px, rgb};
-use sassy_plugin_sdk::{Binding, LocalizedText, PluginManifest, Setting, SettingWidget as Widget};
+use sassy_plugin_sdk::{Binding, PluginManifest, Setting, SettingWidget as Widget};
 use serde_json::Value;
 use std::collections::BTreeMap;
 mod families;
@@ -80,52 +80,6 @@ pub(super) fn preferences(controller: &Controller, m: &PluginManifest) -> Values
         .collect()
 }
 
-// API 2.0 panels shipped before declarative forms. Keep their original bindings.
-static LEGACY_STYLE: std::sync::LazyLock<Vec<Setting>> = std::sync::LazyLock::new(|| {
-    let values =
-        serde_json::to_value(crate::player::subtitle_style::SubtitleStyle::default()).unwrap();
-    let mut result = vec![];
-    for (id, key) in [
-        ("font", "plugins.subtitleFont"),
-        ("fontSize", "plugins.subtitleFontSize"),
-        ("scale", "plugins.subtitleScale"),
-        ("letterSpacing", "plugins.subtitleSpacing"),
-        ("position", "plugins.subtitlePosition"),
-        ("textColor", "plugins.subtitleColor"),
-        ("outline", "plugins.subtitleOutline"),
-        ("shadow", "plugins.subtitleShadow"),
-    ] {
-        let label = |language| locale::label(language, key).to_owned();
-        let widget = match id {
-            "font" => Widget::Font,
-            "textColor" => Widget::Color { presets: vec![] },
-            _ => {
-                let (min, max, step) = match id {
-                    "fontSize" => (12., 96., 1.),
-                    "scale" => (0.25, 4., 0.05),
-                    "letterSpacing" => (-10., 10., 1.),
-                    "position" => (0., 100., 1.),
-                    _ => (0., 12., 0.5),
-                };
-                Widget::Decimal {
-                    min,
-                    max,
-                    step,
-                    unit: String::new(),
-                }
-            }
-        };
-        result.push(Setting {
-            id: id.into(),
-            label: LocalizedText::new(label("en-US")),
-            binding: Binding::SubtitleStyle,
-            widget,
-            default: scalar(&values[id]),
-            when: None,
-        });
-    }
-    result
-});
 pub(super) fn scalar(v: &Value) -> String {
     v.as_str()
         .map(str::to_string)
@@ -249,12 +203,7 @@ impl PlayerView {
             return;
         };
         let active = self.plugins.active_track_plugin.as_deref() == Some(owner);
-        let fields = if m.settings.is_empty() && active {
-            &*LEGACY_STYLE
-        } else {
-            &m.settings
-        };
-        let Some(f) = fields.iter().find(|f| f.id == id && f.accepts(value)) else {
+        let Some(f) = m.settings.iter().find(|f| f.id == id && f.accepts(value)) else {
             return;
         };
         match f.binding {
@@ -288,11 +237,7 @@ impl PlayerView {
         } else {
             Binding::Preference
         };
-        let fields = if m.settings.is_empty() && style {
-            &*LEGACY_STYLE
-        } else {
-            &m.settings
-        };
+        let fields = &m.settings;
         let mut values = if style {
             let raw = serde_json::to_value(self.controller.subtitle_style()).unwrap();
             raw.as_object()
@@ -340,8 +285,7 @@ impl PlayerView {
                         .for_locale(locale::resolve_language(&self.ui.language))
                 );
                 let reset = tooltip(
-                    text_button(item_id("restore-subtitle", &id), "↺", self.palette, true)
-                        .px_1()
+                    primary(item_id("restore-subtitle", &id), "↺", self.palette)
                         .min_w(px(26.))
                         .cursor_pointer(),
                     hint,
@@ -369,17 +313,12 @@ impl PlayerView {
         }
         if style {
             panel = panel.child(
-                text_button(
-                    "reset-style",
-                    self.ui.label("common.reset"),
-                    self.palette,
-                    false,
-                )
-                .cursor_pointer()
-                .on_click(cx.listener(|v, _, _, cx| {
-                    v.close_form(cx);
-                    v.update_subtitle_style_control(None, cx);
-                })),
+                secondary("reset-style", self.ui.label("common.reset"), self.palette)
+                    .cursor_pointer()
+                    .on_click(cx.listener(|v, _, _, cx| {
+                        v.close_form(cx);
+                        v.update_subtitle_style_control(None, cx);
+                    })),
             );
         }
         panel
@@ -412,7 +351,7 @@ impl PlayerView {
         let action = |tag: &str, title: String, next: String, selected: bool| {
             let owner = owner.to_owned();
             let id = f.id.clone();
-            text_button(item_id(&key, tag), title, p, selected)
+            chip(item_id(&key, tag), title, p, selected)
                 .cursor_pointer()
                 .on_click(cx.listener(move |v, _, window, cx| {
                     v.commit_form(&owner, &id, &next, window, cx)
@@ -447,7 +386,7 @@ impl PlayerView {
                     .iter()
                     .find(|f| f.name == value)
                     .map_or(value, |f| &f.name);
-                let trigger = button_feedback(
+                let trigger = press_area(
                     div()
                         .id(item_id(&key, "family"))
                         .flex()
@@ -457,7 +396,7 @@ impl PlayerView {
                         .min_w_0()
                         .h(px(32.))
                         .px_2()
-                        .rounded(px(9.))
+                        .rounded(p.round())
                         .border_1()
                         .border_color(if open { p.accent } else { p.line })
                         .bg(p.control)
@@ -486,21 +425,16 @@ impl PlayerView {
             Widget::Toggle => {
                 let owner = owner.to_owned();
                 let id = f.id.clone();
-                return root.child(
-                    row.child(heading).child(
-                        Toggle::new(
-                            item_id(&key, "toggle"),
-                            label,
-                            value == "true",
-                            p,
-                            cx,
-                            move |v, next, w, cx| {
-                                v.commit_form(&owner, &id, &next.to_string(), w, cx);
-                            },
-                        )
-                        .skin(skin),
-                    ),
-                );
+                return root.child(row.child(heading).child(Toggle::new(
+                    item_id(&key, "toggle"),
+                    label,
+                    value == "true",
+                    p,
+                    cx,
+                    move |v, next, w, cx| {
+                        v.commit_form(&owner, &id, &next.to_string(), w, cx);
+                    },
+                )));
             }
             Widget::Choices { items } => {
                 let owner = owner.to_owned();
@@ -568,7 +502,7 @@ impl PlayerView {
                 .items_center()
                 .h(px(30.))
                 .w(px(120.))
-                .rounded(px(8.))
+                .rounded(p.round())
                 .border_1()
                 .border_color(if valid { p.accent } else { p.danger })
                 .on_key_down(cx.listener(move |v, e: &KeyDownEvent, window, cx| {
@@ -584,9 +518,7 @@ impl PlayerView {
                 }))
                 .child(input_field(&draft.field, None, p, cx))
                 .child(
-                    text_button(item_id(&key, "apply"), "✓", p, false)
-                        .w(px(24.))
-                        .px_0()
+                    secondary(item_id(&key, "apply"), "✓", p)
                         .cursor_pointer()
                         .on_click(cx.listener(move |v, _, w, cx| click(v, w, cx))),
                 )
@@ -595,13 +527,12 @@ impl PlayerView {
             let key = key.clone();
             div().child(
                 tooltip(
-                    text_button(item_id(&key, "value"), display, p, false)
+                    secondary(item_id(&key, "value"), display, p)
                         .w(px(if matches!(f.widget, Widget::Font) {
                             135.
                         } else {
                             88.
                         }))
-                        .px_1()
                         .overflow_hidden(),
                     self.ui.label("plugins.subtitleTypeValue"),
                     p,
@@ -626,9 +557,7 @@ impl PlayerView {
                 let adjust = |glyph: &'static str, sign: f64| {
                     let owner = owner.to_owned();
                     let id = f.id.clone();
-                    text_button(item_id(&key, glyph), glyph, p, false)
-                        .w(px(28.))
-                        .px_0()
+                    secondary(item_id(&key, glyph), glyph, p)
                         .cursor_pointer()
                         .on_click(cx.listener(move |v, e: &ClickEvent, w, cx| {
                             let next = n + step * sign * if e.modifiers().shift { 5. } else { 1. };
@@ -711,7 +640,7 @@ impl PlayerView {
             .flex_col()
             .gap_1()
             .p_1()
-            .rounded(px(10.))
+            .rounded(p.round())
             .bg(p.strong)
             .on_scroll(|_, _, cx| cx.stop_propagation())
             .child(search);
@@ -749,16 +678,20 @@ impl PlayerView {
                                 };
                                 let name = &family.name;
                                 let active = name == &current;
-                                let tile = button_feedback(
+                                let tile = press_area(
                                     div()
                                         .id(item_id(&key, name))
                                         .flex_1()
                                         .min_w_0()
                                         .h_full()
-                                        .rounded(px(11.))
+                                        .rounded(p.round_card())
                                         .border_1()
                                         .border_color(if active { p.accent } else { p.line })
-                                        .bg(if active { p.accent_soft } else { p.control })
+                                        .bg(if active {
+                                            p.selected_control()
+                                        } else {
+                                            p.control
+                                        })
                                         .flex()
                                         .flex_col()
                                         .justify_center()
@@ -768,7 +701,7 @@ impl PlayerView {
                                         .px_1()
                                         .child(
                                             div()
-                                                .text_size(px(19.))
+                                                .text_size(px(20.))
                                                 .line_height(px(26.))
                                                 .font_family(name.clone())
                                                 .child("Aa 123"),

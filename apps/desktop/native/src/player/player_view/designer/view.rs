@@ -1,5 +1,6 @@
 use super::*;
 use crate::player::theme::catalog::tokens;
+use crate::player::widgets::{action_button, chip};
 use gpui::{FontWeight, Stateful, linear_color_stop as stop, linear_gradient, relative};
 
 const METRICS: [(&str, f32, f32, f32, f32); 8] = [
@@ -48,9 +49,9 @@ fn field(input: &Input, p: Palette, cx: &Context<PlayerView>) -> Div {
     div()
         .min_w_0()
         .flex_1()
-        .h(px(34.))
+        .h(px(32.))
         .bg(p.input)
-        .rounded_md()
+        .rounded(p.round())
         .border_1()
         .border_color(p.line)
         .hover(move |el| el.border_color(p.focus))
@@ -60,7 +61,7 @@ fn region(id: &'static str, p: Palette) -> Stateful<Div> {
     stack()
         .id(id)
         .bg(p.sidebar)
-        .rounded(px(13.))
+        .rounded(p.round_card())
         .p_3()
         .h_full()
         .min_h_0()
@@ -87,12 +88,25 @@ impl View<'_, '_> {
         title: impl Into<SharedString>,
         active: bool,
     ) -> Stateful<Div> {
-        let button = text_button(
-            item_id(&format!("design-{action}"), arg),
-            title,
-            self.p,
-            active,
-        );
+        let title: SharedString = title.into();
+        let button = if matches!(
+            action,
+            "scene" | "tab" | "live" | "dark" | "light" | "source" | "original" | "kind"
+        ) {
+            chip(
+                item_id(&format!("design-{action}"), arg),
+                title,
+                self.p,
+                active,
+            )
+        } else {
+            action_button(
+                item_id(&format!("design-{action}"), arg),
+                title,
+                self.p,
+                active,
+            )
+        };
         if self.editor.busy {
             return disabled(button);
         }
@@ -167,7 +181,7 @@ impl View<'_, '_> {
             stack().flex_1().p_3().justify_center().child(
                 stack()
                     .bg(bg)
-                    .rounded(px(p.radius))
+                    .rounded(p.round())
                     .border(px(p.border))
                     .border_color(p.line)
                     .p_3()
@@ -175,7 +189,7 @@ impl View<'_, '_> {
                     .child(row().child(icon("settings", p.muted, 18.)).child(
                         self.label(["", "sceneMenu", "scenePanel", "sceneSettings"][e.scene]),
                     ))
-                    .child(div().w_full().h(px(1.)).bg(p.line))
+                    .child(crate::player::style::groove(p).w_full())
                     .child(
                         row()
                             .child(div().text_color(p.muted).child(self.label("colors")))
@@ -190,7 +204,7 @@ impl View<'_, '_> {
                                 div()
                                     .px_3()
                                     .py_1()
-                                    .rounded(px(p.radius))
+                                    .rounded(p.round())
                                     .bg(p.accent)
                                     .text_color(p.on_accent)
                                     .child(self.label("apply")),
@@ -203,7 +217,7 @@ impl View<'_, '_> {
             .h(px(284.))
             .flex_none()
             .gap_0()
-            .rounded(px(p.radius))
+            .rounded(p.round())
             .overflow_hidden()
             .text_color(p.text)
             .bg(linear_gradient(
@@ -254,21 +268,25 @@ impl View<'_, '_> {
                     .into_iter()
                     .map(|key| {
                         let c = design::value(p, key);
-                        div()
-                            .id(item_id("scene-swatch", key))
-                            .h(px(36.))
-                            .min_w(px(24.))
-                            .flex_1()
-                            .rounded_md()
-                            .bg(c)
-                            .border_1()
-                            .border_color(self.p.line)
-                            .cursor_pointer()
-                            .hover(|d| d.border_color(self.p.text))
-                            .on_click(
-                                self.cx
-                                    .listener(move |v, _, _, cx| v.design_action("pick", key, cx)),
-                            )
+                        crate::player::style::focusable(
+                            div()
+                                .id(item_id("scene-swatch", key))
+                                .h(px(32.))
+                                .min_w(px(24.))
+                                .flex_1()
+                                .rounded(self.p.round())
+                                .bg(c)
+                                .border_1()
+                                .border_color(self.p.line)
+                                .cursor_pointer()
+                                .hover(|d| d.border_color(self.p.text))
+                                .on_click(
+                                    self.cx.listener(move |v, _, _, cx| {
+                                        v.design_action("pick", key, cx)
+                                    }),
+                                ),
+                            self.p,
+                        )
                     }),
                 ),
             )
@@ -327,39 +345,43 @@ impl View<'_, '_> {
                 .children(e.slots.iter().map(|key| {
                     let k = key.clone();
                     let label = library::label(key, &self.host.ui.language);
-                    div()
-                        .id(item_id("icon-slot", key))
-                        .flex()
-                        .items_center()
-                        .gap_2()
-                        .p_2()
-                        .rounded_md()
-                        .when(key == &e.slot, |d| d.bg(self.p.selected_control()))
-                        .hover(|s| s.bg(self.p.hover))
-                        .cursor_pointer()
-                        .child(icon(
-                            if matches!(key.as_str(), "logo" | "aboutLogo" | "appIcon")
-                                || key.starts_with("plugin:")
-                            {
-                                "plugin".to_owned()
-                            } else {
-                                key.clone()
-                            },
-                            self.p.accent,
-                            15.,
-                        ))
-                        .child(div().flex_1().min_w_0().truncate().child(label.to_owned()))
-                        .when(e.draft.theme.icons.contains_key(key), |d| {
-                            d.child(icon("check", self.p.success, 12.))
-                        })
-                        .on_click(
-                            self.cx
-                                .listener(move |v, _, _, cx| v.design_action("slot", &k, cx)),
-                        )
+                    crate::player::widgets::press_area(
+                        div()
+                            .id(item_id("icon-slot", key))
+                            .flex()
+                            .items_center()
+                            .gap_2()
+                            .p_2()
+                            .rounded(self.p.round())
+                            .when(key == &e.slot, |d| d.bg(self.p.selected_control()))
+                            .border_1()
+                            .border_color(gpui::transparent_black())
+                            .cursor_pointer()
+                            .child(icon(
+                                if matches!(key.as_str(), "logo" | "aboutLogo" | "appIcon")
+                                    || key.starts_with("plugin:")
+                                {
+                                    "plugin".to_owned()
+                                } else {
+                                    key.clone()
+                                },
+                                self.p.accent,
+                                15.,
+                            ))
+                            .child(div().flex_1().min_w_0().truncate().child(label.to_owned()))
+                            .when(e.draft.theme.icons.contains_key(key), |d| {
+                                d.child(icon("check", self.p.success, 12.))
+                            })
+                            .on_click(
+                                self.cx
+                                    .listener(move |v, _, _, cx| v.design_action("slot", &k, cx)),
+                            ),
+                        self.p,
+                    )
                 }));
         }
         for &key in COLORS {
-            out = out.child(
+            out = out.child(crate::player::widgets::press_area(
                 div()
                     .id(item_id("token", key))
                     .flex()
@@ -367,13 +389,14 @@ impl View<'_, '_> {
                     .p_2()
                     .gap_2()
                     .cursor_pointer()
-                    .rounded_md()
+                    .rounded(self.p.round())
                     .when(key == e.key, |d| d.bg(self.p.selected_control()))
-                    .hover(|d| d.bg(self.p.hover))
+                    .border_1()
+                    .border_color(gpui::transparent_black())
                     .child(
                         div()
                             .size(px(18.))
-                            .rounded_md()
+                            .rounded(self.p.round_small())
                             .bg(design::value(self.sample, key))
                             .border_1()
                             .border_color(self.p.line),
@@ -386,7 +409,8 @@ impl View<'_, '_> {
                         self.cx
                             .listener(move |v, _, _, cx| v.design_action("pick", key, cx)),
                     ),
-            );
+                self.p,
+            ));
         }
         out
     }
@@ -428,7 +452,7 @@ impl View<'_, '_> {
                 .child(
                     div()
                         .h(px(116.))
-                        .rounded_lg()
+                        .rounded(self.p.round_card())
                         .bg(self.p.control)
                         .flex()
                         .items_center()
@@ -582,7 +606,7 @@ impl Session {
             .flex()
             .items_center()
             .gap_2()
-            .h(px(34.))
+            .h(px(32.))
             .flex_none()
             .child(drag);
         let mut actions = row().flex_none();
@@ -609,7 +633,7 @@ impl Session {
                 .flex()
                 .flex_none()
                 .h(px(30.))
-                .rounded(px(9.))
+                .rounded(p.round())
                 .bg(p.titlebar)
                 .children(controls),
         );
@@ -640,7 +664,7 @@ impl Session {
             .overflow_hidden()
             .when(
                 !cfg!(windows) && !window.is_maximized() && !window.is_fullscreen(),
-                |root| root.rounded(px(13.)).border_1().border_color(p.line),
+                |root| root.rounded(p.round_card()).border_1().border_color(p.line),
             )
             .bg(gpui::rgb(0x0c0e12))
             .text_color(p.text)
@@ -685,7 +709,10 @@ impl Session {
                         self.status.clone()
                     })
                     .child(div().flex_1())
-                    .child(format!("{}   ·   .opplugin", self.form[1].read(cx).text())),
+                    .child(format!(
+                        "{}   ·   .sassyplugin",
+                        self.form[1].read(cx).text()
+                    )),
             )
     }
 }

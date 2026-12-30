@@ -9,7 +9,7 @@ const LIMIT: u64 = 64 * 1024;
 pub fn describe(reader: impl Read) -> Option<String> {
     let mut input = reader.take(2 * LIMIT);
     let file = zip::read::read_zipfile_from_stream(&mut input).ok()??;
-    if file.name().ok()? != "plugin.opplugin.json"
+    if file.name().ok()? != "plugin.sassyplugin.json"
         || !file.is_file()
         || file.encrypted()
         || file.size() > LIMIT

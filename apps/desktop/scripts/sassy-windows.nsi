@@ -299,7 +299,7 @@ Section /o "$(SassyPlayerThumbnails)" SEC_THUMBNAILS
 SectionEnd
 
 Section -ShellMetadata
-  !insertmacro OP_REGISTER_MEDIA_SHELL_METADATA
+  !insertmacro SP_REGISTER_MEDIA_SHELL_METADATA
   # Restore any original user override only after the system fallback runs.
   ${IfNot} ${SectionIsSelected} ${SEC_THUMBNAILS}
     Call RemoveThumbnailProvider
@@ -359,7 +359,7 @@ Function SelectInstalledComponents
     SectionSetText ${SEC_THUMBNAILS} "$(SassyPlayerThumbnailsMissing)"
     Return
   ${EndIf}
-  !insertmacro OP_SELECT_THUMBNAILS
+  !insertmacro SP_SELECT_THUMBNAILS
   # The setup window (tools/windows-setup) passes the choice made there.
   ${GetParameters} $0
   ClearErrors

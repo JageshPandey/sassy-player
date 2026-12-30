@@ -6,7 +6,7 @@ use super::PlayerView;
 use crate::player::{
     panels::{panel_bottom, time},
     theme::icon,
-    widgets::{command, icon_button, text_button, tooltip},
+    widgets::{command, icon_button, primary, tooltip},
 };
 
 impl PlayerView {
@@ -29,7 +29,7 @@ impl PlayerView {
                 .gap_2()
                 .p_2()
                 .pl_3()
-                .rounded(px(12.))
+                .rounded(p.round_card())
                 .border_1()
                 .border_color(p.line)
                 .bg(p.surface)
@@ -38,7 +38,7 @@ impl PlayerView {
                 .child(icon("restart", p.muted, 15.))
                 .child(div().min_w_0().truncate().child(text))
                 .child(command(
-                    text_button("start-over", self.ui.label("status.playFromStart"), p, true),
+                    primary("start-over", self.ui.label("status.playFromStart"), p),
                     "startOver",
                     Value::Null,
                     true,
@@ -46,7 +46,7 @@ impl PlayerView {
                 ))
                 .child(command(
                     tooltip(
-                        icon_button("dismiss-resume", "close", p, false).size(px(28.)),
+                        icon_button("dismiss-resume", "close", p, false),
                         self.ui.label("common.close"),
                         p,
                     ),

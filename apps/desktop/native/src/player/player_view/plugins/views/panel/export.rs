@@ -145,7 +145,7 @@ pub(super) fn navigation(
         } else {
             ui.label(key).to_string()
         };
-        text_button(key, label, palette, page == target)
+        chip(key, label, palette, page == target)
             .cursor_pointer()
             .on_click(cx.listener(move |v, _, window, cx| {
                 v.focus.focus(window, cx);
@@ -202,7 +202,7 @@ pub(super) fn controls(
     };
     let row = || div().flex().gap_1().flex_wrap();
     let button = |key: &str, label: String, selected: bool, action: Pick| {
-        text_button(item_id(key, &label), label, palette, selected)
+        chip(item_id(key, &label), label, palette, selected)
             .when(!advanced, |b| b.px_2())
             .cursor_pointer()
             .on_click(cx.listener(move |v, _, _, cx| {
@@ -238,8 +238,7 @@ pub(super) fn controls(
         .when(width >= 840., |el| {
             el.flex_row().items_center().justify_between()
         })
-        .border_b_1()
-        .border_color(palette.line)
+        .map(|el| crate::player::style::rule_bottom(el, palette))
         .pb_2()
         .child(
             row()
@@ -644,7 +643,7 @@ pub(super) fn queue(
         .gap_1()
         .child(ui.label("plugins.exportQueue"))
         .child(
-            text_button(
+            chip(
                 "export-reveal",
                 ui.label("plugins.exportAutoReveal"),
                 palette,
@@ -662,8 +661,7 @@ pub(super) fn queue(
         .flex_col()
         .gap_2()
         .pt_2()
-        .border_t_1()
-        .border_color(palette.line)
+        .map(|el| crate::player::style::rule_top(el, palette))
         .child(heading)
         .when(q.list(plugin, private).next().is_none(), |el| {
             el.child(
@@ -681,21 +679,16 @@ pub(super) fn queue(
                     let id = e.id;
                     let action = |name: &str, action: Action| {
                         let owner = plugin.to_owned();
-                        text_button(
-                            item_id(name, &id.to_string()),
-                            ui.label(name),
-                            palette,
-                            false,
-                        )
-                        .cursor_pointer()
-                        .on_click(cx.listener(move |v, _, _, cx| {
-                            if let Err(err) = v.export_action(&owner, id, action, cx)
-                                && let Some(view) = &mut v.plugins.view
-                            {
-                                view.notice = Some(err.to_string());
-                                cx.notify();
-                            }
-                        }))
+                        secondary(item_id(name, &id.to_string()), ui.label(name), palette)
+                            .cursor_pointer()
+                            .on_click(cx.listener(move |v, _, _, cx| {
+                                if let Err(err) = v.export_action(&owner, id, action, cx)
+                                    && let Some(view) = &mut v.plugins.view
+                                {
+                                    view.notice = Some(err.to_string());
+                                    cx.notify();
+                                }
+                            }))
                     };
                     let label = ui.label(match e.state {
                         State::Waiting => "plugins.exportWaiting",
@@ -724,11 +717,10 @@ pub(super) fn queue(
                     };
                     if let Some(path) = e.output.clone() {
                         actions = actions.child(
-                            text_button(
+                            secondary(
                                 item_id("export-show", &id.to_string()),
                                 ui.label("plugins.exportShow"),
                                 palette,
-                                false,
                             )
                             .cursor_pointer()
                             .on_click(cx.listener(move |_, _, _, cx| cx.reveal_path(&path))),

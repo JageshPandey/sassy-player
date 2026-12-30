@@ -59,7 +59,7 @@ impl LocalPackage {
         crate::tools::read_skill(root, manifest).map_err(anyhow::Error::msg)
     }
 
-    /// Build a portable .opplugin from an already built manifest and its siblings.
+    /// Build a portable .sassyplugin from an already built manifest and its siblings.
     pub fn pack(path: &Path, destination: &Path) -> Result<()> {
         let files = crate::read_package(path, true).map_err(anyhow::Error::msg)?;
         let mut staged = tempfile::NamedTempFile::new_in(
@@ -67,7 +67,7 @@ impl LocalPackage {
         )?;
         let mut zip = zip::ZipWriter::new(staged.as_file_mut());
         let opts = zip::write::SimpleFileOptions::default();
-        zip.start_file("plugin.opplugin.json", opts)?;
+        zip.start_file("plugin.sassyplugin.json", opts)?;
         zip.write_all(&manifest_bytes(&files.manifest)?)?;
         if let (Some(runtime), Some(module)) = (files.manifest.runtime, files.module) {
             zip.start_file(format!("plugin.{}", runtime.extension()), opts)?;
@@ -99,9 +99,9 @@ impl LocalPackage {
         let mut zip = zip::ZipWriter::new(file.as_file_mut());
         let opts = zip::write::SimpleFileOptions::default()
             .compression_method(zip::CompressionMethod::Stored);
-        zip.start_file("plugin.opplugin.json", opts)?;
+        zip.start_file("plugin.sassyplugin.json", opts)?;
         zip.write_all(&manifest_bytes(manifest)?)?;
-        zip.start_file("plugin.optheme", opts)?;
+        zip.start_file("plugin.sassytheme", opts)?;
         zip.write_all(&data)?;
         zip.finish()?.sync_all()?;
         Self::read(file.path())?;
@@ -161,7 +161,7 @@ impl LocalPackage {
             ensure!(buf.len() <= limit, "Oversized module");
             Ok(buf)
         };
-        let m = PluginManifest::from_json(&read("plugin.opplugin.json", MAX_MANIFEST)?)
+        let m = PluginManifest::from_json(&read("plugin.sassyplugin.json", MAX_MANIFEST)?)
             .map_err(anyhow::Error::msg)?;
         crate::views::check_host(&m).map_err(anyhow::Error::msg)?;
         let module = if let Some(runtime) = m.runtime {
@@ -218,7 +218,7 @@ pub fn source_name(value: &str) -> Result<String> {
         PluginRepository {
             owner: owner.into(),
             name: name.into(),
-            manifest: "example.opplugin.json".into()
+            manifest: "example.sassyplugin.json".into()
         }
         .valid(),
         "Invalid repository name"
@@ -553,7 +553,7 @@ impl PluginRegistry {
                     &bytes,
                 )?;
             }
-            atomic_replace(&folder.join("plugin.opplugin.json"), &manifest)?;
+            atomic_replace(&folder.join("plugin.sassyplugin.json"), &manifest)?;
             Ok(())
         })();
         if result.is_err() {
@@ -609,8 +609,8 @@ impl PluginRegistry {
             .get(id)
             .context("Bundled plugins can only be disabled")?;
         let folder = path.parent().unwrap();
-        let owned =
-            folder == root.join(format!("package-{id}")) && path.ends_with("plugin.opplugin.json");
+        let owned = folder == root.join(format!("package-{id}"))
+            && path.ends_with("plugin.sassyplugin.json");
         let archive = root.join(".removed");
         fs::create_dir_all(&archive)?;
         ensure!(
@@ -664,10 +664,11 @@ mod tests {
     #[test]
     fn multilingual_manifest_survives_pack_install_and_reload() -> Result<()> {
         let root = tempfile::tempdir()?;
-        let fixture = include_bytes!("../../tests/fixtures/api2/capture-tools.opplugin.json");
+        let fixture =
+            include_bytes!("../../tests/fixtures/packages/capture-tools.sassyplugin.json");
         let mut manifest = PluginManifest::from_json(fixture).map_err(anyhow::Error::msg)?;
-        let source = root.path().join("localized.opplugin.json");
-        let archive = root.path().join("localized.opplugin");
+        let source = root.path().join("localized.sassyplugin.json");
+        let archive = root.path().join("localized.sassyplugin");
         let installed = root.path().join("installed");
         fs::create_dir(&installed)?;
         let label = "x".repeat(254);
@@ -705,13 +706,13 @@ mod tests {
     #[test]
     fn local_package_requires_exact_entries_and_newer_version() -> Result<()> {
         let root = tempfile::tempdir()?;
-        let file = root.path().join("test.opplugin");
-        let bytes = include_bytes!("../../tests/fixtures/api2/capture-tools.opplugin.json");
+        let file = root.path().join("test.sassyplugin");
+        let bytes = include_bytes!("../../tests/fixtures/packages/capture-tools.sassyplugin.json");
         let mut m = PluginManifest::from_json(bytes).map_err(anyhow::Error::msg)?;
         let pack = |m: &PluginManifest, extra: bool| -> Result<LocalPackage> {
             let mut zip = zip::ZipWriter::new(File::create(&file)?);
             let opts = zip::write::SimpleFileOptions::default();
-            zip.start_file("plugin.opplugin.json", opts)?;
+            zip.start_file("plugin.sassyplugin.json", opts)?;
             zip.write_all(m.to_json().map_err(anyhow::Error::msg)?.as_bytes())?;
             if extra {
                 zip.start_file("../unexpected", opts)?;
@@ -756,9 +757,9 @@ mod tests {
 
     #[test]
     fn catalog_upgrades_are_bound_to_source_version_and_previous_approval() -> Result<()> {
-        let bytes = include_bytes!("../../tests/fixtures/api2/capture-tools.opplugin.json");
+        let bytes = include_bytes!("../../tests/fixtures/packages/capture-tools.sassyplugin.json");
         let root = tempfile::tempdir()?;
-        fs::write(root.path().join("capture.opplugin.json"), bytes)?;
+        fs::write(root.path().join("capture.sassyplugin.json"), bytes)?;
         let registry = PluginRegistry::load(root.path(), &[]);
         let manifest = PluginManifest::from_json(bytes).map_err(anyhow::Error::msg)?;
         let mut item = Listing {
@@ -786,7 +787,7 @@ mod tests {
         );
         assert_eq!(empty.path().read_dir()?.count(), 0);
         fs::write(
-            empty.path().join("unsupported.opplugin.json"),
+            empty.path().join("unsupported.sassyplugin.json"),
             item.manifest.to_json().unwrap(),
         )?;
         assert!(

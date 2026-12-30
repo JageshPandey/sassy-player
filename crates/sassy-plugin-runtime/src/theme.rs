@@ -331,7 +331,7 @@ mod tests {
         assert!(icon.pixels().any(|p| p.0[3] > 0));
         assert_eq!(ThemeBundle::decode(&pack.encode().unwrap()).unwrap(), pack);
         for ver in ["1.0.0", "1.0.1"] {
-            let dest = path.join(format!("{ver}.opplugin"));
+            let dest = path.join(format!("{ver}.sassyplugin"));
             LocalPackage::export_theme(&manifest(ver), &pack, &dest).unwrap();
             let local = LocalPackage::read(&dest).unwrap();
             assert_eq!(local.theme().unwrap().unwrap(), pack);

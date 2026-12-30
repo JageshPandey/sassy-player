@@ -28,6 +28,7 @@ mod remote_gpu;
 mod search;
 mod settings;
 mod sound;
+mod style;
 mod subtitle_style;
 mod theme;
 mod toolbar;
@@ -73,10 +74,10 @@ impl Options {
                 Some("--help" | "-h") => {
                     #[cfg(windows)]
                     println!(
-                        "sassy-player [--adapter DXGI_INDEX] [MEDIA ... | URL] [PACKAGE.opplugin ...]"
+                        "sassy-player [--adapter DXGI_INDEX] [MEDIA ... | URL] [PACKAGE.sassyplugin ...]"
                     );
                     #[cfg(unix)]
-                    println!("sassy-player [MEDIA ... | URL] [PACKAGE.opplugin ...]");
+                    println!("sassy-player [MEDIA ... | URL] [PACKAGE.sassyplugin ...]");
                     return Ok(None);
                 }
                 Some("--version" | "-V") => {
@@ -459,11 +460,11 @@ fn market_protocol_is_for_navigation_only() {
         "sassyplayer://market/plugin/a?install=1",
         "sassyplayer://market/plugin/../file",
         "--help",
-        "foo.opplugin",
+        "foo.sassyplugin",
     ] {
         assert!(parse(&["--market-url", bad]).is_err());
     }
-    assert!(parse(&["--market-url", url, "a.opplugin"]).is_err());
+    assert!(parse(&["--market-url", url, "a.sassyplugin"]).is_err());
 }
 #[test]
 fn startup_routes_only_a_single_supported_stream() {

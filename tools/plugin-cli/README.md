@@ -10,7 +10,7 @@
 | `check <file>` | Check one plugin file |
 | `test <folder>` | Run its tests |
 | `pair <one> <two>` | Test two plugins together |
-| `package <folder> <output>` | Make the `.opplugin` file |
+| `package <folder> <output>` | Make the `.sassyplugin` file |
 
 `build`, `test`, `pair` and `package` run code from the project. Use them only on
 projects you trust.

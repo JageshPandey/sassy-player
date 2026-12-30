@@ -5,7 +5,7 @@ public plugin shop yet, so the player hides its shop and "Browse themes" until o
 
 ## Install
 
-1. Get a plugin file. It ends with `.opplugin`.
+1. Get a plugin file. It ends with `.sassyplugin`.
 2. Open **Settings > Plugins** and pick the file.
 3. Read what the plugin may do. Then install it.
 

@@ -1,6 +1,7 @@
 use super::super::quick_open::address::{AddressInput, input_field};
 use super::*;
-use crate::player::widgets::{card, command, heading, item_id, page_header, text_button};
+use crate::player::widgets::action_button;
+use crate::player::widgets::{card, command, heading, item_id, page_header};
 use gpui::{Div, Entity, Task, div, prelude::*, px};
 use sassy_automation::Engine;
 use sassy_control::Reply;
@@ -423,7 +424,7 @@ impl PlayerView {
         let card = || card(p);
         let button = |action: &str, name: &str, primary: bool| {
             command(
-                text_button(
+                action_button(
                     item_id(action, name),
                     t(&action.replace('.', "_")),
                     p,
@@ -439,10 +440,10 @@ impl PlayerView {
             div()
                 .flex()
                 .items_center()
-                .h(px(34.))
+                .h(px(32.))
                 .flex_none()
                 .min_w_0()
-                .rounded(px(8.))
+                .rounded(p.round())
                 .bg(p.surface)
                 .border_1()
                 .border_color(p.line)

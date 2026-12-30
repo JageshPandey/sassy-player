@@ -9,7 +9,7 @@ use super::PlayerView;
 use crate::player::{
     motion::sample_level,
     theme::{Palette, scaled_icon},
-    widgets::{command, slider, tooltip},
+    widgets::{command, slider, tooltip_keys},
 };
 
 const LINE: f32 = 88.;
@@ -208,7 +208,7 @@ impl PlayerView {
             "controls.mute"
         });
         let button = command(
-            tooltip(
+            tooltip_keys(
                 self.live_button("toggleMute", size, false, cx)
                     .child(scaled_icon(
                         self.volume_glyph(),
@@ -217,6 +217,7 @@ impl PlayerView {
                         self.feel("toggleMute").scale(),
                     )),
                 label,
+                self.ui.shortcut_hint("toggleMute"),
                 self.palette,
             ),
             "toggleMute",

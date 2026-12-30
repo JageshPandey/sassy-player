@@ -103,6 +103,8 @@ impl From<MediaInfo> for Summary {
 
 impl DetailCache {
     async fn lookup(&self, path: &Path) -> Option<Summary> {
+        let path = std::path::absolute(path).ok()?;
+        let path = path.as_path();
         let mut cache = self.0.lock().await;
         if !local_disk_path(path) {
             return None;
@@ -131,7 +133,21 @@ impl DetailCache {
     }
 }
 
+/// Reads the length of a file through the same queue as the hover cards.
+#[derive(Clone)]
+pub(in crate::player) struct LengthReader(DetailCache);
+
+impl LengthReader {
+    pub(in crate::player) async fn read(&self, path: &Path) -> Option<u64> {
+        self.0.lookup(path).await?.duration_ms
+    }
+}
+
 impl PlayerView {
+    pub(in crate::player) fn length_reader(&self) -> LengthReader {
+        LengthReader(self.media_details.clone())
+    }
+
     pub(in crate::player) fn with_media_details(
         &self,
         card: Stateful<Div>,
@@ -223,7 +239,7 @@ impl Render for Details {
             .flex()
             .flex_col()
             .gap(px(4.))
-            .rounded(px(10.))
+            .rounded(p.round())
             .border_1()
             .border_color(p.line)
             .bg(p.tooltip)

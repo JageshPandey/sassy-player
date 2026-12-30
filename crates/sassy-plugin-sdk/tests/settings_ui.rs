@@ -72,20 +72,15 @@ fn metadata_is_optional_and_requires_api_three_and_a_compatible_host() {
     let mut doc = view();
     let metadata = doc.as_object_mut().unwrap().remove("settingsUi").unwrap();
     doc["minimumHostVersion"] = json!("3.8.1");
-    for api in [3, 2] {
-        doc["apiVersion"] = json!(api);
-        if api == 2 {
-            let obj = doc.as_object_mut().unwrap();
-            obj.remove("minimumHostVersion");
-            obj.remove("ai");
-        }
-        let legacy = parse(&doc).unwrap();
-        assert!(legacy.settings_ui.is_none());
-        assert!(!legacy.to_json().unwrap().contains("settingsUi"));
-        let mut upgraded = doc.clone();
-        upgraded["settingsUi"] = metadata.clone();
-        assert!(parse(&upgraded).is_err());
-    }
+    let plain = parse(&doc).unwrap();
+    assert!(plain.settings_ui.is_none());
+    assert!(!plain.to_json().unwrap().contains("settingsUi"));
+    let mut upgraded = doc.clone();
+    upgraded["settingsUi"] = metadata;
+    assert!(parse(&upgraded).is_err());
+    // An older API is refused, with or without it.
+    doc["apiVersion"] = json!(2);
+    assert!(parse(&doc).is_err());
     let mut theme = json!({
         "apiVersion":3, "minimumHostVersion":"3.9.0", "ai":{"supported":false},
         "id":"example.theme", "version":"1.0.0", "name":{"en":"Theme"},

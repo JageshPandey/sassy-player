@@ -1,4 +1,4 @@
-//! API 2 and 3 package discovery and permission-checked action dispatch.
+//! Package discovery and permission-checked action dispatch.
 pub mod cache;
 pub mod network;
 pub mod service;
@@ -23,7 +23,7 @@ use wasmi::{
     Config, EnforcedLimits, Engine, ExternType, Linker, Module, Store, StoreLimitsBuilder, ValType,
 };
 
-const PACKAGE_SUFFIX: &str = ".opplugin.json";
+const PACKAGE_SUFFIX: &str = ".sassyplugin.json";
 const MAX_MANIFEST: usize = 64 * 1024;
 const MAX_SKILL: usize = 64 * 1024;
 const MAX_SERVICE: usize = 16 * 1024 * 1024;
@@ -288,7 +288,7 @@ impl PluginRegistry {
     pub fn check_file(path: &Path) -> Result<PluginManifest, String> {
         if path
             .extension()
-            .is_some_and(|ext| ext.eq_ignore_ascii_case("opplugin"))
+            .is_some_and(|ext| ext.eq_ignore_ascii_case("sassyplugin"))
         {
             return catalog::LocalPackage::read(path)
                 .map(|p| p.manifest().clone())
@@ -506,7 +506,7 @@ fn read_file(path: &Path, limit: usize) -> io::Result<Vec<u8>> {
 }
 
 fn read_package(path: &Path, validate: bool) -> Result<catalog::LocalPackage, String> {
-    let stem = package_stem(path).ok_or("expected a .opplugin.json filename")?;
+    let stem = package_stem(path).ok_or("expected a .sassyplugin.json filename")?;
     let bytes = read_file(path, MAX_MANIFEST).map_err(|e| e.to_string())?;
     let manifest = PluginManifest::from_json(&bytes)?;
     views::check_host(&manifest)?;

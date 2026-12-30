@@ -173,6 +173,17 @@ impl NativePlaybackControl {
         }
     }
 
+    /// The keyboard action that does the same.
+    pub(super) fn shortcut(self) -> &'static str {
+        match self {
+            Self::Previous => "previousItem",
+            Self::Next => "nextItem",
+            Self::SeekBack => "skipBack",
+            Self::SeekForward => "skipAhead",
+            _ => self.action(),
+        }
+    }
+
     pub(super) fn position(self) -> ControlPosition {
         match self {
             Self::Open

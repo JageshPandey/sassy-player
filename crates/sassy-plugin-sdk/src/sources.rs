@@ -1,8 +1,6 @@
 //! A source declaration selects a host transport without specifying login
 //! endpoints or credentials. Source IDs are local to the declaring plugin.
-use crate::{
-    API_VERSION_3, HostAction, LocalizedText, Permission, PluginManifest, manifest::identifier,
-};
+use crate::{HostAction, LocalizedText, Permission, PluginManifest, manifest::identifier};
 use serde::{Deserialize, Serialize};
 use std::collections::HashSet;
 
@@ -43,16 +41,15 @@ impl PluginManifest {
     /// Consumer plugins require explicit per-connection sharing in addition to
     /// these permissions. They need not declare their own transport.
     pub fn supports_source_browser(&self) -> bool {
-        self.api_version == API_VERSION_3
-            && [
-                Permission::Network,
-                Permission::MediaList,
-                Permission::NativeView,
-                Permission::Storage,
-                Permission::PlaybackRead,
-            ]
-            .iter()
-            .all(|p| self.permissions.contains(p))
+        [
+            Permission::Network,
+            Permission::MediaList,
+            Permission::NativeView,
+            Permission::Storage,
+            Permission::PlaybackRead,
+        ]
+        .iter()
+        .all(|p| self.permissions.contains(p))
             && self
                 .actions
                 .iter()

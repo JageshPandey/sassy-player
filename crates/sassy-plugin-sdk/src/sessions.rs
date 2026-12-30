@@ -1,4 +1,4 @@
-//! API 2.4 session IDs are scoped to one open view. No paths are returned to guests.
+//! Session IDs are scoped to one open view. No paths are returned to guests.
 use serde::{Deserialize, Serialize};
 pub const MAX_VIDEO_SESSIONS: usize = 16;
 

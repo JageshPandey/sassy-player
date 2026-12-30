@@ -31,16 +31,16 @@ const BUNDLE: &[(&str, &str)] = &[
         include_str!("../skills/sassy-plugin-dev/references/sdk.md"),
     ),
     (
-        "sassy-plugin-dev/references/examples/smart-capture-v3.opplugin.json",
-        include_str!("../../sassy-plugin-sdk/examples/smart-capture-v3.opplugin.json"),
+        "sassy-plugin-dev/references/examples/smart-capture-v3.sassyplugin.json",
+        include_str!("../../sassy-plugin-sdk/examples/smart-capture-v3.sassyplugin.json"),
     ),
     (
         "sassy-plugin-dev/references/examples/smart-capture-skill.md",
         include_str!("../../sassy-plugin-sdk/examples/skills/smart-capture/SKILL.md"),
     ),
     (
-        "sassy-plugin-dev/references/examples/smart-capture.opplugin.json",
-        include_str!("../../sassy-plugin-sdk/examples/smart-capture.opplugin.json"),
+        "sassy-plugin-dev/references/examples/smart-capture.sassyplugin.json",
+        include_str!("../../sassy-plugin-sdk/examples/smart-capture.sassyplugin.json"),
     ),
     (
         "sassy-plugin-dev/references/examples/smart_capture.rs",

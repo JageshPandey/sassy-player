@@ -6,7 +6,7 @@ use gpui::{Context, Div, MouseButton, Rgba, Stateful, Window, div, prelude::*, p
 use gpui_ce_motion::MotionState;
 
 use super::PlayerView;
-use crate::player::motion::sample_level;
+use crate::player::{motion::sample_level, style::focusable};
 
 type ButtonId = &'static str;
 
@@ -158,11 +158,11 @@ impl PlayerView {
             Rgba { a: 0., ..p.hover }
         };
         let over = if active { p.accent_muted } else { p.hover };
-        self.live_area(id, cx).size(px(size)).rounded_full().bg(mix(
-            mix(rest, over, feel.hover),
-            p.pressed,
-            feel.press,
-        ))
+        let fill = mix(mix(rest, over, feel.hover), p.pressed, feel.press);
+        focusable(self.live_area(id, cx), p)
+            .size(px(size))
+            .rounded_full()
+            .bg(fill)
     }
 
     pub(super) fn sample_live_buttons(

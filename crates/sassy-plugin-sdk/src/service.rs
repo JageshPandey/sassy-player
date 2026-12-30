@@ -1,4 +1,4 @@
-//! API 2 service protocol. JSON lines on private standard streams. Never log a request.
+//! Service protocol. JSON lines on private standard streams. Never log a request.
 use serde::{Deserialize, Serialize};
 use std::io::{self, BufRead, Read, Write};
 

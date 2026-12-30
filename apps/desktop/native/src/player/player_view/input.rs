@@ -52,6 +52,42 @@ pub(super) fn track_leave_after_click(window: &Window) {
     }
 }
 
+fn stands_in(window: &Window, name: &str) -> bool {
+    window
+        .context_stack()
+        .iter()
+        .any(|context| context.contains(name))
+}
+
+fn on_button(window: &Window) -> bool {
+    stands_in(window, crate::player::style::BUTTON)
+}
+
+/// Moves inside the open menu or dialog and never to what lies behind it.
+fn step_in_dialog(back: bool, window: &mut Window, cx: &mut Context<PlayerView>) {
+    // Far more than the controls one window can hold.
+    for _ in 0..512 {
+        if back {
+            window.focus_prev(cx);
+        } else {
+            window.focus_next(cx);
+        }
+        if stands_in(window, crate::player::style::DIALOG) {
+            break;
+        }
+    }
+    cx.notify();
+}
+
+fn step_focus(event: &KeyDownEvent, window: &mut Window, cx: &mut Context<PlayerView>) {
+    if event.keystroke.modifiers.shift {
+        window.focus_prev(cx);
+    } else {
+        window.focus_next(cx);
+    }
+    cx.notify();
+}
+
 impl PlayerView {
     pub(super) fn pointer_down(
         &mut self,
@@ -306,6 +342,19 @@ impl PlayerView {
         }
     }
 
+    /// A click never leaves the keyboard on a button of the player, or Space
+    /// would press it again instead of starting the video.
+    pub(super) fn return_focus(
+        &mut self,
+        _: &gpui::MouseUpEvent,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        if on_button(window) {
+            self.focus.focus(window, cx);
+        }
+    }
+
     fn shortcut_action(&self, event: &KeyDownEvent) -> Option<String> {
         let chord = shortcut_chord(&event.keystroke)?;
         self.ui.shortcut_owner(&chord).map(str::to_owned)
@@ -342,11 +391,7 @@ impl PlayerView {
                 self.focus_settings_search(window, cx)
             }
             "tab" => {
-                if event.keystroke.modifiers.shift {
-                    window.focus_prev(cx);
-                } else {
-                    window.focus_next(cx);
-                }
+                step_focus(event, window, cx);
             }
             "escape" => {
                 if !self.leave_settings_filter(window, cx) {
@@ -381,8 +426,13 @@ impl PlayerView {
         }
         if self.media_properties.is_some() {
             cx.stop_propagation();
-            if key == "escape" {
-                self.close_media_properties(cx);
+            match key.as_str() {
+                "escape" => {
+                    self.focus.focus(window, cx);
+                    self.close_media_properties(cx)
+                }
+                "tab" => step_in_dialog(event.keystroke.modifiers.shift, window, cx),
+                _ => {}
             }
             return;
         }
@@ -450,6 +500,10 @@ impl PlayerView {
             }
         }
         if key == "escape" {
+            // The button may be gone after this, the player must keep its keys.
+            if on_button(window) {
+                self.focus.focus(window, cx);
+            }
             if self.ui.context.is_some() {
                 self.send("closeContext", Value::Null, cx);
             } else if self.ui.stream.is_some() {
@@ -468,9 +522,31 @@ impl PlayerView {
             return;
         }
         if self.ui.context.is_some() || self.ui.stream.is_some() {
+            let menu = self.ui.context.is_some();
+            let back = match key.as_str() {
+                "tab" => event.keystroke.modifiers.shift,
+                "up" if menu => true,
+                "down" if menu => false,
+                _ => return,
+            };
+            step_in_dialog(back, window, cx);
+            cx.stop_propagation();
+            return;
+        }
+        // A button the keyboard stands on takes Enter and Space itself.
+        if on_button(window) && matches!(key.as_str(), "enter" | "space") {
             return;
         }
         let Some(action) = self.shortcut_action(event) else {
+            if key == "tab" {
+                // Hidden controls appear first, the next press goes to them.
+                if self.chrome_visible {
+                    step_focus(event, window, cx);
+                }
+                self.keyboard_controls = true;
+                self.activity(cx);
+                cx.stop_propagation();
+            }
             return;
         };
         cx.stop_propagation();

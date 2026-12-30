@@ -29,10 +29,10 @@ def exercise(binary, variant, package_path, name, plugin_id):
         plugins = profile / "roaming/dev.sassyplayer.gpui-smoke-cadence/storage/plugins"
         plugins.mkdir(parents=True)
         with ZipFile(package_path) as package:
-            manifest = package.read("plugin.opplugin.json")
+            manifest = package.read("plugin.sassyplugin.json")
             if json.loads(manifest)["id"] != plugin_id:
                 raise ValueError(f"expected {plugin_id}")
-            (plugins / f"{name}.opplugin.json").write_bytes(manifest)
+            (plugins / f"{name}.sassyplugin.json").write_bytes(manifest)
             (plugins / f"{name}.wasm").write_bytes(package.read("plugin.wasm"))
             if variant != "ui-gallery":
                 guide = f"skills/{name}/SKILL.md"
@@ -79,9 +79,9 @@ def exercise(binary, variant, package_path, name, plugin_id):
 
 def run():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--gallery", type=Path, help="UI Gallery .opplugin")
-    parser.add_argument("--library", type=Path, help="Media Library .opplugin")
-    parser.add_argument("--wall", type=Path, help="Multi-stream Wall .opplugin for SessionRow")
+    parser.add_argument("--gallery", type=Path, help="UI Gallery .sassyplugin")
+    parser.add_argument("--library", type=Path, help="Media Library .sassyplugin")
+    parser.add_argument("--wall", type=Path, help="Multi-stream Wall .sassyplugin for SessionRow")
     parser.add_argument("--binary", type=Path, help="reuse a desktop lib test executable")
     args = parser.parse_args()
     if os.name != "nt":

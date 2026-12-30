@@ -13,12 +13,12 @@ use std::{
 };
 
 const HELP: &str = "sassy-plugin doctor
-sassy-plugin verify <file.opplugin>
-sassy-plugin submit <file.opplugin> <license> <commit> <YYYY-MM-DD>
+sassy-plugin verify <file.sassyplugin>
+sassy-plugin submit <file.sassyplugin> <license> <commit> <YYYY-MM-DD>
 sassy-plugin new <id> <empty-directory> [--ai]
 sassy-plugin new-service <id> <empty-directory>
 sassy-plugin build <project>
-sassy-plugin check <file.opplugin.json|file.opplugin>
+sassy-plugin check <file.sassyplugin.json|file.sassyplugin>
 sassy-plugin test <project>
 sassy-plugin pair <consumer-project> <provider-project> [button-id]
 sassy-plugin package <project> <new-output-directory>";
@@ -297,7 +297,7 @@ fn build(root: &Path, output: Option<&Path>, test: bool) -> Result<PathBuf> {
         .repository
         .as_ref()
         .map(|r| r.manifest.clone())
-        .unwrap_or_else(|| format!("{}.opplugin.json", manifest.id));
+        .unwrap_or_else(|| format!("{}.sassyplugin.json", manifest.id));
     let mut files = vec![(name.clone(), source)];
     if let Some(guide) = LocalPackage::read_guide(root, &manifest)? {
         let relative = manifest
@@ -305,7 +305,7 @@ fn build(root: &Path, output: Option<&Path>, test: bool) -> Result<PathBuf> {
             .as_ref()
             .and_then(|a| a.skill.as_ref())
             .context("missing guide path")?;
-        let release_name = format!("{}.SKILL.md", name.trim_end_matches(".opplugin.json"));
+        let release_name = format!("{}.SKILL.md", name.trim_end_matches(".sassyplugin.json"));
         if output.is_some() && relative != &release_name {
             files.push((release_name, guide.as_bytes().to_vec()));
         }
@@ -315,7 +315,7 @@ fn build(root: &Path, output: Option<&Path>, test: bool) -> Result<PathBuf> {
         files.push((
             format!(
                 "{}.{}",
-                name.strip_suffix(".opplugin.json").unwrap(),
+                name.strip_suffix(".sassyplugin.json").unwrap(),
                 runtime.extension()
             ),
             guest(root, test, runtime)?,
@@ -437,7 +437,7 @@ mod tests {
         )?;
         let out = root.join("artifacts");
         build(root, Some(&out), true)?;
-        let bundle = LocalPackage::read(&out.join("dev.example.slate.opplugin"))?
+        let bundle = LocalPackage::read(&out.join("dev.example.slate.sassyplugin"))?
             .theme()?
             .unwrap();
         assert_eq!(bundle.theme.colors["accent"], "#def");
@@ -455,7 +455,7 @@ mod tests {
         m.as_object_mut().unwrap().remove("runtime");
         fs::write(file, serde_json::to_vec(&m)?)?;
         build(&path, Some(&out), true)?;
-        let bundle = LocalPackage::read(&out.join("example.stream.opplugin"))?;
+        let bundle = LocalPackage::read(&out.join("example.stream.sassyplugin"))?;
         assert_eq!(bundle.manifest().tools.len(), 1);
         assert!(out.join("SKILL.md.sha256").is_file());
         fs::remove_file(path.join("SKILL.md"))?;
@@ -475,7 +475,7 @@ mod tests {
         m.as_object_mut().unwrap().remove("runtime");
         fs::write(file, serde_json::to_vec(&m)?)?;
         let path = build(&project, Some(&out), true)?;
-        ensure!(path.is_file() && out.join("example.stream.opplugin.json.sha256").is_file());
+        ensure!(path.is_file() && out.join("example.stream.sassyplugin.json.sha256").is_file());
         assert!(build(&project, Some(&out), true).is_err());
         Ok(())
     }

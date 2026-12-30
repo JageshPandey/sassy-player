@@ -9,7 +9,7 @@ use crate::player::{
     panels::exact_time,
     settings::shortcuts::{caps, key_cap},
     widgets::{
-        command, icon_button, row, section_label, setting_line, step_value, text_button, tooltip,
+        command, icon_button, row, secondary, section_label, setting_line, step_value, tooltip,
     },
 };
 
@@ -165,7 +165,7 @@ impl PlayerView {
                     .flex_1()
                     .justify_center()
                     .gap_2()
-                    .min_h(px(36.))
+                    .min_h(px(32.))
                     .bg(if at.is_some() {
                         p.accent_soft
                     } else {
@@ -200,7 +200,7 @@ impl PlayerView {
                 .justify_center()
                 .size(px(22.))
                 .rounded_full()
-                .text_size(px(11.5))
+                .text_size(px(12.))
                 .font_weight(gpui::FontWeight::SEMIBOLD)
                 .bg(if now { p.accent } else { p.control })
                 .text_color(if now { p.on_accent } else { p.muted })
@@ -213,7 +213,7 @@ impl PlayerView {
                     row(("section", index), p, false)
                         .flex_1()
                         .gap_2()
-                        .min_h(px(34.))
+                        .min_h(px(32.))
                         .px_2()
                         .child(badge)
                         .child(div().flex_1().min_w_0().text_size(px(13.)).child(format!(
@@ -229,7 +229,7 @@ impl PlayerView {
                 ))
                 .child(
                     tooltip(
-                        icon_button(("edit-section", index), "edit", p, open).size(px(30.)),
+                        icon_button(("edit-section", index), "edit", p, open),
                         ui.label("loop.sections.adjust"),
                         p,
                     )
@@ -241,7 +241,7 @@ impl PlayerView {
                 )
                 .child(command(
                     tooltip(
-                        icon_button(("remove-section", index), "close", p, false).size(px(30.)),
+                        icon_button(("remove-section", index), "close", p, false),
                         ui.label("loop.sections.remove"),
                         p,
                     ),
@@ -254,7 +254,7 @@ impl PlayerView {
                 let button = |sign: &'static str, by: f64| {
                     let id = SharedString::from(format!("section-{edge}{sign}{index}"));
                     command(
-                        text_button(id, sign, p, false).min_w(px(30.)),
+                        secondary(id, sign, p).min_w(px(30.)),
                         "moveSection",
                         json!([index, edge, by]),
                         true,
@@ -296,8 +296,7 @@ impl PlayerView {
             .flex()
             .flex_col()
             .gap_2()
-            .border_t_1()
-            .border_color(p.line)
+            .map(|el| crate::player::style::rule_top(el, p))
             .mt_2()
             .pt_3()
             .child(title)
@@ -322,7 +321,7 @@ impl PlayerView {
                     .when(!list.is_empty(), |el| {
                         el.child(command(
                             tooltip(
-                                text_button("clearLoop", ui.label("loop.sections.clear"), p, false),
+                                secondary("clearLoop", ui.label("loop.sections.clear"), p),
                                 ui.label("shortcuts.actions.clearLoop"),
                                 p,
                             ),

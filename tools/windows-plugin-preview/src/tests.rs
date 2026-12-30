@@ -16,7 +16,7 @@ fn package(entry: &str, manifest: &[u8]) -> Vec<u8> {
 }
 #[test]
 fn shows_localized_untrusted_fields_and_never_reads_the_module() {
-    let archive = package("plugin.opplugin.json", DATA.as_bytes());
+    let archive = package("plugin.sassyplugin.json", DATA.as_bytes());
     let mut bytes = archive.as_slice();
     let summary = manifest::describe(&mut bytes).unwrap();
     assert!(summary.contains("Demo  Spoof"));
@@ -29,7 +29,7 @@ fn shows_localized_untrusted_fields_and_never_reads_the_module() {
 fn preview_prefers_english_and_falls_back_to_any_text() {
     let mut data: serde_json::Value = serde_json::from_str(DATA).unwrap();
     data["name"] = serde_json::json!({"de":"Muster","en":" "});
-    let archive = package("plugin.opplugin.json", &serde_json::to_vec(&data).unwrap());
+    let archive = package("plugin.sassyplugin.json", &serde_json::to_vec(&data).unwrap());
     assert!(
         manifest::describe(archive.as_slice())
             .unwrap()
@@ -42,8 +42,8 @@ fn malformed_and_oversized_input_is_not_previewed() {
         Vec::new(),
         b"PK\x03\x04".to_vec(),
         package("other.wasm", DATA.as_bytes()),
-        package("plugin.opplugin.json", b"{}"),
-        package("plugin.opplugin.json", &[b' '; 65_537]),
+        package("plugin.sassyplugin.json", b"{}"),
+        package("plugin.sassyplugin.json", &[b' '; 65_537]),
     ] {
         assert!(manifest::describe(invalid.as_slice()).is_none());
     }
@@ -52,7 +52,7 @@ fn malformed_and_oversized_input_is_not_previewed() {
 fn read_only_com_preview_can_resize_unload_and_release_the_stream() -> Result<()> {
     let archive = match std::env::var_os("SASSY_PLAYER_PLUGIN_PREVIEW_TEST") {
         Some(path) => std::fs::read(path).unwrap(),
-        None => package("plugin.opplugin.json", DATA.as_bytes()),
+        None => package("plugin.sassyplugin.json", DATA.as_bytes()),
     };
     let expected = manifest::describe(archive.as_slice()).unwrap();
     // Directly instantiate the class with an invisible parent. No COM registration.

@@ -97,7 +97,7 @@ impl PlayerView {
             .when(matches!(target, EditTarget::Stream), |el| {
                 el.w_full().flex_none()
             })
-            .h(px(34.))
+            .h(px(32.))
             .bg(p.input)
             .border_1()
             .border_color(if invalid {
@@ -107,7 +107,7 @@ impl PlayerView {
             } else {
                 p.line
             })
-            .rounded_md()
+            .rounded(p.round())
             .hover(move |s| s.border_color(p.focus))
             .child(input_field(input, Some(self.ui.label(placeholder)), p, cx))
     }

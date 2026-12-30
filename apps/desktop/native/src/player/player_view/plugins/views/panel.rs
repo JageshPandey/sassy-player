@@ -3,8 +3,9 @@ use crate::player::{
     panels::panel_bottom,
     player_view::{caption, caption_strip, quick_open::address::input_field},
     theme::icon,
-    widgets::{disabled, icon_button_box, item_id, text_button, tooltip},
+    widgets::{chip, disabled, icon_button_box, item_id, secondary, tooltip},
 };
+use crate::player::{style, widgets::action_button};
 use gpui::{
     Div, FontWeight, MouseButton, ObjectFit, StyledImage, Window, div, img, px, uniform_list,
 };
@@ -501,43 +502,44 @@ impl PlayerView {
                 Some(
                     tab @ (Component::Tabs { active, .. } | Component::IconTabs { active, .. }),
                 ) => {
-                    let items = fields::tabs(tab, view.catalog.is_some());
+                    let items = fields::tabs(tab);
                     let mut bar = div()
                         .flex_none()
                         .flex()
                         .items_center()
                         .w_full()
-                        .rounded(px(10.))
+                        .rounded(palette.round())
                         .bg(palette.sidebar)
-                        .p(px(3.))
-                        .gap(px(3.))
+                        .p(px(4.))
+                        .gap(px(4.))
                         .when(vertical, |e| e.flex_col().w(px(NAV_WIDTH)).items_start());
                     for (i, (key, title, symbol)) in items.into_iter().enumerate() {
                         let id = key.to_owned();
                         let show_icon = symbol.is_some() && (vertical || content_width >= 430.);
-                        bar = bar.child(
+                        bar = bar.child(crate::player::style::focusable(
                             div()
                                 .id(item_id("tab", &id))
+                                .border_1()
+                                .border_color(gpui::transparent_black())
                                 .flex_1()
                                 .min_w_0()
-                                .h(px(31.))
-                                .when(vertical, |e| e.flex_none().w_full().h(px(38.)).px_3())
+                                .h(px(style::CONTROL))
+                                .when(vertical, |e| e.flex_none().w_full().px_3())
                                 .flex()
                                 .items_center()
                                 .justify_center()
-                                .rounded(px(7.))
+                                .rounded(palette.round_small())
                                 .when(vertical, |e| e.justify_start())
                                 .text_color(palette.muted)
                                 .when(i == *active, |e| {
-                                    e.bg(palette.accent_muted)
-                                        .text_color(palette.accent)
+                                    e.bg(palette.chosen())
+                                        .text_color(palette.on_chosen())
                                         .font_weight(FontWeight::SEMIBOLD)
                                 })
                                 .when(i != *active && !busy, |e| {
                                     e.cursor_pointer()
-                                        .hover(|e| {
-                                            e.bg(palette.accent_soft).text_color(palette.text)
-                                        })
+                                        .hover(|e| e.bg(palette.hover).text_color(palette.text))
+                                        .active(|e| e.bg(palette.pressed))
                                         .on_click(cx.listener(move |this, _, window, cx| {
                                             if sidebar {
                                                 this.focus.focus(window, cx);
@@ -552,7 +554,7 @@ impl PlayerView {
                                     el.gap_1().child(icon(
                                         symbol.unwrap_or("plugin"),
                                         if i == *active {
-                                            palette.accent
+                                            palette.on_chosen()
                                         } else {
                                             palette.muted
                                         },
@@ -561,7 +563,8 @@ impl PlayerView {
                                 })
                                 .when(busy && i != *active, disabled)
                                 .child(div().min_w_0().truncate().child(title.to_owned())),
-                        );
+                            palette,
+                        ));
                     }
                     tabs = Some(bar);
                 }
@@ -572,7 +575,7 @@ impl PlayerView {
                             .relative()
                             .flex_none()
                             .bg(palette.control)
-                            .rounded(px(10.))
+                            .rounded(palette.round())
                             .p_3()
                             .pr_8()
                             .line_height(px(22.))
@@ -583,7 +586,6 @@ impl PlayerView {
                                     .absolute()
                                     .top_1()
                                     .right_1()
-                                    .size(px(27.))
                                     .cursor_pointer()
                                     .child(icon("copy", palette.muted, 14.))
                                     .on_click(cx.listener(move |this, _, _, cx| {
@@ -681,18 +683,19 @@ impl PlayerView {
                         label.clone()
                     };
                     let blocked = busy || view.disabled_action(&id, cx);
-                    let button = text_button(item_id("view-button", &id), label, palette, *primary)
-                        .when(sidebar, |e| e.flex_1().min_w(px(76.)).min_h(px(36.)))
-                        .max_w_full()
-                        .overflow_hidden()
-                        .when(blocked, disabled)
-                        .when(!blocked, |button| {
-                            button
-                                .cursor_pointer()
-                                .on_click(cx.listener(move |this, _, _, cx| {
-                                    this.guest_event(ViewEvent::Click { id: id.clone() }, cx)
-                                }))
-                        });
+                    let button =
+                        action_button(item_id("view-button", &id), label, palette, *primary)
+                            .when(sidebar, |e| e.flex_1().min_w(px(76.)).min_h(px(32.)))
+                            .max_w_full()
+                            .overflow_hidden()
+                            .when(blocked, disabled)
+                            .when(!blocked, |button| {
+                                button.cursor_pointer().on_click(cx.listener(
+                                    move |this, _, _, cx| {
+                                        this.guest_event(ViewEvent::Click { id: id.clone() }, cx)
+                                    },
+                                ))
+                            });
                     if pinned {
                         submit = Some(div().flex().flex_none().w_full().child(button));
                     } else {
@@ -737,7 +740,7 @@ impl PlayerView {
                             .id(item_id("session", &id))
                             .flex_none()
                             .p_2()
-                            .rounded(px(10.))
+                            .rounded(p.round())
                             .gap_2()
                             .flex()
                             .items_center()
@@ -759,7 +762,7 @@ impl PlayerView {
                                     .flex()
                                     .items_center()
                                     .justify_center()
-                                    .rounded(px(7.))
+                                    .rounded(p.round_small())
                                     .bg(p.surface)
                                     .text_color(ink)
                                     .child(format!("{:02}", index + 1)),
@@ -816,19 +819,24 @@ impl PlayerView {
                 }
                 Some(Component::Row { id, label, detail }) => {
                     let id = id.clone();
-                    body = body.child(
+                    body = body.child(crate::player::style::focusable(
                         div()
                             .id(item_id("view-item", &id))
+                            .border_1()
+                            .border_color(gpui::transparent_black())
                             .flex_none()
                             .flex()
                             .items_center()
                             .gap_2()
                             .px_3()
                             .py_2()
-                            .rounded(px(9.))
+                            .rounded(palette.round())
                             .bg(palette.control)
                             .when(busy, disabled)
-                            .when(!busy, |row| row.hover(|el| el.bg(palette.accent_soft)))
+                            .when(!busy, |row| {
+                                row.hover(|el| el.bg(palette.hover))
+                                    .active(|el| el.bg(palette.pressed))
+                            })
                             .child(div().flex_1().min_w_0().truncate().child(label.clone()))
                             .child(
                                 div()
@@ -844,7 +852,8 @@ impl PlayerView {
                                         this.guest_event(ViewEvent::Click { id: id.clone() }, cx)
                                     }))
                             }),
-                    );
+                        palette,
+                    ));
                 }
                 None => {}
             }
@@ -881,7 +890,7 @@ impl PlayerView {
             .flex_col()
             .gap_3()
             .p_4()
-            .rounded(px(16.))
+            .rounded(palette.round_panel())
             .when(detached || expanded, |el| el.rounded_none())
             .when(expanded, |el| el.top(px(top)).right_0().h(height))
             // Tint the background alone. Foreground content stays fully legible.
@@ -925,7 +934,6 @@ impl PlayerView {
                     .when(workspace, |row| {
                         row.child(tooltip(
                             icon_button_box("toggle-workspace", palette, false)
-                                .size(px(28.))
                                 .cursor_pointer()
                                 .child(icon(
                                     if expanded {
@@ -957,7 +965,6 @@ impl PlayerView {
                     .when(sidebar, |row| {
                         row.child(tooltip(
                             icon_button_box("collapse-guest", palette, false)
-                                .size(px(28.))
                                 .cursor_pointer()
                                 .child(icon("chevronRight", palette.muted, 16.))
                                 .on_click(cx.listener(|this, _, window, cx| {
@@ -973,7 +980,6 @@ impl PlayerView {
                     })
                     .child(tooltip(
                         icon_button_box("close-guest", palette, false)
-                            .size(px(28.))
                             .cursor_pointer()
                             .child(icon("close", palette.muted, 15.))
                             .on_click(cx.listener(move |this, _, window, cx| {
@@ -1074,7 +1080,7 @@ impl PlayerView {
                         .overflow_y_scroll()
                         .restrict_scroll_to_axis()
                         .bg(palette.control)
-                        .rounded(px(7.))
+                        .rounded(palette.round_small())
                         .px_2()
                         .py_1()
                         .text_size(px(12.))
@@ -1101,7 +1107,7 @@ impl PlayerView {
                         })
                         .when(view.catalog.is_some(), |row| {
                             row.child(
-                                text_button(
+                                secondary(
                                     "pause-catalog-job",
                                     self.ui.label(if work.paused.load(Ordering::Relaxed) {
                                         "plugins.resumeJob"
@@ -1109,7 +1115,6 @@ impl PlayerView {
                                         "plugins.pauseJob"
                                     }),
                                     palette,
-                                    false,
                                 )
                                 .cursor_pointer()
                                 .on_click(cx.listener(
@@ -1125,21 +1130,16 @@ impl PlayerView {
                             )
                         })
                         .child(
-                            text_button(
-                                "cancel-guest-job",
-                                self.ui.label("common.cancel"),
-                                palette,
-                                false,
-                            )
-                            .cursor_pointer()
-                            .on_click(cx.listener(|this, _, _, cx| {
-                                if let Some(work) =
-                                    this.plugins.view.as_ref().and_then(|v| v.job.as_ref())
-                                {
-                                    work.cancelled.store(true, Ordering::Relaxed);
-                                }
-                                cx.notify();
-                            })),
+                            secondary("cancel-guest-job", self.ui.label("common.cancel"), palette)
+                                .cursor_pointer()
+                                .on_click(cx.listener(|this, _, _, cx| {
+                                    if let Some(work) =
+                                        this.plugins.view.as_ref().and_then(|v| v.job.as_ref())
+                                    {
+                                        work.cancelled.store(true, Ordering::Relaxed);
+                                    }
+                                    cx.notify();
+                                })),
                         ),
                 )
             });

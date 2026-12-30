@@ -5,7 +5,7 @@ use crate::player::{
     locale,
     player_view::plugins::views::library::{playback, remote},
     theme::icon,
-    widgets::{icon_button, row, text_button},
+    widgets::{icon_button, row, secondary},
 };
 use gpui::{Context, Div, MouseButton, Rgba, Task, Window, div, prelude::*, px};
 use sassy_plugin_sdk::{CatalogItem, CatalogPage, CatalogQuery, Section};
@@ -166,14 +166,9 @@ impl PlayerView {
         let total = browser.page.total;
         let offset = browser.query.offset;
         let limit = u32::from(browser.query.limit);
-        let back = text_button(
-            "source-back",
-            self.ui.label("media.quickOpen.back"),
-            p,
-            false,
-        )
-        .cursor_pointer()
-        .on_click(cx.listener(|v, _, _, cx| v.quick_source_back(cx)));
+        let back = secondary("source-back", self.ui.label("media.quickOpen.back"), p)
+            .cursor_pointer()
+            .on_click(cx.listener(|v, _, _, cx| v.quick_source_back(cx)));
         let close = icon_button("source-close", "close", p, false)
             .cursor_pointer()
             .on_click(cx.listener(|v, _, _, cx| v.close_quick_open(cx)));
@@ -185,8 +180,7 @@ impl PlayerView {
             .px_3()
             .gap_3()
             .bg(p.control)
-            .border_b_1()
-            .border_color(p.line)
+            .map(|el| crate::player::style::rule_bottom(el, p))
             .child(back)
             .child(
                 div()
@@ -250,7 +244,7 @@ impl PlayerView {
                                         .child(item.subtitle.clone()),
                                 )
                             })
-                            .when(!enabled, |r| r.opacity(0.45))
+                            .when(!enabled, |r| r.opacity(crate::player::style::DISABLED))
                             .when(enabled, |r| {
                                 r.cursor_pointer()
                                     .on_click(cx.listener(move |view, _, _, cx| {
@@ -267,8 +261,7 @@ impl PlayerView {
             .justify_between()
             .px_3()
             .bg(p.control)
-            .border_t_1()
-            .border_color(p.line)
+            .map(|el| crate::player::style::rule_top(el, p))
             .child(
                 div().text_color(p.muted).text_size(px(12.)).child(
                     self.ui
@@ -329,7 +322,7 @@ impl PlayerView {
                     .flex_col()
                     .occlude()
                     .overflow_hidden()
-                    .rounded(px(17.))
+                    .rounded(p.round_panel())
                     .shadow_lg()
                     .text_color(p.text)
                     .text_size(px(14.))

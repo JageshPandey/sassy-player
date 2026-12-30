@@ -151,7 +151,7 @@ impl PlayerView {
                     })
                     .border_1()
                     .border_color(palette.line)
-                    .rounded(px(12.))
+                    .rounded(palette.round_card())
                     .shadow_lg()
                     .occlude()
                     .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())

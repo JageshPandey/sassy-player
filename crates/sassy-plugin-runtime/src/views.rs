@@ -1,16 +1,15 @@
 use super::{Guest, PluginRegistry};
 use anyhow::{Context, Result, ensure};
 use sassy_plugin_sdk::{
-    API_VERSION_3, CapabilityRequest, HostAction, Permission, PluginManifest, Runtime, ToolResult,
-    ViewCommand, ViewEvent, ViewRequest, ViewResponse,
+    CapabilityRequest, HostAction, Permission, PluginManifest, Runtime, ToolResult, ViewCommand,
+    ViewEvent, ViewRequest, ViewResponse,
 };
 use wasmi::{ExternType, Linker, Module, Store, StoreLimitsBuilder, ValType};
 
 const LIMIT: usize = 2 * 1024 * 1024;
 
 fn local_caller(manifest: &PluginManifest, capability: &str) -> bool {
-    manifest.api_version == API_VERSION_3
-        && manifest.runtime == Some(Runtime::Wasm)
+    manifest.runtime == Some(Runtime::Wasm)
         && manifest.permissions.contains(&Permission::NativeView)
         && manifest
             .minimum_host_version
@@ -210,7 +209,6 @@ impl PluginRegistry {
         if caller == provider
             || !local_caller(source, capability)
             || target.runtime != Some(Runtime::Wasm)
-            || target.api_version != API_VERSION_3
         {
             return false;
         }
@@ -386,20 +384,9 @@ impl PluginRegistry {
             .any(sassy_plugin_sdk::Component::requires_host_35)
         {
             ensure!(
-                manifest.api_version == sassy_plugin_sdk::API_VERSION_3
-                    && semver::Version::parse(&view.minimum_host_version)?
-                        >= semver::Version::new(3, 5, 0),
-                "form and navigation components require API 3 and a 3.5 view"
-            );
-        }
-        if response
-            .components
-            .iter()
-            .any(|component| matches!(component, sassy_plugin_sdk::Component::Page { .. }))
-        {
-            ensure!(
-                manifest.api_version == sassy_plugin_sdk::API_VERSION_3,
-                "native pages require API 3"
+                semver::Version::parse(&view.minimum_host_version)?
+                    >= semver::Version::new(3, 5, 0),
+                "form and navigation components require a 3.5 view"
             );
         }
         if matches!(

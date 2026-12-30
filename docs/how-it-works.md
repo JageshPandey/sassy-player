@@ -52,6 +52,23 @@ Windows asks the app about every new size while you drag an edge. The app
 answers with the nearest size that has the shape of the video, and draws at
 once. So there are no black bars and no late picture.
 
+## Buttons, colors and sizes
+
+One file holds the design: `apps/desktop/native/src/player/style.rs`. Every screen uses it.
+
+- **Main button** (`primary`): the one main action of a view. Filled with the accent color.
+- **Normal button** (`secondary`): every other action.
+- **Quiet button** (`quiet`, `icon_button`): actions that should not draw attention.
+- **Choice** (`chip`, `segment`): one of several options. The chosen one is filled with the
+  text color, never with the accent color. So a choice never looks like an action.
+- **Switch** (`Toggle` in `player_view/controls.rs`): the only on and off switch.
+- **Line** (`divider`, `rule_top`, `rule_bottom`): an engraved line, one dark and one light edge.
+- **Group** (`raised`): a section of settings. It lies on the page (`sheet`), and the page lies on
+  the window frame (`frame`), like in other Windows apps.
+
+Buttons are 32 high. Distances are 4, 8, 12, 16 or 24. Corners follow the theme. Take colors
+from the palette only, so every theme and the Theme Designer keep working.
+
 ## Names that stay the same
 
 Plugins find the app by fixed names that start with `sassyplayer_` and

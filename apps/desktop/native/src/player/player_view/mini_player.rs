@@ -176,9 +176,7 @@ impl PlayerView {
         };
         let button = |id: &'static str, glyph: &'static str, label: &'static str| {
             tooltip(
-                icon_button(id, glyph, p, false)
-                    .size(px(30.))
-                    .cursor_pointer(),
+                icon_button(id, glyph, p, false).cursor_pointer(),
                 self.ui.label(label),
                 p,
             )
@@ -193,7 +191,7 @@ impl PlayerView {
             .h(layout.bar.size.height)
             .flex()
             .items_center()
-            .gap(px(6.))
+            .gap(px(8.))
             .px_2()
             .text_size(px(12.))
             .bg(p.surface)

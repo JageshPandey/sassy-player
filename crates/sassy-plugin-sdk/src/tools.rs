@@ -6,10 +6,7 @@ use semver::{Version, VersionReq};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-use crate::{
-    API_VERSION_3, LocalizedText, Permission, PluginManifest, manifest::identifier,
-    tool_schema::Schema,
-};
+use crate::{LocalizedText, Permission, PluginManifest, manifest::identifier, tool_schema::Schema};
 
 #[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
 #[serde(deny_unknown_fields)]
@@ -149,29 +146,13 @@ impl PluginManifest {
         let tool = self
             .tools
             .iter()
-            .find(|t| self.api_version == API_VERSION_3 && t.id == request.tool)
+            .find(|t| t.id == request.tool)
             .ok_or("unknown tool")?;
         tool.validate_input(&request.input)?;
         Ok(tool)
     }
 
     pub(crate) fn validate_extensions(&self) -> Result<(), String> {
-        if self.api_version != API_VERSION_3 {
-            if self.minimum_host_version.is_some()
-                || self.settings_ui.is_some()
-                || self.ai.is_some()
-                || !self.tools.is_empty()
-                || !self.provides.is_empty()
-                || !self.requires.is_empty()
-                || self
-                    .permissions
-                    .iter()
-                    .any(|p| matches!(p, Permission::MediaList | Permission::FrameRead))
-            {
-                return Err("extension declarations require API 3".into());
-            }
-            return Ok(());
-        }
         let minimum = self
             .minimum_host_version
             .as_deref()

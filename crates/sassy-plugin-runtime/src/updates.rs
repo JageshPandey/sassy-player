@@ -453,7 +453,7 @@ fn check_previous(package: &Package, update: &PluginUpdate) -> Result<()> {
 fn update_path(directory: &Path, id: &str) -> PathBuf {
     // The checked dotted ID cannot escape the directory. This filename also
     // does not match the normal manual-package scan.
-    directory.join(format!(".{id}.opplugin-update.json"))
+    directory.join(format!(".{id}.sassyplugin-update.json"))
 }
 
 pub(super) fn load(directory: &Path, current: &Package) -> Result<Option<Package>> {
@@ -565,14 +565,14 @@ mod tests {
     fn sample(wasm: bool) -> Result<(PluginManifest, Option<Vec<u8>>)> {
         let (json, guest): super::super::Builtin = if wasm {
             (
-                include_bytes!("../tests/fixtures/api2/subtitle-typography.opplugin.json"),
+                include_bytes!("../tests/fixtures/packages/subtitle-typography.sassyplugin.json"),
                 Some(include_bytes!(
-                    "../tests/fixtures/api2/subtitle-typography.wasm"
+                    "../tests/fixtures/packages/subtitle-typography.wasm"
                 )),
             )
         } else {
             (
-                include_bytes!("../tests/fixtures/api2/capture-tools.opplugin.json"),
+                include_bytes!("../tests/fixtures/packages/capture-tools.sassyplugin.json"),
                 None,
             )
         };
@@ -582,7 +582,7 @@ mod tests {
         manifest.repository = Some(PluginRepository {
             owner: "Example".into(),
             name: "plugins".into(),
-            manifest: "subtitles.opplugin.json".into(),
+            manifest: "subtitles.sassyplugin.json".into(),
         });
         Ok((manifest, guest.map(<[u8]>::to_vec)))
     }
@@ -649,7 +649,7 @@ mod tests {
         let root = tempfile::tempdir()?;
         let (current, guest) = sample(true)?;
         let guest = guest.unwrap();
-        let base_manifest = root.path().join("manual.opplugin.json");
+        let base_manifest = root.path().join("manual.sassyplugin.json");
         let base_guest = root.path().join("manual.wasm");
         fs::write(&base_manifest, serde_json::to_vec(&current)?)?;
         fs::write(&base_guest, &guest)?;
@@ -730,7 +730,7 @@ mod tests {
         let tmp = tempfile::tempdir()?;
         let root = tmp.path();
         let (m, _) = sample(false)?;
-        let file = root.join("example.opplugin.json");
+        let file = root.join("example.sassyplugin.json");
         fs::write(&file, serde_json::to_vec(&m)?)?;
         for v in ["1.1.0", "1.2.0"] {
             let registry = PluginRegistry::load(root, &[]);

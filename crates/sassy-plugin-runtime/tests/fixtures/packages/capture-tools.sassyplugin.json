@@ -1,5 +1,6 @@
 {
-  "apiVersion": 2,
+  "apiVersion": 3,
+  "minimumHostVersion": "3.0.0",
   "id": "dev.sassyplayer.capture.tools",
   "version": "2.2.0",
   "name": {
@@ -12,11 +13,14 @@
   "repository": {
     "owner": "example",
     "name": "sassy-player-plugins",
-    "manifest": "capture-tools.opplugin.json"
+    "manifest": "capture-tools.sassyplugin.json"
   },
   "permissions": [
     "capture"
   ],
+  "ai": {
+    "supported": false
+  },
   "actions": [
     {
       "id": "save-screenshot",

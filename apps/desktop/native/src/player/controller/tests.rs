@@ -447,7 +447,6 @@ fn native_capture_and_typography_preferences_survive_restart() -> Result<()> {
     options.reveal = true;
     controller.set_capture_options(options)?;
     controller.set_subtitle_style(SubtitleStyleSetting::FontSize { value: 56. })?;
-    controller.set_subtitle_style(SubtitleStyleSetting::AssOverride { value: true })?;
     drop(controller);
 
     let mut controller = Controller::with_storage(profile.path().to_owned(), Vec::new());
@@ -1105,6 +1104,13 @@ fn the_familiar_keys_never_change() {
     ] {
         assert_eq!(keys.get(action).map(String::as_str), Some(key));
     }
-    let different: std::collections::HashSet<_> = keys.values().collect();
-    assert_eq!(different.len(), keys.len(), "one key does one thing");
+    // Page Up and Page Down stay; the arrows are a second way.
+    assert_eq!(keys["previousItem"], "PageUp");
+    assert_eq!(keys["nextItem"], "PageDown");
+    let extras = preferences::default_extras();
+    assert_eq!(extras["previousItem"], ["Alt+ArrowLeft"]);
+    assert_eq!(extras["nextItem"], ["Alt+ArrowRight"]);
+    let all: Vec<_> = keys.values().chain(extras.values().flatten()).collect();
+    let different: std::collections::HashSet<_> = all.iter().collect();
+    assert_eq!(different.len(), all.len(), "one key does one thing");
 }

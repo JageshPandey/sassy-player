@@ -31,8 +31,8 @@ use super::{
     theme::{Palette, icon, parse},
     toolbar::NativePlaybackControl,
     widgets::{
-        card, command, heading, icon_button, item_id, page_header, row, row_group, section_label,
-        slider, text_button, text_button_content, tooltip,
+        action_button, card, chip, command, disabled, heading, icon_button, item_id, page_header,
+        primary, row, row_group, secondary, section_label, slider, tooltip,
     },
 };
 
@@ -86,7 +86,6 @@ impl PlayerView {
                             .child(self.ui.label(&nav)),
                     )
                     .child(icon("chevronRight", self.palette.muted, 13.))
-                    .tab_stop(true)
                     .on_click(cx.listener(move |v, _, window, cx| {
                         v.visit_setting(section, &target, window, cx)
                     })),
@@ -211,7 +210,7 @@ impl PlayerView {
             .gap_2()
             .flex_wrap()
             .child(command(
-                text_button_content(
+                chip(
                     "theme-default",
                     self.display_label("settings.appearance.followTheme"),
                     palette,
@@ -262,7 +261,7 @@ impl PlayerView {
         div()
             .flex()
             .flex_col()
-            .gap_5()
+            .gap_6()
             .child(
                 page_header(self.display_label("settings.appearance.title"), palette).child(
                     self.setting_button(
@@ -279,7 +278,7 @@ impl PlayerView {
             .child(
                 div()
                     .flex()
-                    .gap_5()
+                    .gap_6()
                     .when(!two_columns, |d| d.flex_col())
                     .child(
                         card(palette)
@@ -296,7 +295,7 @@ impl PlayerView {
                             ))
                             .child(
                                 accents.child(
-                                    text_button(
+                                    chip(
                                         "show-color-picker",
                                         ui.label("settings.appearance.custom"),
                                         palette,
@@ -376,11 +375,10 @@ impl PlayerView {
                                                     cx,
                                                 ))
                                                 .child(
-                                                    text_button_content(
+                                                    secondary(
                                                         "apply-accent",
                                                         self.display_label("common.choose"),
                                                         palette,
-                                                        false,
                                                     )
                                                     .cursor_pointer()
                                                     .on_click(cx.listener(|view, _, window, cx| {
@@ -435,7 +433,7 @@ impl PlayerView {
         let mut body = div()
             .flex()
             .flex_col()
-            .gap_5()
+            .gap_6()
             .child(page_header(
                 self.display_label("settings.about.title"),
                 palette,
@@ -480,7 +478,7 @@ impl PlayerView {
                             .items_center()
                             .gap_3()
                             .px_4()
-                            .min_h(px(46.))
+                            .min_h(px(56.))
                             .child(
                                 div()
                                     .flex_1()
@@ -501,7 +499,6 @@ impl PlayerView {
                 }))
                 .child(
                     div()
-                        .px(px(4.))
                         .text_size(px(13.))
                         .text_color(palette.muted)
                         .child(ui.label("settings.about.autoUpdateDescription")),
@@ -648,7 +645,7 @@ impl PlayerView {
         cx: &Context<Self>,
     ) -> impl IntoElement {
         command(
-            text_button_content(id, self.display_label(label), self.palette, false),
+            secondary(id, self.display_label(label), self.palette),
             intent,
             value,
             enabled,

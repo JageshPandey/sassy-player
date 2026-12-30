@@ -150,42 +150,52 @@ impl<'a, 'cx> Cards<'a, 'cx> {
         let p = self.palette;
         let pending = self.pending.clone();
         let id = primary(item).to_owned();
-        let button = div()
-            .id(item_id("page-play", &item.id))
-            .flex_none()
-            .flex()
-            .items_center()
-            .justify_center()
-            .gap_2()
-            .bg(p.accent)
-            .text_color(p.on_accent)
-            .font_weight(FontWeight::SEMIBOLD)
-            .child(icon("play", p.surface, 15.))
-            .when(!self.busy(), |el| {
-                el.cursor_pointer()
-                    .hover(|e| e.opacity(0.86))
-                    .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
-                    .on_click(self.cx.listener(move |view, _, _, cx| {
-                        cx.stop_propagation();
-                        pending.take();
-                        view.guest_event(ViewEvent::Click { id: id.clone() }, cx);
-                    }))
-            });
+        let button = style::focusable(
+            div()
+                .id(item_id("page-play", &item.id))
+                .border_1()
+                .border_color(gpui::transparent_black()),
+            p,
+        )
+        .flex_none()
+        .flex()
+        .items_center()
+        .justify_center()
+        .gap_2()
+        .bg(p.accent)
+        .text_color(p.on_accent)
+        .font_weight(FontWeight::SEMIBOLD)
+        .child(icon("play", p.on_accent, 15.))
+        .when(!self.busy(), |el| {
+            el.cursor_pointer()
+                .hover(|e| e.opacity(0.86))
+                .active(|e| e.opacity(0.7))
+                .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
+                .on_click(self.cx.listener(move |view, _, _, cx| {
+                    cx.stop_propagation();
+                    pending.take();
+                    view.guest_event(ViewEvent::Click { id: id.clone() }, cx);
+                }))
+        });
         if let Some(action) = action {
-            button.h(px(34.)).max_w_full().px_4().rounded(px(9.)).child(
-                div().min_w_0().truncate().child(if action.is_empty() {
+            button
+                .h(px(32.))
+                .max_w_full()
+                .px_3()
+                .rounded(p.round())
+                .child(div().min_w_0().truncate().child(if action.is_empty() {
                     self.play_label.clone()
                 } else {
                     action.to_owned().into()
-                }),
-            )
+                }))
         } else {
             tooltip(
                 button
-                    .size(px(30.))
+                    .size(px(style::CONTROL))
                     .rounded_full()
                     .shadow_md()
                     .invisible()
+                    .in_focus(|style| style.visible())
                     .group_hover("guest-card", |style| style.visible()),
                 self.play_label.clone(),
                 p,
@@ -200,7 +210,7 @@ impl<'a, 'cx> Cards<'a, 'cx> {
             .truncate()
             .px_2()
             .py(px(2.))
-            .rounded(px(5.))
+            .rounded(p.round_small())
             .text_size(px(11.))
             .line_height(px(15.))
             .font_weight(FontWeight::SEMIBOLD)
@@ -277,7 +287,7 @@ impl<'a, 'cx> Cards<'a, 'cx> {
             .when(list, |e| e.w(px(76.)).h(px(43.)))
             .when(!list, |e| e.w_full().h(px(row_height - 58.)))
             .bg(p.surface)
-            .rounded(px(6.))
+            .rounded(p.round_small())
             .overflow_hidden()
             .flex()
             .items_center()
@@ -319,7 +329,7 @@ impl<'a, 'cx> Cards<'a, 'cx> {
             .flex()
             .when(list, |e| e.items_center().gap_2().pr_2())
             .when(!list, |e| e.flex_col().gap_1())
-            .rounded(px(9.))
+            .rounded(p.round())
             .bg(p.control)
             .p_1()
             .overflow_hidden()
@@ -447,7 +457,7 @@ impl<'a, 'cx> Cards<'a, 'cx> {
             .flex()
             .items_end()
             .overflow_hidden()
-            .rounded(px(15.))
+            .rounded(p.round_panel())
             .bg(p.accent_muted)
             .p(px(if compact { 16. } else { 28. }))
             .children(image)
@@ -482,7 +492,6 @@ impl<'a, 'cx> Cards<'a, 'cx> {
         let arrow = |glyph: &'static str, direction: f32| {
             let handle = scroll.clone();
             icon_button_box(item_id(glyph, id), p, false)
-                .size(px(26.))
                 .cursor_pointer()
                 .child(icon(glyph, p.text, 15.))
                 .on_click(self.cx.listener(move |_, _, _, cx| {
@@ -514,7 +523,7 @@ impl<'a, 'cx> Cards<'a, 'cx> {
                             .min_w_0()
                             .flex_1()
                             .truncate()
-                            .text_size(px(15.))
+                            .text_size(px(16.))
                             .font_weight(FontWeight::SEMIBOLD)
                             .child(title.to_owned()),
                     )
@@ -586,7 +595,7 @@ pub(super) fn choices(
             let glyph = div()
                 .flex_none()
                 .size(px(38.))
-                .rounded(px(11.))
+                .rounded(p.round_card())
                 .flex()
                 .items_center()
                 .justify_center()
@@ -617,7 +626,7 @@ pub(super) fn choices(
                 .flex_1()
                 .min_w_0()
                 .gap_3()
-                .rounded(px(14.))
+                .rounded(p.round_panel())
                 .border_1()
                 .border_color(p.line)
                 .bg(p.control)
@@ -635,13 +644,15 @@ pub(super) fn choices(
                 .child(info)
                 .when(!busy, |el| {
                     el.cursor_pointer()
-                        .hover(|s| s.bg(p.accent_soft).border_color(p.accent_border))
+                        .hover(|s| s.bg(p.hover))
+                        .active(|s| s.bg(p.pressed))
                         .on_click(cx.listener(move |view, _, _, cx| {
                             view.guest_event(ViewEvent::Click { id: id.clone() }, cx)
                         }))
                 });
             // Distribute space between unpadded slots, including the empty
             // ones. Card borders and padding must not affect column widths.
+            let card = style::focusable(card, p);
             line = line.child(div().flex().flex_1().min_w_0().child(card));
         }
         for _ in row.len()..columns {

@@ -18,7 +18,7 @@ use super::{
 };
 
 const BUDGET: u64 = 64 * 1024 * 1024;
-const LEGACY_HEADER: &[u8] = b"OPJ1";
+const LEGACY_HEADER: &[u8] = b"SPJ1";
 const HEADER: &[u8] = b"OPJ2";
 const QUALITY: u8 = 85;
 const DIMENSIONS: (u32, u32) = (WIDTH as u32, HEIGHT as u32);
@@ -217,7 +217,7 @@ mod tests {
             assert_eq!(slot.read_cover(false).unwrap().0, pixels);
             assert!(!previous.exists());
             let data = slot.read().unwrap();
-            assert!(data.starts_with(b"OPJ1\xff\xd8"));
+            assert!(data.starts_with(b"SPJ1\xff\xd8"));
             assert!(data.len() < BYTES);
             let (loaded, _) = slot.read_cover(false).unwrap();
             assert_eq!(loaded.len(), BYTES);
@@ -242,7 +242,7 @@ mod tests {
         let path = temp.path().join("clip.mp4");
         fs::write(&path, []).unwrap();
         let slot = Slot::cover(temp.path(), &path).unwrap();
-        slot.write(b"OPJ1broken").unwrap();
+        slot.write(b"SPJ1broken").unwrap();
         assert!(slot.read_cover(false).is_none());
         slot.write(b"OPJ2short").unwrap();
         assert!(slot.read_cover(true).is_none());

@@ -687,7 +687,7 @@ pub(in crate::player::player_view) fn input_field(
                     .max_w_full()
                     .py_1()
                     .px_2()
-                    .rounded_md()
+                    .rounded(palette.round_small())
                     .bg(palette.surface)
                     .text_size(px(12.))
                     .text_color(palette.danger)

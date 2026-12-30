@@ -1,4 +1,4 @@
-//! Portable settings shared by native providers and API 2 views.
+//! Portable settings shared by native providers and views.
 //! Group and Collapsible start a section that ends at the next section.
 use serde::{Deserialize, Serialize};
 use std::collections::HashSet;

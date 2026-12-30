@@ -1,12 +1,12 @@
 //! Tells people, inside the player, that a new version is ready.
 use super::super::{
     updates::UpdateStatus,
-    widgets::{command, download_progress, heading, icon_button, text_button, tooltip},
+    widgets::{action_button, command, download_progress, heading, icon_button, tooltip},
 };
 use super::PlayerView;
 use gpui::{
-    Context, Div, InteractiveElement, MouseButton, ParentElement, SharedString, Stateful,
-    StatefulInteractiveElement, Styled, Window, div, prelude::FluentBuilder, px,
+    Context, Div, InteractiveElement, MouseButton, ParentElement, SharedString, Stateful, Styled,
+    Window, div, prelude::FluentBuilder, px,
 };
 use serde_json::Value;
 
@@ -82,27 +82,7 @@ impl PlayerView {
         }
         let p = self.palette;
         let button = |id, key: &str, intent, main: bool| {
-            let button = if main {
-                // A finished button already has a hover style, and a second
-                // one is an error.
-                div()
-                    .id(id)
-                    .flex_none()
-                    .min_h(px(32.))
-                    .px_3()
-                    .py_1()
-                    .flex()
-                    .items_center()
-                    .rounded(px(p.radius.min(9.)))
-                    .bg(p.accent)
-                    .text_size(px(13.))
-                    .text_color(p.on_accent)
-                    .hover(|style| style.opacity(0.88))
-                    .active(|style| style.opacity(0.76))
-                    .child(about(key))
-            } else {
-                text_button(id, about(key), p, false)
-            };
+            let button = action_button(id, about(key), p, main);
             command(button, intent, Value::Null, true, cx)
         };
         Some(
@@ -116,7 +96,7 @@ impl PlayerView {
                 .flex_col()
                 .gap_3()
                 .p_4()
-                .rounded(px(12.))
+                .rounded(p.round_card())
                 .border_1()
                 .border_color(p.line)
                 .bg(p.surface)
@@ -130,7 +110,7 @@ impl PlayerView {
                         .child(div().flex_1().min_w_0().child(heading(title, p)))
                         .child(command(
                             tooltip(
-                                icon_button("close-update-notice", "close", p, false).size(px(28.)),
+                                icon_button("close-update-notice", "close", p, false),
                                 self.ui.label("common.close"),
                                 p,
                             ),
@@ -145,17 +125,17 @@ impl PlayerView {
                         div()
                             .flex()
                             .flex_col()
-                            .gap(px(6.))
+                            .gap(px(8.))
                             .children(lines.into_iter().map(|line| {
                                 div()
                                     .flex()
-                                    .gap(px(10.))
-                                    .text_size(px(13.5))
+                                    .gap(px(12.))
+                                    .text_size(px(14.))
                                     .line_height(px(19.))
                                     .child(
                                         div()
                                             .flex_none()
-                                            .mt(px(7.))
+                                            .mt(px(8.))
                                             .size(px(5.))
                                             .rounded_full()
                                             .bg(p.accent),

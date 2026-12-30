@@ -3,7 +3,7 @@ use crate::player::{
     capture::cache::Lease,
     controller::Controller,
     theme::Palette,
-    widgets::{slider, text_button},
+    widgets::{secondary, slider},
 };
 use gpui::{Div, div, px};
 use sassy_plugin_sdk::{
@@ -71,7 +71,7 @@ impl Live {
         cx: &Context<PlayerView>,
     ) -> Div {
         let button = |key: &'static str, op: Option<Request>| {
-            text_button(key, ui.label(key), p, false).when(!busy, |el| {
+            secondary(key, ui.label(key), p).when(!busy, |el| {
                 el.cursor_pointer()
                     .on_click(cx.listener(move |v, _, _, cx| {
                         let result = match op {

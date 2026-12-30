@@ -1,3 +1,4 @@
+use crate::player::widgets::disabled;
 use std::path::Path;
 
 use gpui::{
@@ -9,7 +10,7 @@ use super::super::{EntryKind, PlayerView, QuickLocation, QuickOpenMode, address:
 use super::quick_tooltip;
 use crate::player::{
     theme::icon,
-    widgets::{button_feedback, icon_button, row},
+    widgets::{icon_button, press_area, row},
 };
 
 impl PlayerView {
@@ -42,7 +43,7 @@ impl PlayerView {
                 .cursor_pointer()
                 .on_click(cx.listener(|view, _, window, cx| view.focus_quick_search(window, cx)))
         } else {
-            search.opacity(0.38)
+            disabled(search)
         };
         let hidden = quick_tooltip(
             icon_button(
@@ -99,8 +100,7 @@ impl PlayerView {
 
         div()
             .flex_none()
-            .border_b_1()
-            .border_color(palette.line)
+            .map(|el| crate::player::style::rule_bottom(el, palette))
             .child(
                 div()
                     .flex()
@@ -123,8 +123,8 @@ impl PlayerView {
                             .items_center()
                             .flex_1()
                             .min_w_0()
-                            .h(px(36.))
-                            .rounded(px(8.))
+                            .h(px(32.))
+                            .rounded(palette.round())
                             .border_1()
                             .border_color(if picker.address_unavailable {
                                 palette.danger
@@ -158,7 +158,7 @@ impl PlayerView {
     fn quick_favorites_address(&self, cx: &Context<Self>) -> Div {
         let palette = self.palette;
         let edit = quick_tooltip(
-            icon_button("quick-edit-saved-media-path", "edit", palette, false).size(px(28.)),
+            icon_button("quick-edit-saved-media-path", "edit", palette, false),
             self.ui.label("media.quickOpen.editPath"),
             palette,
         )
@@ -194,13 +194,13 @@ impl PlayerView {
         cx: &Context<Self>,
         on_press: impl Fn(&mut Self, &mut Context<Self>) + 'static,
     ) -> Stateful<Div> {
-        let button = icon_button(id, glyph, self.palette, false).w(px(31.));
+        let button = icon_button(id, glyph, self.palette, false);
         if enabled {
             quick_tooltip(button, self.ui.label(label), self.palette)
                 .cursor_pointer()
                 .on_click(cx.listener(move |view, _, _, cx| on_press(view, cx)))
         } else {
-            button.opacity(0.38)
+            disabled(button)
         }
     }
 
@@ -244,13 +244,13 @@ impl PlayerView {
                         .when(index > 0, |el| {
                             el.child(icon("chevronRight", palette.faint, 12.))
                         })
-                        .child(button_feedback(
+                        .child(press_area(
                             div()
                                 .id(("quick-crumb", index))
                                 .min_w_0()
                                 .max_w(px(142.))
                                 .truncate()
-                                .rounded(px(5.))
+                                .rounded(palette.round_small())
                                 .px_2()
                                 .py_1()
                                 .cursor_pointer()
@@ -265,7 +265,7 @@ impl PlayerView {
             });
         let edit_label = self.ui.label("media.quickOpen.editPath");
         let edit = quick_tooltip(
-            icon_button("quick-edit-path", "edit", palette, false).size(px(28.)),
+            icon_button("quick-edit-path", "edit", palette, false),
             edit_label.clone(),
             palette,
         )
@@ -434,24 +434,30 @@ impl PlayerView {
         let context_path = destination.clone();
         let remove_path = destination.clone();
         let open = quick_tooltip(
-            div()
-                .id(("quick-favorite-open", index))
-                .min_w_0()
-                .flex_1()
-                .flex()
-                .items_center()
-                .gap_2()
-                .cursor_pointer()
-                .child(icon(
-                    "folder",
-                    if selected {
-                        palette.accent
-                    } else {
-                        palette.muted
-                    },
-                    14.,
-                ))
-                .child(div().truncate().min_w_0().child(label)),
+            crate::player::style::focusable(
+                div()
+                    .id(("quick-favorite-open", index))
+                    .border_1()
+                    .border_color(gpui::transparent_black())
+                    .rounded(palette.round_small())
+                    .min_w_0()
+                    .flex_1()
+                    .flex()
+                    .items_center()
+                    .gap_2()
+                    .cursor_pointer()
+                    .child(icon(
+                        "folder",
+                        if selected {
+                            palette.accent
+                        } else {
+                            palette.muted
+                        },
+                        14.,
+                    ))
+                    .child(div().truncate().min_w_0().child(label)),
+                palette,
+            ),
             path_label,
             palette,
         )
@@ -459,11 +465,7 @@ impl PlayerView {
             cx.listener(move |view, _, _, cx| view.quick_open_directory(destination.clone(), cx)),
         );
         let remove = quick_tooltip(
-            icon_button(("quick-unpin", index), "close", palette, false)
-                .size(px(22.))
-                .rounded(px(6.))
-                .cursor_pointer()
-                .text_color(palette.muted),
+            icon_button(("quick-unpin", index), "close", palette, false).cursor_pointer(),
             self.ui.label("media.quickOpen.unpin"),
             palette,
         )

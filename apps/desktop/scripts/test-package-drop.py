@@ -1,4 +1,4 @@
-"""Exercise Windows GPUI package drops with four local official .opplugin files.
+"""Exercise Windows GPUI package drops with four local official .sassyplugin files.
 
 Run from the repository root after restoring pinned libmpv. Requires FFmpeg on
 PATH and a visible desktop. No Explorer file associations or user profiles are
@@ -39,8 +39,8 @@ def run():
         parser.error("the package-drop probe requires Windows")
     packages = args.packages.resolve(strict=True)
     for name in ["iptv", "multi-stream-wall", "media-library", "segment-export"]:
-        if not (packages / f"{name}.opplugin").is_file():
-            parser.error(f"missing {name}.opplugin in {packages}")
+        if not (packages / f"{name}.sassyplugin").is_file():
+            parser.error(f"missing {name}.sassyplugin in {packages}")
     binary = args.binary.resolve(strict=True) if args.binary else build()
     bench = ROOT / "target/xe-stack-bench"
     bench.mkdir(parents=True, exist_ok=True)

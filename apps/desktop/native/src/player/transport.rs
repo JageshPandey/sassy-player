@@ -6,7 +6,7 @@ use super::{
     theme::scaled_icon,
     toolbar::{ControlPosition, NativePlaybackControl},
     ui_state::MediaPanel,
-    widgets::{SEEK_GROWTH, button_feedback, command, seek_slider, tooltip},
+    widgets::{SEEK_GROWTH, button_feedback, command, seek_slider, tooltip, tooltip_keys},
 };
 
 /// How far the bar fades into the picture above it. There is no panel and no
@@ -182,7 +182,12 @@ impl PlayerView {
         };
         let button = self.play_disc("togglePlayback", glyph, size, glass, palette.text, cx);
         command(
-            tooltip(button, self.ui.label(label), palette),
+            tooltip_keys(
+                button,
+                self.ui.label(label),
+                self.ui.shortcut_hint("togglePlayback"),
+                palette,
+            ),
             "togglePlayback",
             Value::Null,
             !self.picker_open || self.ui.loaded,
@@ -286,7 +291,12 @@ impl PlayerView {
         let element = if active {
             element
         } else {
-            tooltip(element, self.ui.label(label), self.palette)
+            tooltip_keys(
+                element,
+                self.ui.label(label),
+                self.ui.shortcut_hint(control.shortcut()),
+                self.palette,
+            )
         };
         if matches!(
             control,

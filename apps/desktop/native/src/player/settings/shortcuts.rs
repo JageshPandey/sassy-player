@@ -1,5 +1,6 @@
 //! The keyboard and mouse page: every action with all of its keys.
 use super::{
+    super::style,
     entries::{Entry, Target},
     *,
 };
@@ -142,13 +143,13 @@ pub(in crate::player) fn key_cap(text: impl Into<SharedString>, active: bool, p:
         .h(px(26.))
         .min_w(px(28.))
         .px(px(8.))
-        .rounded(px(6.))
+        .rounded(p.round_small())
         .bg(if active { p.accent_soft } else { p.control })
         .border_1()
         // The thicker lower edge makes it look like a real key.
         .border_b_2()
         .border_color(if active { p.accent } else { p.line })
-        .text_size(px(12.5))
+        .text_size(px(13.))
         .font_weight(FontWeight::MEDIUM)
         .text_color(if active { p.accent } else { p.text })
         .child(text.into())
@@ -166,15 +167,21 @@ impl PlayerView {
             .filter(|(id, _)| id == action)
             .map(|(_, slot)| *slot);
         let listening = || key_cap(ui.label("settings.shortcuts.press"), true, p);
+        let held = |cap: Stateful<Div>| {
+            style::focusable(
+                cap.border_1()
+                    .border_color(gpui::transparent_black())
+                    .rounded(p.round_small()),
+                p,
+            )
+        };
         let record = |button: Stateful<Div>, slot: usize| {
             let value = if recording == Some(slot) {
                 Value::Null
             } else {
                 json!([action, slot])
             };
-            command(button.tab_stop(true), "recordShortcut", value, true, cx)
-                .rounded(px(7.))
-                .focus_visible(move |s| s.bg(p.accent_muted))
+            command(button, "recordShortcut", value, true, cx)
         };
         let count = keys.len();
         let mut list = div()
@@ -187,40 +194,48 @@ impl PlayerView {
         for (slot, chord) in keys.iter().enumerate() {
             if recording == Some(slot) {
                 list = list.child(record(
-                    div().id(("recording", slot)).child(listening()),
+                    held(div().id(("recording", slot)).child(listening())),
                     slot,
                 ));
                 continue;
             }
             let group = item_id(&format!("key-{slot}"), action);
             let cap = record(
-                div()
-                    .id(group.clone())
-                    .flex()
-                    .items_center()
-                    .gap(px(3.))
-                    .hover(|s| s.opacity(0.82))
-                    .children(caps(chord).into_iter().map(|cap| key_cap(cap, false, p))),
+                held(
+                    div()
+                        .id(group.clone())
+                        .flex()
+                        .items_center()
+                        .gap(px(4.))
+                        .hover(|s| s.opacity(0.82))
+                        .active(|s| s.opacity(0.64))
+                        .children(caps(chord).into_iter().map(|cap| key_cap(cap, false, p))),
+                ),
                 slot,
             );
             let action = action.to_owned();
             let remove = tooltip(
-                div()
-                    .id(item_id(&format!("remove-key-{slot}"), &action))
-                    .absolute()
-                    .top(px(-7.))
-                    .right(px(-7.))
-                    .size(px(16.))
-                    .rounded_full()
-                    .flex()
-                    .items_center()
-                    .justify_center()
-                    .bg(p.tooltip)
-                    .border_1()
-                    .border_color(p.line)
-                    .opacity(0.)
-                    .group_hover(group.clone(), |s| s.opacity(1.))
-                    .child(icon("close", p.text, 9.)),
+                style::focusable(
+                    div()
+                        .id(item_id(&format!("remove-key-{slot}"), &action))
+                        .absolute()
+                        .top(px(-7.))
+                        .right(px(-7.))
+                        .size(px(16.))
+                        .rounded_full()
+                        .flex()
+                        .items_center()
+                        .justify_center()
+                        .bg(p.tooltip)
+                        .border_1()
+                        .border_color(p.line)
+                        .opacity(0.)
+                        .in_focus(|s| s.opacity(1.))
+                        .group_hover(group.clone(), |s| s.opacity(1.))
+                        .hover(move |s| s.border_color(p.text))
+                        .child(icon("close", p.text, 9.)),
+                    p,
+                ),
                 ui.label("settings.shortcuts.remove"),
                 p,
             )
@@ -239,21 +254,15 @@ impl PlayerView {
         }
         if recording.is_some_and(|slot| slot >= count) {
             return list.child(record(
-                div().id(item_id("recording", action)).child(listening()),
+                held(div().id(item_id("recording", action)).child(listening())),
                 count,
             ));
         }
         list.child(record(
             tooltip(
-                div()
-                    .id(item_id("add-key", action))
-                    .flex()
-                    .items_center()
-                    .justify_center()
-                    .size(px(26.))
-                    .text_size(px(16.))
+                style::icon_button_box(item_id("add-key", action), p, false)
+                    .text_size(px(style::text::HEADING))
                     .text_color(p.muted)
-                    .hover(move |s| s.bg(p.hover).text_color(p.text))
                     .child("+"),
                 ui.label("settings.shortcuts.add"),
                 p,
@@ -336,14 +345,12 @@ impl PlayerView {
             .child(icon("keyboard", p.accent, 16.))
             .child(div().flex_1().min_w_0().child(message))
             .child(
-                text_button("conflict-keep", ui.label("preferences.keep"), p, false)
-                    .tab_stop(true)
+                secondary("conflict-keep", ui.label("preferences.keep"), p)
                     .cursor_pointer()
                     .on_click(cx.listener(|v, _, _, cx| v.close_conflict(cx))),
             )
             .child(
-                text_button("conflict-replace", ui.label("preferences.useHere"), p, true)
-                    .tab_stop(true)
+                primary("conflict-replace", ui.label("preferences.useHere"), p)
                     .cursor_pointer()
                     .on_click(cx.listener(move |v, _, _, cx| {
                         v.send("setShortcuts", replace.clone(), cx);
@@ -379,7 +386,7 @@ impl PlayerView {
                         .gap_3()
                         .px_4()
                         .py_2()
-                        .min_h(px(46.))
+                        .min_h(px(52.))
                         .child(
                             div()
                                 .flex_1()
@@ -391,7 +398,7 @@ impl PlayerView {
                             div()
                                 .flex()
                                 .flex_none()
-                                .gap(px(3.))
+                                .gap(px(4.))
                                 .opacity(0.7)
                                 .children(keys.into_iter().map(|key| key_cap(key, false, p))),
                         )
@@ -457,7 +464,7 @@ impl PlayerView {
                 .child(self.settings_heading("keyboard", ui.label("shortcuts.groups.fixed"), false))
                 .child(self.fixed_keys()),
         ));
-        let column = || div().flex().flex_col().gap_5().flex_1().min_w_0();
+        let column = || div().flex().flex_col().gap_6().flex_1().min_w_0();
         let body = if two {
             // The next group goes to the shorter column.
             let mut columns = [Vec::new(), Vec::new()];
@@ -470,7 +477,7 @@ impl PlayerView {
             div()
                 .flex()
                 .items_start()
-                .gap_5()
+                .gap_6()
                 .children(columns.map(|groups| column().children(groups)))
         } else {
             column().children(groups.into_iter().map(|(_, group)| group))

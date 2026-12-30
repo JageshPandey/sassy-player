@@ -852,7 +852,7 @@ impl PlayerView {
                     .top_1()
                     .left_1()
                     .max_w_full()
-                    .rounded_md()
+                    .rounded(palette.round_small())
                     .px_2()
                     .py_1()
                     .text_size(px(11.))
@@ -909,7 +909,7 @@ impl PlayerView {
                 .bottom_1()
                 .right_1()
                 .flex()
-                .rounded(px(10.))
+                .rounded(palette.round())
                 .p_1()
                 .bg(background)
                 .when(menu, |el| {
