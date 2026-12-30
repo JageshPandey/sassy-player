@@ -82,16 +82,16 @@ pub(in crate::player) fn tokens(bundle: &ThemeBundle) -> HashMap<String, String>
     let mut map = HashMap::new();
     if t.appearance == Appearance::Light {
         for (k, v) in [
-            ("surface", "#F6F7FA"),
-            ("panel", "#FAFBFCDE"),
+            ("surface", "#F8F8F9"),
+            ("panel", "#FBFBFCDE"),
             ("panel-strong", "#FFFFFFEE"),
-            ("text", "#172133"),
-            ("muted", "#48566C"),
-            ("faint", "#637188"),
+            ("text", "#18181B"),
+            ("muted", "#52525B"),
+            ("faint", "#6B6B74"),
             ("accent", "#D81E1E"),
             ("danger", "#B22536"),
-            ("line", "#18294128"),
-            ("control", "#E5E9F0DB"),
+            ("line", "#18181B24"),
+            ("control", "#18181B12"),
             ("onAccent", "#FFFFFF"),
             ("success", "#12714A"),
             ("warning", "#975000"),

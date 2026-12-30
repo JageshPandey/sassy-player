@@ -51,10 +51,8 @@ fn field(input: &Input, p: Palette, cx: &Context<PlayerView>) -> Div {
         .flex_1()
         .h(px(32.))
         .bg(p.input)
-        .rounded(p.round())
-        .border_1()
-        .border_color(p.line)
-        .hover(move |el| el.border_color(p.focus))
+        .rounded(p.round_button())
+        .hover(move |el| el.bg(p.hover))
         .child(input_field(input, None, p, cx))
 }
 fn region(id: &'static str, p: Palette) -> Stateful<Div> {
@@ -66,8 +64,6 @@ fn region(id: &'static str, p: Palette) -> Stateful<Div> {
         .h_full()
         .min_h_0()
         .overflow_y_scroll()
-        .border_1()
-        .border_color(p.line)
 }
 
 pub(super) struct View<'a, 'b> {
@@ -183,13 +179,13 @@ impl View<'_, '_> {
                     .bg(bg)
                     .rounded(p.round())
                     .border(px(p.border))
-                    .border_color(p.line)
+                    .border_color(p.rim())
                     .p_3()
                     .shadow(p.elevation())
                     .child(row().child(icon("settings", p.muted, 18.)).child(
                         self.label(["", "sceneMenu", "scenePanel", "sceneSettings"][e.scene]),
                     ))
-                    .child(crate::player::style::groove(p).w_full())
+                    .child(crate::player::style::hairline(p).w_full())
                     .child(
                         row()
                             .child(div().text_color(p.muted).child(self.label("colors")))
@@ -274,10 +270,10 @@ impl View<'_, '_> {
                                 .h(px(32.))
                                 .min_w(px(24.))
                                 .flex_1()
-                                .rounded(self.p.round())
+                                .rounded(self.p.round_button())
                                 .bg(c)
                                 .border_1()
-                                .border_color(self.p.line)
+                                .border_color(self.p.rim())
                                 .cursor_pointer()
                                 .hover(|d| d.border_color(self.p.text))
                                 .on_click(
@@ -397,9 +393,7 @@ impl View<'_, '_> {
                         div()
                             .size(px(18.))
                             .rounded(self.p.round_small())
-                            .bg(design::value(self.sample, key))
-                            .border_1()
-                            .border_color(self.p.line),
+                            .bg(design::value(self.sample, key)),
                     )
                     .child(div().min_w_0().flex_1().truncate().child(self.label(key)))
                     .when(e.draft.theme.colors.contains_key(key), |d| {
@@ -633,7 +627,7 @@ impl Session {
                 .flex()
                 .flex_none()
                 .h(px(30.))
-                .rounded(p.round())
+                .rounded(p.round_button())
                 .bg(p.titlebar)
                 .children(controls),
         );
@@ -664,7 +658,11 @@ impl Session {
             .overflow_hidden()
             .when(
                 !cfg!(windows) && !window.is_maximized() && !window.is_fullscreen(),
-                |root| root.rounded(p.round_card()).border_1().border_color(p.line),
+                |root| {
+                    root.rounded(p.round_card())
+                        .border_1()
+                        .border_color(p.rim())
+                },
             )
             .bg(gpui::rgb(0x0c0e12))
             .text_color(p.text)

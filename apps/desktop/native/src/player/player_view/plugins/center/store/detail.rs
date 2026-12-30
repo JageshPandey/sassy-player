@@ -200,7 +200,11 @@ impl PlayerView {
                     .rounded(p.round_small())
                     .overflow_hidden()
                     .border_2()
-                    .border_color(if store.gallery == n { p.accent } else { p.line })
+                    .border_color(if store.gallery == n {
+                        p.accent
+                    } else {
+                        p.rim()
+                    })
                     .hover(move |s| s.border_color(p.accent_border))
                     .cursor_pointer()
                     .on_click(cx.listener(move |v, _, _, cx| {

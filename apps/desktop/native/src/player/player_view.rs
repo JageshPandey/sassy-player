@@ -2541,7 +2541,7 @@ fn caption_strip(palette: Palette, top: f32, window: &Window) -> Div {
         .right(px(24.))
         .h(px(30.))
         .flex()
-        .rounded(palette.round())
+        .rounded(palette.round_button())
         .overflow_hidden()
         .map(|panel| super::widgets::chrome_fill(panel, palette.titlebar, window))
         .occlude()

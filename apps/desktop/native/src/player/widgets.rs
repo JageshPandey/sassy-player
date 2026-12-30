@@ -117,10 +117,8 @@ impl Render for Tooltip {
                         .px(px(space::XS))
                         .min_w(px(18.))
                         .text_center()
-                        .rounded(px(4.))
-                        .bg(p.control)
-                        .border_1()
-                        .border_color(p.line)
+                        .rounded(px(5.))
+                        .bg(p.hover)
                         .text_size(px(text::TINY))
                         .line_height(px(16.))
                         .text_color(p.muted)
@@ -132,13 +130,13 @@ impl Render for Tooltip {
             .items_center()
             .gap(px(space::S))
             .max_w(px(470.))
-            .rounded(p.round_small())
+            .rounded(p.round())
             .bg(self.palette.tooltip)
             .border(px(self.palette.border))
-            .border_color(self.palette.line)
+            .border_color(self.palette.rim())
             .shadow(self.palette.elevation())
-            .px_2()
-            .py_1()
+            .px(px(10.))
+            .py(px(5.))
             .text_color(self.palette.text)
             .text_size(px(12.))
             .child(div().min_w_0().child(self.label.clone()))
@@ -250,6 +248,9 @@ fn slider_with(
     } else {
         0.
     };
+    // On a page the line is stronger and its empty part steps back.
+    let calm = growth.is_none() && !matches!(kind, "volume" | "seek");
+    let line = palette.track + if calm { 2. } else { 0. };
     // The knob grows out of the line together with it.
     let knob = palette.knob * growth.map_or(1., |growth| 0.35 + 0.65 * growth);
     let bounds: Rc<Cell<Bounds<Pixels>>> = Rc::default();
@@ -267,14 +268,16 @@ fn slider_with(
             div()
                 .relative()
                 .w_full()
-                .h(px(palette.track + SEEK_GROWTH * growth.unwrap_or(0.)))
+                .h(px(line + SEEK_GROWTH * growth.unwrap_or(0.)))
                 .rounded_full()
                 .bg(Rgba {
-                    a: 0.3,
+                    a: if calm { 0.16 } else { 0.3 },
                     ..palette.text
                 })
                 .when(growth.is_none(), |track| {
-                    track.group_hover(kind, move |track| track.h(px(palette.track + 3.)))
+                    track.group_hover(kind, move |track| {
+                        track.h(px(line + if calm { 1. } else { 3. }))
+                    })
                 })
                 .flex()
                 .items_center()
@@ -501,21 +504,9 @@ pub(super) fn page_header(title: impl IntoElement, palette: Palette) -> Div {
         )
 }
 
-/// Rows in one card, separated by fine lines as wide as the text.
+/// Rows of one group, as wide as the page.
 pub(super) fn row_group(rows: Vec<gpui::AnyElement>, palette: Palette) -> Div {
-    let last = rows.len().saturating_sub(1);
-    let mut group = style::raised(div(), palette)
-        .flex()
-        .flex_col()
-        .w_full()
-        .overflow_hidden();
-    for (index, row) in rows.into_iter().enumerate() {
-        group = group.child(row);
-        if index < last {
-            group = group.child(style::divider(palette));
-        }
-    }
-    group
+    style::tiles(rows, palette)
 }
 
 pub(super) fn card(palette: Palette) -> Div {
@@ -523,7 +514,7 @@ pub(super) fn card(palette: Palette) -> Div {
         .flex()
         .flex_col()
         .gap(px(space::L))
-        .p(px(space::L))
+        .p(px(space::XL - 4.))
 }
 
 #[test]

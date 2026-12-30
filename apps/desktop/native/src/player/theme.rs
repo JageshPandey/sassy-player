@@ -248,13 +248,14 @@ impl Palette {
         if self.shadow == 0. {
             return Vec::new();
         }
-        vec![gpui::BoxShadow {
-            inset: false,
-            offset: gpui::point(px(0.), px(self.shadow * 0.33)),
-            blur_radius: px(self.shadow),
-            spread_radius: px(0.),
-            color: rgba(0x0000004d).into(),
-        }]
+        // A wide soft shadow for the height and a close one for the contact.
+        let layer = |drop: f32, blur: f32, color: u32| {
+            gpui::BoxShadow::new(px(0.), px(drop), rgba(color).into()).blur_radius(px(blur))
+        };
+        vec![
+            layer(self.shadow * 0.5, self.shadow * 1.5, 0x00000047),
+            layer(1., self.shadow * 0.16, 0x0000002e),
+        ]
     }
 
     /// The row of a list that is chosen: neutral, the accent is for actions.
@@ -282,11 +283,11 @@ impl Palette {
                 .unwrap_or(v)
         };
         let accent = color("--accent", 0xff2929ff);
-        let panel = color("--panel", 0x0f0e13b8);
-        let strong = color("--panel-strong", 0x0f0e13f0);
+        let panel = color("--panel", 0x101012b8);
+        let strong = color("--panel-strong", 0x101012f0);
         let control = color("--control", 0xffffff14);
-        let surface = color("--surface", 0x0b0a0eff);
-        let text = color("--text", 0xf5f3f7ff);
+        let surface = color("--surface", 0x0c0c0dff);
+        let text = color("--text", 0xf4f4f5ff);
         let transport = Rgba {
             a: metric("transportOpacity", transport_opacity.clamp(0., 1.) as f32),
             ..custom("--transport").unwrap_or(strong)
@@ -300,7 +301,11 @@ impl Palette {
             warning: color("--warning", 0xf8b961ff),
             success: color("--success", 0x59c79aff),
             progress: custom("--progress").unwrap_or(accent),
-            thumb: custom("--thumb").unwrap_or(text),
+            thumb: custom("--thumb").unwrap_or(if luminance(surface) > 0.4 {
+                rgba(0xffffffff)
+            } else {
+                text
+            }),
             volume: custom("--volume").unwrap_or(accent),
             sidebar: custom("--sidebar").unwrap_or(surface),
             // On a light page a group is white paper, on a dark one it glows a little.
@@ -308,7 +313,7 @@ impl Palette {
                 rgba(0xffffffd9)
             } else {
                 Rgba {
-                    a: control.a * 0.55,
+                    a: control.a * 0.7,
                     ..control
                 }
             }),
@@ -342,8 +347,8 @@ impl Palette {
             },
             transport,
             text,
-            muted: color("--muted", 0xb9b4c0ff),
-            faint: color("--faint", 0x928c9bff),
+            muted: color("--muted", 0xb5b4b9ff),
+            faint: color("--faint", 0x8f8e95ff),
             accent,
             brand: accent,
             accent_soft: Rgba { a: 0.16, ..accent },

@@ -57,16 +57,20 @@ once. So there are no black bars and no late picture.
 One file holds the design: `apps/desktop/native/src/player/style.rs`. Every screen uses it.
 
 - **Main button** (`primary`): the one main action of a view. Filled with the accent color.
-- **Normal button** (`secondary`): every other action.
+- **Normal button** (`secondary`): every other action. A soft tone, no outline.
 - **Quiet button** (`quiet`, `icon_button`): actions that should not draw attention.
-- **Choice** (`chip`, `segment`): one of several options. The chosen one is filled with the
-  text color, never with the accent color. So a choice never looks like an action.
+- **Choice** (`chip`, `segment`): one of several options. The chosen `chip` is filled with the
+  text color, the chosen `segment` is a raised part of its track. Neither uses the accent color,
+  so a choice never looks like an action.
 - **Switch** (`Toggle` in `player_view/controls.rs`): the only on and off switch.
-- **Line** (`divider`, `rule_top`, `rule_bottom`): an engraved line, one dark and one light edge.
-- **Group** (`raised`): a section of settings. It lies on the page (`sheet`), and the page lies on
-  the window frame (`frame`), like in other Windows apps.
+- **Group** (`tiles`, `raised`): a section of settings. Its tone sets it apart, not an outline.
+  Rows are tiles with a small gap in place of a line. The group lies on the page (`sheet`), and
+  the page floats in the window frame (`frame`).
+- **Edge** (`rim`): only for panels and menus that float over the picture.
+- **Line** (`hairline`, `rule_top`, `rule_bottom`): one quiet line, where space is not enough.
 
-Buttons are 32 high. Distances are 4, 8, 12, 16 or 24. Corners follow the theme. Take colors
+Buttons are 32 high and round at the ends. They tighten their corners while they are held.
+Distances are 4, 8, 12, 16 or 24. Corners follow the theme. Take colors
 from the palette only, so every theme and the Theme Designer keep working.
 
 ## Names that stay the same

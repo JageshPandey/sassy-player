@@ -35,7 +35,7 @@ impl PlayerView {
             .absolute()
             .rounded(self.palette.round_panel())
             .border_1()
-            .border_color(self.palette.line)
+            .border_color(self.palette.rim())
             // GPUI paints the shadow under the entire fill. It would darken
             // translucent video overlays even at zero background opacity.
             .map(|panel| {
@@ -110,7 +110,7 @@ impl PlayerView {
             .max_h(height)
             .rounded(palette.round_card())
             .border_1()
-            .border_color(palette.line)
+            .border_color(palette.rim())
             .bg(palette.menu)
             .p_1()
             .occlude()
@@ -440,7 +440,7 @@ impl PlayerView {
             .gap_3()
             .children(self.track_plugin_controls(cx))
             .child(lists)
-            .child(super::style::groove(palette))
+            .child(super::style::hairline(palette))
             .child(
                 div()
                     .flex()
@@ -471,7 +471,7 @@ impl PlayerView {
                     .rounded(palette.round_panel())
                     .bg(palette.surface)
                     .border_1()
-                    .border_color(palette.line)
+                    .border_color(palette.rim())
                     .p_5()
                     .flex()
                     .flex_col()

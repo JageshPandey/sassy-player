@@ -146,7 +146,7 @@ impl PlayerView {
                         ..palette.surface
                     })
                     .border_1()
-                    .border_color(palette.line)
+                    .border_color(palette.rim())
                     .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
                     .child(header)
                     .child(self.quick_address_bar(window, cx))
@@ -211,12 +211,12 @@ impl PlayerView {
             .my_2()
             .pl_3()
             .pr_1()
-            .rounded(palette.round())
+            .rounded(palette.round_card())
             .border_1()
             .border_color(if search.input.read(cx).is_focused(window) {
                 palette.accent_border
             } else {
-                palette.line
+                gpui::transparent_black().into()
             })
             .bg(palette.control)
             .child(icon("search", palette.muted, 16.))

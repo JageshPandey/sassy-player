@@ -105,10 +105,11 @@ impl PlayerView {
             } else if focused {
                 p.accent
             } else {
-                p.line
+                gpui::transparent_black().into()
             })
-            .rounded(p.round())
-            .hover(move |s| s.border_color(p.focus))
+            .rounded(p.round_button())
+            .px_1()
+            .hover(move |s| s.bg(p.hover))
             .child(input_field(input, Some(self.ui.label(placeholder)), p, cx))
     }
 

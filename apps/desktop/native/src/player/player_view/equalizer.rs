@@ -554,7 +554,7 @@ impl PlayerView {
                     .child(toggle),
             )
             .children(self.equalizer.clone())
-            .child(div().flex().flex_wrap().gap(px(8.)).children(presets))
+            .child(div().flex().flex_wrap().gap(px(4.)).children(presets))
             .when_some(self.ui.sound_format.clone(), |body, format| {
                 body.child(
                     div()

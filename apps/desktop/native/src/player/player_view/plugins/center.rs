@@ -833,9 +833,7 @@ impl PlayerView {
                     .gap_2()
                     .p_4()
                     .rounded(p.round_card())
-                    .border_1()
-                    .border_color(p.line)
-                    .bg(p.control)
+                    .bg(p.group())
                     .child(
                         div()
                             .text_size(px(13.))

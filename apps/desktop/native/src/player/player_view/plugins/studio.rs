@@ -2144,9 +2144,13 @@ impl PlayerView {
                                 .flex()
                                 .items_center()
                                 .bg(p.strong)
-                                .rounded(p.round())
+                                .rounded(p.round_button())
                                 .border_1()
-                                .border_color(if input.invalid { p.danger } else { p.line })
+                                .border_color(if input.invalid {
+                                    p.danger
+                                } else {
+                                    gpui::transparent_black().into()
+                                })
                                 .px_1()
                                 .child(input_field(
                                     &input.field,
@@ -2179,8 +2183,6 @@ impl PlayerView {
                 .flex_col()
                 .gap_2()
                 .rounded(p.round_card())
-                .border_1()
-                .border_color(p.line)
                 .p_3()
                 .child(
                     div()
@@ -2426,7 +2428,7 @@ impl PlayerView {
             .p_3()
             .bg(p.card)
             .border_1()
-            .border_color(p.line)
+            .border_color(p.rim())
             .rounded(p.round_panel())
             .child(self.studio_menu("target", false, running, cx))
             .child(row().child(button(
@@ -2497,7 +2499,7 @@ impl PlayerView {
                                 .items_center()
                                 .min_w_0()
                                 .h(px(32.))
-                                .rounded(p.round())
+                                .rounded(p.round_button())
                                 .bg(p.strong)
                                 .border_1()
                                 .border_color(
@@ -2510,7 +2512,7 @@ impl PlayerView {
                                     {
                                         p.danger
                                     } else {
-                                        p.line
+                                        p.rim()
                                     },
                                 )
                                 .px_1()

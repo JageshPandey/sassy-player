@@ -590,7 +590,7 @@ impl PlayerView {
                     .max_h((size.height - px(36.)).max(px(0.)).min(px(620.)))
                     .bg(p.surface)
                     .border_1()
-                    .border_color(p.line)
+                    .border_color(p.rim())
                     .rounded(p.round_panel())
                     .child(header)
                     .child(list)

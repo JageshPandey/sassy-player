@@ -1,4 +1,5 @@
 use super::*;
+use crate::player::player_view::controls::Toggle;
 use crate::player::theme::catalog::{Choice, tokens};
 use sassy_plugin_sdk::theme::{Appearance, ThemeKind};
 
@@ -111,14 +112,34 @@ impl PlayerView {
         } else {
             "system".into()
         };
-        let mut bar = div()
+        let bar = div()
             .flex()
             .flex_wrap()
             .gap_2()
             .items_center()
             .child(heading(ui.label("search.themes"), p))
             .child(div().flex_1())
-            .child(change("system", tr("system"), system, follow));
+            .child(
+                div()
+                    .flex()
+                    .items_center()
+                    .gap(px(10.))
+                    .mr_2()
+                    .text_size(px(13.))
+                    .child(tr("system"))
+                    .child(Toggle::new(
+                        "design-system",
+                        tr("system"),
+                        system,
+                        p,
+                        cx,
+                        move |v, _, window, cx| {
+                            v.send_in_window("themeChoice", json!(follow), window, cx);
+                        },
+                    )),
+            );
+        // The buttons stay together when a narrow page breaks the line.
+        let mut tools = div().flex().gap_2();
         for (label, intent) in [
             ("designer", "themeDesigner"),
             ("market", "themeMarket"),
@@ -127,7 +148,7 @@ impl PlayerView {
             if intent == "themeMarket" && !self.has_plugin_store() {
                 continue;
             }
-            bar = bar.child(command(
+            tools = tools.child(command(
                 secondary(item_id("open", label), tr(label), p),
                 intent,
                 Value::Null,
@@ -135,6 +156,7 @@ impl PlayerView {
                 cx,
             ));
         }
+        let bar = bar.child(tools);
         let cards = div().flex().flex_wrap().gap_3().children(
             ui.themes
                 .iter()
@@ -161,12 +183,10 @@ impl PlayerView {
                         div()
                             .id(item_id("theme", &t.id))
                             .w(px(178.))
-                            .rounded(p.round())
-                            .p_1()
-                            .border_1()
-                            .border_color(if active { p.accent } else { p.line })
-                            .bg(p.control)
-                            .hover(move |s| s.border_color(if active { p.accent } else { p.faint }))
+                            .rounded(p.round_card())
+                            .p(px(6.))
+                            .when(active, |d| d.bg(p.selected_control()))
+                            .hover(move |s| s.bg(if active { p.pressed } else { p.hover }))
                             .flex()
                             .flex_col()
                             .gap_1()
@@ -192,7 +212,18 @@ impl PlayerView {
                                     } else {
                                         "dark"
                                     })))
-                                    .when(active, |d| d.child(icon("check", p.accent, 12.))),
+                                    .when(active, |d| {
+                                        d.child(
+                                            div()
+                                                .flex()
+                                                .items_center()
+                                                .justify_center()
+                                                .size(px(16.))
+                                                .rounded_full()
+                                                .bg(p.accent)
+                                                .child(icon("check", p.on_accent, 11.)),
+                                        )
+                                    }),
                             ),
                         "themeChoice",
                         json!(choice),

@@ -31,7 +31,7 @@ impl PlayerView {
                 .pl_3()
                 .rounded(p.round_card())
                 .border_1()
-                .border_color(p.line)
+                .border_color(p.rim())
                 .bg(p.surface)
                 .occlude()
                 .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())

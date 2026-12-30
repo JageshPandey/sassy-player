@@ -16,9 +16,9 @@ use crate::{
     text::{self, Text},
 };
 
-const TEXT: u32 = 0xf5f3f7;
-const MUTED: u32 = 0xb9b4c0;
-const FAINT: u32 = 0x827c8c;
+const TEXT: u32 = 0xf4f4f5;
+const MUTED: u32 = 0xb5b4b9;
+const FAINT: u32 = 0x85848b;
 const EDGE: f32 = 56.;
 /// The logo rests here before and after the work.
 const REST: gpui::Point<f32> = gpui::Point { x: 672., y: 214. };
@@ -418,7 +418,7 @@ impl Setup {
                             .id("thumbnails")
                             .mt(px(8.))
                             .cursor_pointer()
-                            .hover(|el| el.bg(rgb(0x211f27)))
+                            .hover(|el| el.bg(rgb(0x232325)))
                             .child(label(&text.thumbnails, &text.thumbnails_hint))
                             .child(switch(self.plan.thumbnails))
                             .on_click(cx.listener(|view, _, _, cx| {
@@ -602,10 +602,8 @@ fn card() -> Div {
         .flex()
         .items_center()
         .gap(px(14.))
-        .rounded(px(14.))
-        .border_1()
-        .border_color(rgba(0xffffff14))
-        .bg(rgb(0x18171d))
+        .rounded(px(16.))
+        .bg(rgb(0x1a1a1b))
 }
 
 fn label(title: &str, more: &str) -> Div {
@@ -708,7 +706,7 @@ impl Render for Setup {
             .size_full()
             .relative()
             .overflow_hidden()
-            .bg(rgb(0x0b0a0e))
+            .bg(rgb(0x0c0c0d))
             .font_family("Segoe UI")
             .track_focus(&self.focus)
             .on_key_down(cx.listener(Self::key))

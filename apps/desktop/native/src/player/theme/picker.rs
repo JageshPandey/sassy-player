@@ -312,7 +312,7 @@ impl PlayerView {
                             .rounded(p.round_small())
                             .overflow_hidden()
                             .border_1()
-                            .border_color(p.line)
+                            .border_color(p.rim())
                             .children(
                                 [current, c].map(|color| div().w(px(28.)).h(px(26.)).bg(color)),
                             ),
@@ -349,7 +349,7 @@ impl PlayerView {
                     .bg(color)
                     .cursor_pointer()
                     .border_1()
-                    .border_color(if packed(color) == n { p.text } else { p.line })
+                    .border_color(if packed(color) == n { p.text } else { p.rim() })
                     .hover(move |s| s.border_color(p.text))
                     .active(|s| s.opacity(0.8));
                 crate::player::style::focusable(swatch, p).on_click(cx.listener(

@@ -196,7 +196,7 @@ impl PlayerView {
             .text_size(px(12.))
             .bg(p.surface)
             .border_1()
-            .border_color(p.line)
+            .border_color(p.rim())
             .when(!folded, |el| el.rounded_b(px(10.)))
             .occlude()
             .on_mouse_down(

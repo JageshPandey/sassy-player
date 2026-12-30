@@ -59,17 +59,39 @@ impl Palette {
     pub(super) fn round_small(self) -> Pixels {
         px((self.radius * 0.6).min(INNER / 2.))
     }
-    /// Buttons, fields and rows of a list.
+    /// Rows of a list and small tiles.
     pub(super) fn round(self) -> Pixels {
-        px((self.radius * 0.8).min(CONTROL / 2.))
+        px(self.radius.min(CONTROL / 2.))
     }
-    /// Cards and menus.
+    /// Buttons, chips and fields. With the usual radius they are capsules.
+    pub(super) fn round_button(self) -> Pixels {
+        px((self.radius * 1.8).min(CONTROL / 2.))
+    }
+    /// A held button tightens its corners, so it feels soft under the pointer.
+    pub(super) fn round_pressed(self) -> Pixels {
+        px((self.radius * 0.9).min(CONTROL / 2.))
+    }
+    /// Cards and menus. A menu keeps the same gap around the corner of its rows.
     pub(super) fn round_card(self) -> Pixels {
-        px(self.radius * 1.2)
+        px(self.radius * 1.6)
     }
     /// Panels and dialogs that float over the picture.
     pub(super) fn round_panel(self) -> Pixels {
-        px(self.radius * 1.6)
+        px(self.radius * 2.)
+    }
+
+    /// The edge of something that floats: it catches a little light, no more.
+    /// Surfaces that lie on a page have no edge at all, their tone is enough.
+    pub(super) fn rim(self) -> Rgba {
+        Rgba {
+            a: self.line.a * 0.55,
+            ..self.line
+        }
+    }
+
+    /// The fill of a group on a page.
+    pub(super) fn group(self) -> Rgba {
+        over(self.card, self.sheet())
     }
 
     pub(super) fn is_light(self) -> bool {
@@ -79,11 +101,7 @@ impl Palette {
     /// The frame of a window: its title bar and its menu at the side.
     pub(super) fn frame(self) -> Rgba {
         if self.is_light() {
-            let shade = Rgba {
-                a: 0.045,
-                ..self.text
-            };
-            over(shade, self.surface)
+            self.shaded(0.06)
         } else {
             self.surface
         }
@@ -91,15 +109,30 @@ impl Palette {
 
     /// The page that lies on the frame, a little closer to the eye.
     pub(super) fn sheet(self) -> Rgba {
-        if self.is_light() {
-            self.surface
-        } else {
-            let light = Rgba {
-                a: 0.045,
+        // On a light page the white groups need a little shade behind them.
+        self.shaded(if self.is_light() { 0.025 } else { 0.045 })
+    }
+
+    fn shaded(self, amount: f32) -> Rgba {
+        over(
+            Rgba {
+                a: amount,
                 ..self.text
-            };
-            over(light, self.surface)
-        }
+            },
+            self.surface,
+        )
+    }
+
+    /// The chosen part of a track: a soft raised thumb.
+    fn thumb_fill(self) -> Rgba {
+        self.selected.unwrap_or(if self.is_light() {
+            gpui::rgba(0xffffffff)
+        } else {
+            Rgba {
+                a: 0.18,
+                ..self.text
+            }
+        })
     }
 
     /// A selected choice: the text colour as fill. It reads without any colour.
@@ -175,7 +208,7 @@ fn control_ringed(id: impl Into<ElementId>, p: Palette, edge: Rgba) -> Stateful<
             .items_center()
             .justify_center()
             .h(px(CONTROL))
-            .rounded(p.round())
+            .rounded(p.round_button())
             .border_1()
             .border_color(transparent_black())
             .whitespace_nowrap()
@@ -189,7 +222,7 @@ fn worded(id: impl Into<ElementId>, label: impl IntoElement, p: Palette) -> Stat
 }
 
 fn with_words(el: Stateful<Div>, label: impl IntoElement) -> Stateful<Div> {
-    el.px(px(space::M))
+    el.px(px(space::L - 2.))
         .gap(px(space::S))
         .text_size(px(text::BODY))
         .child(label)
@@ -217,7 +250,7 @@ pub(super) fn primary(
         .bg(p.accent)
         .text_color(p.on_accent)
         .hover(move |s| s.bg(hover))
-        .active(move |s| s.bg(pressed))
+        .active(move |s| s.bg(pressed).rounded(p.round_pressed()))
 }
 
 /// The main action if `main`, any other action if not.
@@ -234,7 +267,7 @@ pub(super) fn action_button(
     }
 }
 
-/// Any other action.
+/// Any other action: a soft tone without an outline.
 pub(super) fn secondary(
     id: impl Into<ElementId>,
     label: impl IntoElement,
@@ -242,10 +275,9 @@ pub(super) fn secondary(
 ) -> Stateful<Div> {
     worded(id, label, p)
         .bg(p.control)
-        .border_color(p.line)
         .text_color(p.text)
         .hover(move |s| s.bg(p.hover))
-        .active(move |s| s.bg(p.pressed))
+        .active(move |s| s.bg(p.pressed).rounded(p.round_pressed()))
 }
 
 /// An action that should not draw attention.
@@ -257,7 +289,7 @@ pub(super) fn quiet(
     worded(id, label, p)
         .text_color(p.text)
         .hover(move |s| s.bg(p.hover))
-        .active(move |s| s.bg(p.pressed))
+        .active(move |s| s.bg(p.pressed).rounded(p.round_pressed()))
 }
 
 /// A quiet button that is only a symbol. `on` is for something that is running
@@ -276,7 +308,7 @@ pub(super) fn icon_button_box(id: impl Into<ElementId>, p: Palette, on: bool) ->
         .w(px(CONTROL))
         .map(|el| if on { el.bg(p.accent_soft) } else { el })
         .hover(move |s| s.bg(if on { p.accent_muted } else { p.hover }))
-        .active(move |s| s.bg(p.pressed))
+        .active(move |s| s.bg(p.pressed).rounded(p.round_pressed()))
 }
 
 /// Hover and pressed state for special shapes, such as window buttons and tiles.
@@ -297,20 +329,10 @@ pub(super) fn chip(
     p: Palette,
     selected: bool,
 ) -> Stateful<Div> {
-    choose(
-        worded(id, label, p)
-            .rounded_full()
-            .border_color(if selected {
-                transparent_black().into()
-            } else {
-                p.line
-            }),
-        p,
-        selected,
-    )
+    choose(worded(id, label, p).bg(p.control), p, selected)
 }
 
-/// The look of a choice, shared by chips and segments.
+/// The look of a choice.
 fn choose(el: Stateful<Div>, p: Palette, selected: bool) -> Stateful<Div> {
     if !selected {
         return el
@@ -336,7 +358,7 @@ pub(super) fn segments(p: Palette) -> Div {
         .items_center()
         .gap(px(2.))
         .p(px(2.))
-        .rounded(p.round())
+        .rounded(p.round_button())
         .bg(p.control)
 }
 
@@ -347,17 +369,32 @@ pub(super) fn segment(
     p: Palette,
     selected: bool,
 ) -> Stateful<Div> {
-    choose(
-        control(id, p)
-            .h(px(CONTROL - 4.))
-            .min_w(px(CONTROL))
-            .px(px(space::S))
-            .rounded(p.round_small())
-            .text_size(px(text::BODY))
-            .child(label),
-        p,
-        selected,
-    )
+    let part = control(id, p)
+        .h(px(CONTROL - 4.))
+        .min_w(px(CONTROL))
+        .px(px(space::M))
+        .rounded(p.round_button())
+        .text_size(px(text::BODY))
+        .child(label);
+    if !selected {
+        return part
+            .text_color(p.muted)
+            .hover(move |s| s.bg(p.control).text_color(p.text));
+    }
+    let shade = Rgba {
+        a: 0.14,
+        ..gpui::rgba(0x000000ff)
+    };
+    part.bg(p.thumb_fill())
+        .text_color(if p.selected.is_some() {
+            p.on_chosen()
+        } else {
+            p.text
+        })
+        .aria_selected(true)
+        .shadow(vec![
+            gpui::BoxShadow::new(px(0.), px(1.), shade.into()).blur_radius(px(3.)),
+        ])
 }
 
 /// A row that can be pressed, in a menu or a list.
@@ -382,64 +419,63 @@ pub(super) fn row(id: impl Into<ElementId>, p: Palette, active: bool) -> Statefu
                     el
                 }
             })
-            .hover(move |s| s.bg(if active { p.pressed } else { p.hover }))
+            // Weaker than a chosen row, so the two never look alike.
+            .hover(move |s| s.bg(if active { p.pressed } else { p.control }))
             .active(move |s| s.bg(p.pressed)),
         p,
     )
 }
 
-/// An engraved line: a dark edge with a light one below it. The theme's line
-/// colour is one of the two, so the Theme Designer reaches it.
-pub(super) fn groove(p: Palette) -> Div {
-    let (upper, lower) = if p.is_light() {
-        (p.line, gpui::rgba(0xffffffcc))
-    } else {
-        (gpui::rgba(0x00000073), p.line)
-    };
-    div()
-        .flex()
-        .flex_col()
-        .flex_none()
-        .h(px(2.))
-        .child(div().h(px(1.)).bg(upper))
-        .child(div().h(px(1.)).bg(lower))
-}
-
-/// The line between rows. It keeps the same distance on both sides.
-pub(super) fn divider(p: Palette) -> Div {
-    groove(p).mx(px(space::L))
+/// A quiet line for the few places where space alone does not separate enough.
+pub(super) fn hairline(p: Palette) -> Div {
+    div().flex_none().h(px(1.)).bg(p.rim())
 }
 
 /// The line between groups of a menu.
 pub(super) fn menu_divider(p: Palette) -> Div {
-    groove(p).mx(px(space::S)).my(px(space::XS))
+    hairline(p).mx(px(space::M)).my(px(space::XS + 1.))
 }
 
-/// Engraves the upper edge of a footer or a lower section.
+/// Marks the upper edge of a footer or a lower section.
 pub(super) fn rule_top<E: Styled + ParentElement>(el: E, p: Palette) -> E {
     el.relative()
-        .child(groove(p).absolute().top_0().left_0().right_0())
+        .child(hairline(p).absolute().top_0().left_0().right_0())
 }
 
-/// Engraves the lower edge of a header.
+/// Marks the lower edge of a header.
 pub(super) fn rule_bottom<E: Styled + ParentElement>(el: E, p: Palette) -> E {
     el.relative()
-        .child(groove(p).absolute().bottom_0().left_0().right_0())
+        .child(hairline(p).absolute().bottom_0().left_0().right_0())
 }
 
-/// A raised group of settings: a soft fill, a thin edge and light from above.
+/// A group on a page. Its tone sets it apart, without a line around it.
 pub(super) fn raised(el: Div, p: Palette) -> Div {
-    let glow = gpui::rgba(if p.is_light() { 0xffffffe6 } else { 0xffffff0d });
-    el.rounded(p.round_card())
-        .bg(over(p.card, p.sheet()))
-        .border_1()
-        .border_color(Rgba {
-            a: p.line.a * 0.8,
-            ..p.line
-        })
-        .shadow(vec![
-            gpui::BoxShadow::new(px(0.), px(1.), glow.into()).inset(),
-        ])
+    el.rounded(p.round_card()).bg(p.group())
+}
+
+/// The space between two rows of a group. It takes the place of a line.
+const SEAM: f32 = 2.;
+
+/// Rows that belong together: soft tiles close to each other. Only the outer
+/// corners of the group are wide.
+pub(super) fn tiles(rows: Vec<gpui::AnyElement>, p: Palette) -> Div {
+    let last = rows.len().saturating_sub(1);
+    let (outer, inner) = (p.round_card(), px((p.radius * 0.5).min(6.)));
+    div()
+        .flex()
+        .flex_col()
+        .w_full()
+        .gap(px(SEAM))
+        .children(rows.into_iter().enumerate().map(|(index, row)| {
+            div()
+                .w_full()
+                .flex_none()
+                .overflow_hidden()
+                .bg(p.group())
+                .rounded_t(if index == 0 { outer } else { inner })
+                .rounded_b(if index == last { outer } else { inner })
+                .child(row)
+        }))
 }
 
 #[cfg(test)]
@@ -482,7 +518,7 @@ mod tests {
             assert!(contrast(p.on_accent, p.accent) > 3.);
             assert_ne!(chosen, p.accent);
             // The page stands out from the frame, and its text stays readable.
-            let group = over(p.card, p.sheet());
+            let group = p.group();
             assert_ne!(p.sheet(), p.frame());
             assert_ne!(group, p.sheet());
             for ground in [p.frame(), p.sheet(), group] {
@@ -494,7 +530,8 @@ mod tests {
     #[test]
     fn corners_grow_with_the_theme_but_never_past_half_the_height() {
         let mut p = Palette::new(None, 0.6, 0.9);
-        assert_eq!(p.round(), px(8.));
+        assert_eq!(p.round(), px(10.));
+        assert_eq!(p.round_button(), px(CONTROL / 2.));
         p.radius = 40.;
         assert_eq!(p.round(), px(CONTROL / 2.));
         assert_eq!(p.round_small(), px(INNER / 2.));

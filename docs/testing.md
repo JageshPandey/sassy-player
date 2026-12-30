@@ -34,6 +34,9 @@ $env:SASSY_PLAYER_WINDOWS_SMOKE_PROFILE = "my-test"
 - Press `Ctrl+P` and drag every edge and corner of the small window. The
   picture must keep its shape, with no black bars.
 - Turn the mouse wheel. Only the volume message appears at the top.
+- Let the controls hide, then use shortcuts, in a window and in full screen. The title bar and the
+  controls stay hidden. They come back when the mouse moves.
+- Click a playlist entry, close the playlist and press a shortcut. It must still work.
 - Rest the mouse on the speaker. The line slides out sideways, also in the small
   window.
 - Press `K` twice. The video pauses and plays. Press `Up` and `Down` for volume.

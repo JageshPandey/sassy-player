@@ -396,9 +396,13 @@ impl PlayerView {
                         .min_w_0()
                         .h(px(32.))
                         .px_2()
-                        .rounded(p.round())
+                        .rounded(p.round_button())
                         .border_1()
-                        .border_color(if open { p.accent } else { p.line })
+                        .border_color(if open {
+                            p.accent
+                        } else {
+                            gpui::transparent_black().into()
+                        })
                         .bg(p.control)
                         .child(
                             div()
@@ -502,7 +506,7 @@ impl PlayerView {
                 .items_center()
                 .h(px(30.))
                 .w(px(120.))
-                .rounded(p.round())
+                .rounded(p.round_button())
                 .border_1()
                 .border_color(if valid { p.accent } else { p.danger })
                 .on_key_down(cx.listener(move |v, e: &KeyDownEvent, window, cx| {
@@ -686,7 +690,11 @@ impl PlayerView {
                                         .h_full()
                                         .rounded(p.round_card())
                                         .border_1()
-                                        .border_color(if active { p.accent } else { p.line })
+                                        .border_color(if active {
+                                            p.accent
+                                        } else {
+                                            gpui::transparent_black().into()
+                                        })
                                         .bg(if active {
                                             p.selected_control()
                                         } else {

@@ -76,7 +76,7 @@ impl FormView<'_, '_> {
                     } else if focus {
                         p.accent
                     } else {
-                        p.line
+                        gpui::transparent_black().into()
                     })
                     .child(input_field(input, None, p, self.cx)),
             );

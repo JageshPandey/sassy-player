@@ -115,7 +115,7 @@ impl PlayerView {
                                     .flex_1()
                                     .min_w_0()
                                     .h(px(32.))
-                                    .rounded(p.round())
+                                    .rounded(p.round_button())
                                     .border_1()
                                     .border_color(p.accent)
                                     .bg(p.input)

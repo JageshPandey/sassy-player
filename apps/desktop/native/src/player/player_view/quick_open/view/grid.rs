@@ -451,7 +451,7 @@ impl PlayerView {
                             .border_color(if selected {
                                 palette.accent_border
                             } else {
-                                palette.line
+                                gpui::transparent_black().into()
                             })
                             .bg(if selected {
                                 palette.selected_control()

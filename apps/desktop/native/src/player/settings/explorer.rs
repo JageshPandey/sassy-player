@@ -374,23 +374,6 @@ impl PlayerView {
                 Action::Format(ext),
                 cx,
             )
-            .px_2()
-            .gap_1()
-            .child(
-                div()
-                    .size(px(13.))
-                    .flex()
-                    .items_center()
-                    .justify_center()
-                    .rounded(palette.round_small().min(px(4.)))
-                    .border_1()
-                    .border_color(palette.faint)
-                    .when(selected, |mark| {
-                        mark.bg(palette.accent)
-                            .border_color(palette.accent)
-                            .child(icon("check", palette.surface, 12.))
-                    }),
-            )
         };
         let Some(status) = status else {
             return button;

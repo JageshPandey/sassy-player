@@ -134,7 +134,7 @@ impl PlayerView {
             .w(px(width))
             .rounded(p.round_card())
             .border_1()
-            .border_color(p.line)
+            .border_color(p.rim())
             .map(|panel| crate::player::widgets::chrome_fill(panel, p.transport, window))
             .p_3()
             .text_color(p.text)

@@ -135,7 +135,7 @@ impl PlayerView {
                         ..palette.surface
                     })
                     .border_1()
-                    .border_color(palette.line)
+                    .border_color(palette.rim())
                     .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
                     .child(header)
                     .child(
@@ -340,8 +340,6 @@ impl PlayerView {
             .flex_col()
             .overflow_hidden()
             .rounded(self.palette.round_card())
-            .border_1()
-            .border_color(self.palette.line)
             .child(
                 div()
                     .px_3()

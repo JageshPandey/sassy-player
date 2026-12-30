@@ -753,7 +753,7 @@ impl PlayerView {
                             .border_color(if snap.audible {
                                 p.accent_border
                             } else {
-                                p.line
+                                p.rim()
                             })
                             .child(
                                 div()
@@ -896,7 +896,7 @@ impl PlayerView {
             // Tint the background alone. Foreground content stays fully legible.
             .bg(if detached { palette.strong } else { background })
             .border_1()
-            .border_color(palette.line)
+            .border_color(palette.rim())
             .text_size(px(13.))
             .text_color(palette.text)
             .occlude()

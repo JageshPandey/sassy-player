@@ -443,10 +443,9 @@ impl PlayerView {
                 .h(px(32.))
                 .flex_none()
                 .min_w_0()
-                .rounded(p.round())
-                .bg(p.surface)
-                .border_1()
-                .border_color(p.line)
+                .rounded(p.round_button())
+                .px_1()
+                .bg(p.control)
                 .child(input_field(input, placeholder, p, cx))
         };
         let timer_row = |input: &Entity<AddressInput>, unit, action| {

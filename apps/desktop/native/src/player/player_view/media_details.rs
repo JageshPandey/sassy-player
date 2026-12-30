@@ -241,7 +241,7 @@ impl Render for Details {
             .gap(px(4.))
             .rounded(p.round())
             .border_1()
-            .border_color(p.line)
+            .border_color(p.rim())
             .bg(p.tooltip)
             .shadow(p.elevation())
             .px_3()

@@ -182,16 +182,11 @@ impl PlayerView {
                 .children(buttons)
                 .when(active.is_some(), |el| {
                     el.child(
-                        div()
-                            .p_2()
-                            .rounded(palette.round())
-                            .border_1()
-                            .border_color(palette.line)
-                            .children(
-                                active
-                                    .and_then(|id| registry.plugin(id))
-                                    .map(|m| self.plugin_form(m, true, cx)),
-                            ),
+                        div().p_2().rounded(palette.round()).children(
+                            active
+                                .and_then(|id| registry.plugin(id))
+                                .map(|m| self.plugin_form(m, true, cx)),
+                        ),
                     )
                 })
                 .when_some(self.plugins.track_notice.as_ref(), |el, error| {

@@ -544,7 +544,7 @@ impl PlayerView {
                     .h((size.height - px(24.)).min(px(696.)))
                     .rounded(palette.round_panel())
                     .border_1()
-                    .border_color(palette.line)
+                    .border_color(palette.rim())
             })
             .when(!inline, |d| d.size_full())
             .child(self.settings_header(count, &columns, window, cx))
@@ -562,10 +562,10 @@ impl PlayerView {
                             .flex()
                             .flex_col()
                             .overflow_hidden()
-                            .rounded_tl(palette.round_panel())
-                            .border_t_1()
-                            .border_l_1()
-                            .border_color(palette.line)
+                            // The page floats in its frame, like a sheet of paper.
+                            .mr_2()
+                            .mb_2()
+                            .rounded(palette.round_panel())
                             .bg(palette.sheet())
                             .child(content)
                             .children(self.restore_notice(cx)),

@@ -182,7 +182,7 @@ impl<'a, 'cx> Cards<'a, 'cx> {
                 .h(px(32.))
                 .max_w_full()
                 .px_3()
-                .rounded(p.round())
+                .rounded(p.round_button())
                 .child(div().min_w_0().truncate().child(if action.is_empty() {
                     self.play_label.clone()
                 } else {
@@ -627,8 +627,6 @@ pub(super) fn choices(
                 .min_w_0()
                 .gap_3()
                 .rounded(p.round_panel())
-                .border_1()
-                .border_color(p.line)
                 .bg(p.control)
                 .when(!compact, |el| el.flex_col().min_h(px(148.)).p_4())
                 .when(compact, |el| el.items_center().p_3())

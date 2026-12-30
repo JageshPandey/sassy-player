@@ -124,14 +124,14 @@ impl PlayerView {
                             .flex_1()
                             .min_w_0()
                             .h(px(32.))
-                            .rounded(palette.round())
+                            .rounded(palette.round_button())
                             .border_1()
                             .border_color(if picker.address_unavailable {
                                 palette.danger
                             } else if picker.address.is_some() {
                                 palette.accent
                             } else {
-                                palette.line
+                                gpui::transparent_black().into()
                             })
                             .bg(palette.control)
                             .overflow_hidden()
@@ -329,7 +329,7 @@ impl PlayerView {
             .gap_1()
             .overflow_y_scroll()
             .border_r_1()
-            .border_color(palette.line)
+            .border_color(palette.rim())
             .bg(palette.control)
             .p_2()
             .child(section("media.quickOpen.locations"))

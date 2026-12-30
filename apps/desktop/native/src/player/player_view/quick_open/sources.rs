@@ -328,7 +328,7 @@ impl PlayerView {
                     .text_size(px(14.))
                     .bg(Rgba { a: 1., ..p.surface })
                     .border_1()
-                    .border_color(p.line)
+                    .border_color(p.rim())
                     .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
                     .child(header)
                     .child(list)

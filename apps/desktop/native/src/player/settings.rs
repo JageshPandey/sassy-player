@@ -204,10 +204,15 @@ impl PlayerView {
         let palette = self.palette;
         let themes = self.theme_settings(cx);
         let two_columns = window.viewport_size().width >= px(1040.);
+        // Open or closed, the chip is only filled while an own colour is in use.
+        let own_accent = ui
+            .accent_override
+            .as_ref()
+            .is_some_and(|color| !ui.accents.contains(color));
         let accents = div()
             .flex()
             .items_center()
-            .gap_2()
+            .gap_1()
             .flex_wrap()
             .child(command(
                 chip(
@@ -299,7 +304,7 @@ impl PlayerView {
                                         "show-color-picker",
                                         ui.label("settings.appearance.custom"),
                                         palette,
-                                        self.accent_expanded,
+                                        own_accent,
                                     )
                                     .flex()
                                     .items_center()
@@ -310,7 +315,7 @@ impl PlayerView {
                                             .rounded_full()
                                             .bg(palette.accent)
                                             .border_1()
-                                            .border_color(palette.line),
+                                            .border_color(palette.rim()),
                                     )
                                     .child(icon(
                                         if self.accent_expanded {
@@ -318,7 +323,11 @@ impl PlayerView {
                                         } else {
                                             "chevronRight"
                                         },
-                                        palette.muted,
+                                        if own_accent {
+                                            palette.on_chosen()
+                                        } else {
+                                            palette.muted
+                                        },
                                         13.,
                                     ))
                                     .cursor_pointer()

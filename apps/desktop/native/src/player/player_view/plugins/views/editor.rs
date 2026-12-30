@@ -823,7 +823,7 @@ impl Editor {
                             .min_w(px(145.))
                             .h(px(32.))
                             .flex()
-                            .rounded(p.round())
+                            .rounded(p.round_button())
                             .bg(p.control)
                             .child(input_field(
                                 &self.address,
@@ -859,7 +859,7 @@ impl Editor {
                                 .min_w(px(160.))
                                 .h(px(32.))
                                 .flex()
-                                .rounded(p.round())
+                                .rounded(p.round_button())
                                 .bg(p.control)
                                 .child(input_field(
                                     &picker.input,

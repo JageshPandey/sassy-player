@@ -394,10 +394,8 @@ impl PlayerView {
                         .flex_none()
                         .rounded(p.round_card())
                         .bg(p.control)
-                        .border_1()
-                        .border_color(p.line)
                         .overflow_hidden()
-                        .hover(move |s| s.bg(p.hover).border_color(p.accent_border))
+                        .hover(move |s| s.bg(p.hover))
                         .cursor_pointer()
                         .on_click(
                             cx.listener(move |v, _, _, cx| v.market_action("detail", &key, cx)),
@@ -500,7 +498,7 @@ impl PlayerView {
                     .id(item_id("market-nav", key))
                     .px_3()
                     .h(px(32.))
-                    .rounded(p.round())
+                    .rounded(p.round_button())
                     .overflow_hidden()
                     .cursor_pointer()
                     .when(active, |el| el.bg(p.selected_control()))
@@ -705,7 +703,7 @@ impl PlayerView {
             .bg(p.surface)
             .when(
                 !cfg!(windows) && !w.is_maximized() && !w.is_fullscreen(),
-                |d| d.rounded(p.round_card()).border_1().border_color(p.line),
+                |d| d.rounded(p.round_card()).border_1().border_color(p.rim()),
             )
             .child(header(
                 w,

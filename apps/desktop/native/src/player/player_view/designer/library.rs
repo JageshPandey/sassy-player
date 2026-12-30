@@ -348,8 +348,6 @@ impl view::View<'_, '_> {
             .gap_2()
             .p_3()
             .rounded(p.round_card())
-            .border_1()
-            .border_color(p.line)
             .bg(p.sidebar)
             .child(filters)
             .child(search);

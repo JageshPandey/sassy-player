@@ -299,7 +299,7 @@ impl PlayerView {
                 ..palette.strong
             })
             .border_1()
-            .border_color(palette.line)
+            .border_color(palette.rim())
             .rounded(palette.round_card())
             .shadow_lg()
             .occlude()

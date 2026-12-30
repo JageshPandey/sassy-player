@@ -144,7 +144,7 @@ impl PlayerView {
                     .rounded(p.round_panel())
                     .bg(p.transport)
                     .border_1()
-                    .border_color(p.line)
+                    .border_color(p.rim())
                     .occlude()
                     .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
                     .child(header)

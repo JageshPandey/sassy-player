@@ -218,7 +218,7 @@ impl PlayerView {
         let panel = div()
             .flex()
             .flex_col()
-            .gap_3()
+            .gap_4()
             .child(
                 page_header(ui.label("center.title"), palette)
                     .child(command(
@@ -300,8 +300,6 @@ impl PlayerView {
                             .overflow_hidden()
                             .rounded(palette.round_card())
                             .bg(palette.strong)
-                            .border_1()
-                            .border_color(palette.line)
                             .child(
                                 self.plugin_summary(plugin, language, enabled, wide, progress, cx),
                             )

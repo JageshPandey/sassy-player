@@ -104,7 +104,7 @@ impl PlayerView {
                 .items_center()
                 .flex_wrap()
                 .gap_2()
-                .px_4()
+                .px_5()
                 .py_3()
                 .child(
                     div()

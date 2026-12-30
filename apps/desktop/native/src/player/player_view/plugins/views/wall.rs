@@ -765,7 +765,7 @@ impl PlayerView {
                 .border_color(if wall.selected == Some(id) {
                     palette.accent
                 } else {
-                    palette.line
+                    palette.rim()
                 })
                 .cursor_pointer()
                 .on_hover(cx.listener(|_, _, _, cx| cx.notify()))

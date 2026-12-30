@@ -234,7 +234,7 @@ impl PlayerView {
             .flex_none()
             .items_center()
             .gap_2()
-            .px_4()
+            .px_5()
             .py_2()
             .min_h(px(if compact {
                 42.
@@ -404,7 +404,7 @@ impl PlayerView {
             .flex()
             .items_center()
             .gap_2()
-            .px_4()
+            .px_5()
             .py_2()
             .text_size(px(13.))
             .flex_none()
