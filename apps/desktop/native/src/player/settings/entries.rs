@@ -440,7 +440,6 @@ impl PlayerView {
         );
         for (id, flag, initial) in [
             ("timelinePreview", ui.timeline_preview, true),
-            ("quietKeyboard", ui.quiet_keyboard, false),
             ("incognito", ui.incognito, false),
         ] {
             native(

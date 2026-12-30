@@ -23,7 +23,7 @@ impl PlayerView {
         json!({"title":title,"recording":self.controller.recording(),"finalizing":self.controller.recording_finalizing(),"wall":self.wall_state(),"mediaGeneration":self.controller.media_generation(),"loaded":ui.loaded,"loading":ui.loading,"playing":ui.playing,
             "position":ui.position,"duration":ui.duration,"volume":ui.volume,"muted":ui.muted,"speed":ui.speed,"loop":ui.loop_mode,
             "tracks":tracks,"queueIndex":ui.queue_index,"queueSize":ui.queue.len(),"subtitleDelay":ui.subtitle_delay,
-            "videoFill":ui.video_fill,"softwareDecode":ui.software_decode,"language":ui.language,"quietKeyboard":ui.quiet_keyboard,
+            "videoFill":ui.video_fill,"softwareDecode":ui.software_decode,"language":ui.language,
             "titlebarOpacity":self.palette.titlebar.a,"transportOpacity":self.palette.transport.a,
             "panelOpacity":self.palette.playback_panel.a,"rememberLayout":ui.layout.enabled,"theme":ui.theme_id,
             "monitorVisible":self.monitor_visible()})
@@ -210,7 +210,7 @@ impl PlayerView {
                     }
                     "speed" if range(0.25, 4.) => key,
                     "subtitleDelay" if ui.loaded && range(-10., 10.) => key,
-                    "videoFill" | "quietKeyboard" | "rememberLayout" if value.is_boolean() => key,
+                    "videoFill" | "rememberLayout" if value.is_boolean() => key,
                     "muted" if value.is_boolean() => {
                         if *value != ui.muted {
                             "toggleMute"

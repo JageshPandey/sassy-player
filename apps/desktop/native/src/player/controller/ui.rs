@@ -21,7 +21,7 @@ use super::{
         ACCENT, AUTO_UPDATE, DEFAULT_TITLEBAR_OPACITY, DEFAULT_TRANSPORT_OPACITY,
         FAVORITE_DIRECTORIES, FAVORITE_MEDIA, HIDE_DELAY, INCOGNITO, LANGUAGE,
         LAST_MEDIA_DIRECTORY, LAST_VERSION, MEDIA_BROWSER_OPTIONS, MOUSE, NATIVE_PLAYBACK_CONTROLS,
-        PLUGIN_PLAYBACK_CONTROLS, QUIET_KEYBOARD, SHORTCUT_EXTRAS, SHORTCUTS, TIMELINE_PREVIEW,
+        PLUGIN_PLAYBACK_CONTROLS, SHORTCUT_EXTRAS, SHORTCUTS, TIMELINE_PREVIEW,
         TIMELINE_PREVIEW_SIZE, TITLEBAR_OPACITY, TRANSPORT_OPACITY, all_chords, default_chords,
         default_extras, encode_extras, load_extras, tidy_extras,
     },
@@ -194,9 +194,6 @@ impl Controller {
         self.ui.mouse = MouseBindings::load(stored.get(MOUSE));
         self.ui.hide_delay = hide_delay(stored.get(HIDE_DELAY).and_then(|s| s.parse().ok()))
             .unwrap_or(DEFAULT_HIDE_DELAY);
-        self.ui.quiet_keyboard = stored
-            .get(QUIET_KEYBOARD)
-            .is_some_and(|value| value == "true");
         self.ui.auto_update = stored.get(AUTO_UPDATE).is_none_or(|value| value != "false");
         let version = env!("CARGO_PKG_VERSION");
         let last = stored.get(LAST_VERSION);
@@ -949,7 +946,7 @@ impl Controller {
                 self.reset_opacity(true);
                 self.reset_opacity(false);
             }
-            "incognito" | "quietKeyboard" | "timelinePreview" | "autoUpdate" => {
+            "incognito" | "timelinePreview" | "autoUpdate" => {
                 if let Some(enabled) = value.as_bool() {
                     let key = if kind == "incognito" {
                         self.ui.incognito = enabled;
@@ -962,12 +959,9 @@ impl Controller {
                     } else if kind == "autoUpdate" {
                         self.ui.auto_update = enabled;
                         AUTO_UPDATE
-                    } else if kind == "timelinePreview" {
+                    } else {
                         self.ui.timeline_preview = enabled;
                         TIMELINE_PREVIEW
-                    } else {
-                        self.ui.quiet_keyboard = enabled;
-                        QUIET_KEYBOARD
                     };
                     self.preferences.set(key, Some(enabled.to_string()));
                     self.schedule_settings();

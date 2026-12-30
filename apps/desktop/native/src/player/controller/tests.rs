@@ -667,7 +667,6 @@ fn private_playback_keeps_explicit_app_and_plugin_preferences() -> Result<()> {
     assert!(controller.plugin_preference("one@other").is_none());
     assert!(controller.plugin_preference("two@digest").is_none());
     controller.action("incognito", json!(true))?;
-    controller.action("quietKeyboard", json!(true))?;
     assert!(controller.ui.timeline_preview);
     controller.action("timelinePreview", json!(false))?;
     controller.action("timelinePreviewSize", json!("large"))?;
@@ -681,7 +680,7 @@ fn private_playback_keeps_explicit_app_and_plugin_preferences() -> Result<()> {
         controller.plugin_preference("one@digest").as_deref(),
         Some("chosen")
     );
-    assert!(controller.ui.incognito && controller.ui.quiet_keyboard);
+    assert!(controller.ui.incognito);
     assert!(!controller.ui.timeline_preview);
     assert_eq!(controller.ui.timeline_preview_size.id(), "large");
     assert_eq!(controller.subtitle_style.line_spacing, -3.4);

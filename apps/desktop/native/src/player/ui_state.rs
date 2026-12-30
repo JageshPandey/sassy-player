@@ -75,7 +75,6 @@ pub(crate) struct UiState {
     pub(super) accents: Arc<[String]>,
     pub(super) language: String,
     pub(super) incognito: bool,
-    pub(super) quiet_keyboard: bool,
     pub(super) auto_update: bool,
     /// This is the first start after an update.
     pub(super) updated: bool,

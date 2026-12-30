@@ -33,6 +33,8 @@ const SINGLE_CLICK_WAIT: Duration = Duration::from_millis(300);
 const VOLUME_STEP: f64 = 0.05;
 const SPEED_STEP: f64 = 0.1;
 const WHEEL_ZOOM: f64 = 0.125;
+/// How long the pointer cannot wake the hidden controls after a command.
+const HUSH: Duration = Duration::from_millis(700);
 
 #[cfg(windows)]
 pub(super) fn track_leave_after_click(window: &Window) {
@@ -234,8 +236,8 @@ impl PlayerView {
         match action {
             MouseAction::PlayPause if self.ui.loaded => self.toggle_playback(cx),
             MouseAction::Fullscreen => self.toggle_fullscreen(window, cx),
-            MouseAction::Rewind if self.ui.loaded => self.skip(-5., true, cx),
-            MouseAction::Advance if self.ui.loaded => self.skip(5., true, cx),
+            MouseAction::Rewind if self.ui.loaded => self.skip(-5., cx),
+            MouseAction::Advance if self.ui.loaded => self.skip(5., cx),
             // The menu does not fit the small window.
             MouseAction::Menu if self.floating.is_none() => self.send(
                 "context",
@@ -326,7 +328,7 @@ impl PlayerView {
             ScrollDelta::Pixels(pixels) => f32::from(pixels.y),
         };
         if vertical != 0. {
-            self.activity(cx);
+            self.stay_hidden();
             let direction = f64::from(vertical.signum());
             if event.modifiers.control || event.modifiers.platform {
                 self.zoom_picture(WHEEL_ZOOM * direction, Some(event.position), window, cx);
@@ -334,23 +336,30 @@ impl PlayerView {
                 return;
             }
             match self.ui.mouse.get(Gesture::Wheel) {
-                MouseAction::Volume => self.change_volume(VOLUME_STEP * direction, true, cx),
-                MouseAction::Seek if self.ui.loaded => self.skip(direction * 5., true, cx),
+                MouseAction::Volume => self.change_volume(VOLUME_STEP * direction, cx),
+                MouseAction::Seek if self.ui.loaded => self.skip(direction * 5., cx),
                 _ => return,
             }
             cx.stop_propagation();
         }
     }
 
+    /// A command from the keyboard or the wheel shows its own small sign and
+    /// nothing else. The hand often nudges the mouse while it does so, and going
+    /// fullscreen moves the window under a pointer that rests.
+    pub(super) fn stay_hidden(&mut self) {
+        self.hushed = (!self.chrome_visible).then(Instant::now);
+    }
+
+    pub(super) fn is_hushed(&self) -> bool {
+        self.hushed.is_some_and(|at| at.elapsed() < HUSH)
+    }
+
     /// A click never leaves the keyboard on a button of the player, or Space
-    /// would press it again instead of starting the video.
-    pub(super) fn return_focus(
-        &mut self,
-        _: &gpui::MouseUpEvent,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) {
-        if on_button(window) {
+    /// would press it again instead of starting the video. It also comes back
+    /// when a click finds it nowhere.
+    pub(super) fn return_focus(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if on_button(window) || !self.focus.contains_focused(window, cx) {
             self.focus.focus(window, cx);
         }
     }
@@ -517,7 +526,7 @@ impl PlayerView {
             } else if !self.close_track_plugin(cx) && window.is_fullscreen() {
                 self.toggle_fullscreen(window, cx);
             }
-            self.activity(cx);
+            self.stay_hidden();
             cx.notify();
             return;
         }
@@ -570,14 +579,7 @@ impl PlayerView {
         if event.is_held && !repeating {
             return;
         }
-        let quiet = self.ui.quiet_keyboard
-            && matches!(
-                action.as_str(),
-                "volumeDown" | "volumeUp" | "seekBackward" | "seekForward"
-            );
-        if !quiet {
-            self.activity(cx);
-        }
+        self.stay_hidden();
         if matches!(action.as_str(), "openMedia" | "togglePlaylist") {
             self.leave_picture_in_picture(cx);
         }
@@ -587,15 +589,15 @@ impl PlayerView {
             "restart" => self.playback(PlaybackCommand::Restart, cx),
             "stopPlayback" if self.ui.media.is_some() => self.playback(PlaybackCommand::Stop, cx),
             "togglePlaylist" => self.send("togglePlaylist", Value::Null, cx),
-            "seekBackward" => self.skip(-5., !quiet, cx),
-            "seekForward" => self.skip(5., !quiet, cx),
+            "seekBackward" => self.skip(-5., cx),
+            "seekForward" => self.skip(5., cx),
             "frameBackward" => self.playback(PlaybackCommand::FrameBackward, cx),
             "frameForward" => self.playback(PlaybackCommand::FrameForward, cx),
             "speedDown" => self.change_speed(-SPEED_STEP, cx),
             "speedUp" => self.change_speed(SPEED_STEP, cx),
             "speedReset" => self.set_speed(1., cx),
-            "volumeDown" => self.change_volume(-VOLUME_STEP, !quiet, cx),
-            "volumeUp" => self.change_volume(VOLUME_STEP, !quiet, cx),
+            "volumeDown" => self.change_volume(-VOLUME_STEP, cx),
+            "volumeUp" => self.change_volume(VOLUME_STEP, cx),
             "toggleFullscreen" => self.toggle_fullscreen(window, cx),
             #[cfg(windows)]
             "toggleFrameGeneration" | "toggleNeuralRendering" => {
@@ -628,7 +630,7 @@ impl PlayerView {
         self.drag_origin = None;
         self.live_buttons.leave();
         window.toggle_fullscreen();
-        self.activity(cx);
+        self.stay_hidden();
         cx.notify();
     }
 
@@ -688,12 +690,10 @@ impl PlayerView {
         self.show_indicator("speed", self.ui.speed_label.clone().into(), cx);
     }
 
-    fn change_volume(&mut self, delta: f64, feedback: bool, cx: &mut Context<Self>) {
+    fn change_volume(&mut self, delta: f64, cx: &mut Context<Self>) {
         let next = (self.ui.volume + delta).clamp(0., 1.);
         self.send("volume", json!(next), cx);
-        if feedback {
-            self.show_volume(cx);
-        }
+        self.show_volume(cx);
     }
 }
 

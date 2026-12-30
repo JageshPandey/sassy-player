@@ -10,7 +10,6 @@ pub(super) const LANGUAGE: &str = "languageMode";
 pub(super) const INCOGNITO: &str = "incognitoMode";
 pub(super) const MOUSE: &str = "stageMouseBindings";
 pub(super) const HIDE_DELAY: &str = "playbackControlsIdleSeconds";
-pub(super) const QUIET_KEYBOARD: &str = "quietKeyboardControls";
 pub(super) const AUTO_UPDATE: &str = "automaticUpdates";
 /// The version of the last start, to notice an update.
 pub(super) const LAST_VERSION: &str = "lastStartedVersion";
@@ -329,7 +328,6 @@ impl Preferences {
                 LAYOUT,
                 LANGUAGE,
                 INCOGNITO,
-                QUIET_KEYBOARD,
                 MOUSE,
                 HIDE_DELAY,
                 TIMELINE_PREVIEW,

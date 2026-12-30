@@ -375,9 +375,6 @@ impl PlayerView {
                     Some("volumeDown") => feed.adjust_volume(-5),
                     _ => feed.adjust_volume(5),
                 }
-                if !self.ui.quiet_keyboard {
-                    self.activity(cx);
-                }
                 cx.notify();
                 return true;
             }
@@ -406,7 +403,6 @@ impl PlayerView {
             _ => return false,
         };
         let _ = self.session_command(cmd, cx);
-        self.activity(cx);
         true
     }
     fn wall_volume(&mut self, id: u32, ev: &gpui::ScrollEvent, cx: &mut Context<Self>) {

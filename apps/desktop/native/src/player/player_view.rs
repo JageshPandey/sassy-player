@@ -187,6 +187,8 @@ pub(super) struct PlayerView {
     idle_task: Option<Task<()>>,
     /// Tab was used, so the controls show without the pointer.
     keyboard_controls: bool,
+    /// The last command that must not bring up the hidden controls.
+    hushed: Option<Instant>,
     feedback_task: Option<Task<()>>,
     indicator: feedback::Indicator,
     pub(super) seek_hovered: bool,
@@ -295,6 +297,12 @@ impl PlayerView {
         cx.observe_window_appearance(window, |v, window, cx| {
             v.controller.system_theme(window.appearance());
             v.apply(v.controller.snapshot(), cx, true);
+        })
+        .detach();
+        // The focused button can vanish with its panel or with the controls.
+        // The player then takes the keyboard, or no shortcut would work.
+        cx.on_focus_lost(window, |view, window, cx| {
+            view.focus.focus(window, cx);
         })
         .detach();
         cx.observe_window_activation(window, |view, window, cx| {
@@ -454,6 +462,7 @@ impl PlayerView {
             transport_tick: None,
             idle_task: None,
             keyboard_controls: false,
+            hushed: None,
             feedback_task: None,
             indicator: Default::default(),
             seek_hovered: false,
@@ -1378,11 +1387,11 @@ impl PlayerView {
                 return;
             }
             "seekBack" => {
-                self.skip(-10., true, cx);
+                self.skip(-10., cx);
                 return;
             }
             "seekAhead" => {
-                self.skip(10., true, cx);
+                self.skip(10., cx);
                 return;
             }
             "chooseScreenshotFolder" => {
@@ -1827,13 +1836,11 @@ impl Render for PlayerView {
         let pinned = modal
             || self.has_playback_control_popup()
             || self.seek_preview.is_some()
-            || self.slider_drag.is_some()
-            // A new section is easier to understand on the timeline.
-            || self.indicator.shows("repeat");
+            || self.slider_drag.is_some();
         // Some backends deliver the first move before the native hover change.
         let hovered =
             !self.pointer_exited && (window.is_window_hovered() || self.last_pointer.is_some());
-        if hovered && !self.was_hovered {
+        if hovered && !self.was_hovered && !self.is_hushed() {
             self.last_activity = Instant::now();
         }
         if !hovered {
@@ -2005,7 +2012,9 @@ impl Render for PlayerView {
                                 }
                                 if view.last_pointer != Some(event.position) {
                                     view.last_pointer = Some(event.position);
-                                    view.activity(cx);
+                                    if view.chrome_visible || !view.is_hushed() {
+                                        view.activity(cx);
+                                    }
                                     view.track_seek_preview(event.position, cx);
                                     if event.position.y > window.viewport_size().height - px(150.) {
                                         view.warm_seek_preview(cx);
@@ -2019,6 +2028,10 @@ impl Render for PlayerView {
                     },
                 );
                 window.on_mouse_event(move |event: &MouseUpEvent, phase, _window, cx: &mut App| {
+                    // Asked of the window itself: a panel shields the player behind it.
+                    if phase == DispatchPhase::Capture {
+                        let _ = release_view.update(cx, |view, cx| view.return_focus(_window, cx));
+                    }
                     if phase == DispatchPhase::Capture && event.button == MouseButton::Left {
                         #[cfg(windows)]
                         input::track_leave_after_click(_window);
@@ -2070,7 +2083,6 @@ impl Render for PlayerView {
             .text_color(palette.text)
             .track_focus(&self.focus)
             .on_key_down(cx.listener(Self::keyboard))
-            .capture_any_mouse_up(cx.listener(Self::return_focus))
             .on_drag_move(
                 cx.listener(|v, event: &gpui::DragMoveEvent<ExternalPaths>, _, cx| {
                     if v.package_drag.is_none() {

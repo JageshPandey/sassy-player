@@ -78,14 +78,6 @@ impl Indicator {
         self.present = true;
     }
 
-    pub(super) fn shows(&self, glyph: &str) -> bool {
-        self.present
-            && self
-                .shown
-                .as_ref()
-                .is_some_and(|(shown, _)| *shown == glyph)
-    }
-
     /// Returns whether another frame is needed.
     pub(super) fn sample(&mut self, now: Duration, reduced: bool) -> bool {
         let Some((glyph, _)) = &self.shown else {
@@ -154,14 +146,11 @@ impl PlayerView {
     }
 
     /// Jump and show how far, adding up quick repeats like 10, 20, 30.
-    pub(in crate::player) fn skip(&mut self, seconds: f64, show: bool, cx: &mut Context<Self>) {
+    pub(in crate::player) fn skip(&mut self, seconds: f64, cx: &mut Context<Self>) {
         if !self.ui.loaded {
             return;
         }
         self.playback(PlaybackCommand::SeekBy(seconds), cx);
-        if !show {
-            return;
-        }
         let now = Instant::now();
         let total = self
             .skipped

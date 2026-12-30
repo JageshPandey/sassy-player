@@ -967,8 +967,6 @@
       "controlsIdle": "Hide playback controls after",
       "alwaysShow": "Always show",
       "seconds": "s",
-      "quietKeyboard": "Keep controls hidden when using arrow keys",
-      "quietKeyboardDescription": "Left/right seeking and up/down volume do not wake the bottom controls",
       "previewSize": "Preview size",
       "previewSizeDescription": "How large the picture above the seek bar is.",
       "previewSizes": {
