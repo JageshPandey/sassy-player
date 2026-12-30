@@ -20,7 +20,8 @@ replace it, or use the plus to add one more.
 Right click the video and choose **Loop** to repeat this video or the playlist.
 
 Open one video and the rest of its folder becomes the playlist, in the order your folder
-window shows. The window must still be open. Without one, the files go by name.
+window shows. Keep the File Explorer window open when you start the video. Without it, the
+files go by name. If your folders open in Arke, its saved order is always used.
 
 ## Loop sections of a video
 

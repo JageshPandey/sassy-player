@@ -149,15 +149,28 @@ fn sort(files: &mut [String], keys: &[Key]) -> bool {
     true
 }
 
-/// Sorts the files of the folder of `chosen` as an open Arke window shows them.
-pub(super) fn sort_as_shown(files: &mut [String], chosen: &Path) -> bool {
+fn opens_with_arke(command: &str) -> bool {
+    command.to_ascii_lowercase().contains(r"\arke.exe")
+}
+
+/// Whether folders open in Arke on this computer, or one of its windows is open.
+fn in_use() -> bool {
     let window = unsafe {
         windows::Win32::UI::WindowsAndMessaging::FindWindowW(
             windows::core::w!("ArkeWindow"),
             windows::core::PCWSTR::null(),
         )
     };
-    let (Ok(_), Some(folder), Some(data)) = (window, chosen.parent(), dirs::config_dir()) else {
+    window.is_ok()
+        || windows_registry::CURRENT_USER
+            .open(r"Software\Classes\Folder\shell\open\command")
+            .and_then(|key| key.get_string(""))
+            .is_ok_and(|command| opens_with_arke(&command))
+}
+
+/// Sorts the files of the folder of `chosen` as Arke shows them.
+pub(super) fn sort_as_shown(files: &mut [String], chosen: &Path) -> bool {
+    let (true, Some(folder), Some(data)) = (in_use(), chosen.parent(), dirs::config_dir()) else {
         return false;
     };
     let read = |name| fs::read_to_string(data.join("Arke").join(name)).unwrap_or_default();
@@ -208,6 +221,13 @@ mod tests {
         let forget = SETTINGS.replace('{', r#"{"remember_folder_views":false,"#);
         assert_eq!(choice(r"C:\Clips", &forget), ["modified+"]);
         assert!(keys(Path::new(r"C:\Clips"), "", VIEWS, None).is_none());
+    }
+
+    #[test]
+    fn the_folder_app_is_recognized() {
+        assert!(opens_with_arke(r#""C:\Programs\Arke\Arke.exe" "%1""#));
+        assert!(!opens_with_arke(r"C:\Windows\Explorer.exe"));
+        assert!(!opens_with_arke(r"C:\Tools\notarke.exe"));
     }
 
     #[test]
