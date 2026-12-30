@@ -59,6 +59,8 @@ what is new, and installs them when you close it. Every update is signed, and th
 | **Seek preview.** Point at the bar and see the moment before you jump. | **Floating window.** Keep watching while you work. |
 | ![Subtitle menu](docs/images/subtitles.jpg) | ![Settings window](docs/images/settings.jpg) |
 | **Subtitles.** Change size, position and timing while you watch. | **Settings.** Clear groups, a search box and themes. |
+| ![Equalizer with ten points over a video](docs/images/equalizer.jpg) | ![List of shortcuts in the settings](docs/images/shortcuts.jpg) |
+| **Equalizer.** Shape the sound, or pick a ready-made style. | **Shortcuts.** Every key on one page, and you can change them all. |
 | ![Playlist next to a video](docs/images/playlist.jpg) | ![Setup window](docs/images/setup.jpg) |
 | **Playlist.** Drop many videos and move through them. | **Setup.** One click, and it is showtime. |
 

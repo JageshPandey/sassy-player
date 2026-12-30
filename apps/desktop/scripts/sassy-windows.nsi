@@ -135,6 +135,48 @@ update_target_found:
     Abort
   ${EndIf}
 !endif
+  ${If} $IsUpdate == 1
+    Call AskForProtectedFolder
+  ${EndIf}
+FunctionEnd
+
+# Version 3.10.2 starts an update without administrator rights, also in Program
+# Files. Ask Windows here, before the running player is asked to close.
+Function AskForProtectedFolder
+  ${GetParameters} $0
+  ClearErrors
+  ${GetOptions} $0 "/ELEVATED" $1
+  ${IfNot} ${Errors}
+    Return
+  ${EndIf}
+  ClearErrors
+  GetTempFileName $1 "$INSTDIR"
+  ${IfNot} ${Errors}
+    Delete "$1"
+    Return
+  ${EndIf}
+  # Nobody is there to answer after the player closed.
+  ${If} $OnClose == 1
+    SetErrorLevel 2
+    Abort
+  ${EndIf}
+  # The setup with more rights needs the lock.
+  System::Call 'kernel32::CloseHandle(p $SetupMutex)'
+  StrCpy $4 2
+  # SHELLEXECUTEINFOW with SEE_MASK_NOCLOSEPROCESS.
+  System::Call '*(&l4, i 0x40, p 0, w "runas", w "$EXEPATH", w "$0 /ELEVATED", w "$EXEDIR", i 1, p 0, p 0, p 0, p 0, i 0, p 0, p 0)p.r1'
+  System::Call 'shell32::ShellExecuteExW(p r1)i.r2'
+  ${If} $2 != 0
+    System::Call '*$1(i, i, p, p, p, p, p, i, p, p, p, p, i, p, p.r3)'
+    ${If} $3 != 0
+      System::Call 'kernel32::WaitForSingleObject(p r3, i -1)'
+      System::Call 'kernel32::GetExitCodeProcess(p r3, *i .r4)'
+      System::Call 'kernel32::CloseHandle(p r3)'
+    ${EndIf}
+  ${EndIf}
+  System::Free $1
+  SetErrorLevel $4
+  Quit
 FunctionEnd
 
 # Relaunch only after a successful, explicitly requested in-app update.

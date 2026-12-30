@@ -51,7 +51,8 @@ If the app is in Program Files, Windows asks for permission first. Such a copy n
 updates while it closes. It waits for a click on **Restart now**.
 
 Version 3.10.2 and older do not have this yet. They show the old card once more, with
-**Update and restart**.
+**Update and restart**. In Program Files, the new setup asks Windows for permission itself,
+before it closes the player.
 
 Most updates are a small download, because the video engine is only sent when it
 changed.

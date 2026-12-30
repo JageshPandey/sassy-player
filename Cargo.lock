@@ -4931,7 +4931,7 @@ dependencies = [
 
 [[package]]
 name = "sassy-automation"
-version = "3.10.2"
+version = "3.11.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -4941,7 +4941,7 @@ dependencies = [
 
 [[package]]
 name = "sassy-backend-mpv"
-version = "3.10.2"
+version = "3.11.0"
 dependencies = [
  "cc",
  "libmpv2",
@@ -4951,7 +4951,7 @@ dependencies = [
 
 [[package]]
 name = "sassy-catalog"
-version = "3.10.2"
+version = "3.11.0"
 
 [[package]]
 name = "sassy-control"
@@ -4969,14 +4969,14 @@ dependencies = [
 
 [[package]]
 name = "sassy-core"
-version = "3.10.2"
+version = "3.11.0"
 dependencies = [
  "sassy-media",
 ]
 
 [[package]]
 name = "sassy-integration"
-version = "3.10.2"
+version = "3.11.0"
 dependencies = [
  "jsonc-parser",
  "serde",
@@ -4988,11 +4988,11 @@ dependencies = [
 
 [[package]]
 name = "sassy-media"
-version = "3.10.2"
+version = "3.11.0"
 
 [[package]]
 name = "sassy-media-tools"
-version = "3.10.2"
+version = "3.11.0"
 dependencies = [
  "libc",
  "serde",
@@ -5001,7 +5001,7 @@ dependencies = [
 
 [[package]]
 name = "sassy-metadata"
-version = "3.10.2"
+version = "3.11.0"
 dependencies = [
  "anyhow",
  "hex",
@@ -5018,7 +5018,7 @@ dependencies = [
 
 [[package]]
 name = "sassy-player"
-version = "3.10.2"
+version = "3.11.0"
 dependencies = [
  "anyhow",
  "ashpd",
@@ -5084,7 +5084,7 @@ dependencies = [
 
 [[package]]
 name = "sassy-plugin"
-version = "3.10.2"
+version = "3.11.0"
 dependencies = [
  "anyhow",
  "hex",
@@ -5097,7 +5097,7 @@ dependencies = [
 
 [[package]]
 name = "sassy-plugin-runtime"
-version = "3.10.2"
+version = "3.11.0"
 dependencies = [
  "anyhow",
  "flate2",
@@ -5131,7 +5131,7 @@ dependencies = [
 
 [[package]]
 name = "sassy-renderer"
-version = "3.10.2"
+version = "3.11.0"
 dependencies = [
  "anyhow",
  "cc",
@@ -5143,7 +5143,7 @@ dependencies = [
 
 [[package]]
 name = "sassy-setup"
-version = "3.10.2"
+version = "3.11.0"
 dependencies = [
  "anyhow",
  "embed-resource",
@@ -5158,7 +5158,7 @@ dependencies = [
 
 [[package]]
 name = "sassy-sources"
-version = "3.10.2"
+version = "3.11.0"
 dependencies = [
  "base64",
  "flate2",
@@ -5173,7 +5173,7 @@ dependencies = [
 
 [[package]]
 name = "sassy-storage"
-version = "3.10.2"
+version = "3.11.0"
 dependencies = [
  "anyhow",
  "redb",
@@ -5183,11 +5183,11 @@ dependencies = [
 
 [[package]]
 name = "sassy-tasks"
-version = "3.10.2"
+version = "3.11.0"
 
 [[package]]
 name = "sassy-updater"
-version = "3.10.2"
+version = "3.11.0"
 dependencies = [
  "anyhow",
  "hex",
@@ -5201,7 +5201,7 @@ dependencies = [
 
 [[package]]
 name = "sassy-video-effects"
-version = "3.10.2"
+version = "3.11.0"
 dependencies = [
  "anyhow",
  "hex",

@@ -5,7 +5,7 @@ body:
     id: environment
     attributes:
       label: Sassy Player version and Windows version
-      placeholder: "Sassy Player 3.10.2, Windows 11"
+      placeholder: "Sassy Player 3.11.0, Windows 11"
     validations:
       required: true
   - type: textarea

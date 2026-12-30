@@ -469,6 +469,6 @@ fn the_news_are_short_plain_lines() {
     assert!(highlights("No list here.").is_empty());
     let long = highlights(&format!("- {}", "word ".repeat(80)));
     assert!(long[0].chars().count() <= 110 && long[0].ends_with("word…"));
-    let own = include_str!("../../../docs/releases/v3.10.2.md");
+    let own = include_str!("../../../docs/releases/v3.11.0.md");
     assert_eq!(highlights(own).len(), 4);
 }
