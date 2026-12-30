@@ -138,6 +138,9 @@ impl PlayerView {
             add(section, &key, self.ui.label(&key).to_string(), extra);
         }
         for key in ["center.installed", "center.discover", "center.updates"] {
+            if key == "center.discover" && !self.has_plugin_store() {
+                continue;
+            }
             add(
                 "plugins",
                 key,

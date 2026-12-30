@@ -453,51 +453,36 @@ impl PlayerView {
             .w(px(nav_width))
             .gap_1()
             .pr_2()
-            .children(
-                [
-                    "discover",
-                    "plugin",
-                    "themes",
-                    "icons",
-                    "favorites",
-                    "installed",
-                    "updates",
-                    "sources",
-                ]
-                .into_iter()
-                .map(|key| {
-                    let text = if key == "themes" {
-                        self.ui.label("search.themes").to_string()
-                    } else {
-                        self.market_label(key)
-                    };
-                    let glyph = match key {
-                        "discover" => "search",
-                        "plugin" => "plugin",
-                        "themes" => "settings",
-                        "icons" => "category",
-                        "favorites" => "bookmark",
-                        "installed" => "check",
-                        "updates" => "restart",
-                        _ => "folder",
-                    };
-                    let active = key == store.section;
-                    row()
-                        .id(item_id("market-nav", key))
-                        .px_3()
-                        .h(px(36.))
-                        .rounded(px(9.))
-                        .overflow_hidden()
-                        .cursor_pointer()
-                        .when(active, |el| el.bg(p.accent_soft).text_color(p.accent))
-                        .hover(move |s| s.bg(p.hover))
-                        .child(icon(glyph, if active { p.accent } else { p.muted }, 16.))
-                        .child(div().truncate().child(text))
-                        .on_click(
-                            cx.listener(move |v, _, _, cx| v.market_action("section", key, cx)),
-                        )
-                }),
-            )
+            .children(state.store_sections().iter().map(|&key| {
+                let text = if key == "themes" {
+                    self.ui.label("search.themes").to_string()
+                } else {
+                    self.market_label(key)
+                };
+                let glyph = match key {
+                    "discover" => "search",
+                    "plugin" => "plugin",
+                    "themes" => "settings",
+                    "icons" => "category",
+                    "favorites" => "bookmark",
+                    "installed" => "check",
+                    "updates" => "restart",
+                    _ => "folder",
+                };
+                let active = key == store.section;
+                row()
+                    .id(item_id("market-nav", key))
+                    .px_3()
+                    .h(px(36.))
+                    .rounded(px(9.))
+                    .overflow_hidden()
+                    .cursor_pointer()
+                    .when(active, |el| el.bg(p.accent_soft).text_color(p.accent))
+                    .hover(move |s| s.bg(p.hover))
+                    .child(icon(glyph, if active { p.accent } else { p.muted }, 16.))
+                    .child(div().truncate().child(text))
+                    .on_click(cx.listener(move |v, _, _, cx| v.market_action("section", key, cx)))
+            }))
             .child(div().flex_1());
         let mut content = column().min_h_0().flex_1().gap_3();
         if let Some(id) = detail {
@@ -570,13 +555,13 @@ impl PlayerView {
                 column()
                     .id("market-sources")
                     .overflow_y_scroll()
-                    .child(
-                        row()
-                            .child(b("channel", "stable", "stable", !store.testing))
-                            .when(market::configured(true), |d| {
-                                d.child(b("channel", "testing", "testing", store.testing))
-                            }),
-                    )
+                    .when(market::configured(true), |d| {
+                        d.child(
+                            row()
+                                .child(b("channel", "stable", "stable", !store.testing))
+                                .child(b("channel", "testing", "testing", store.testing)),
+                        )
+                    })
                     .child(self.market_label("hint"))
                     .child(row().child(b("add", "", "subscribe", false)))
                     .children(state.sources.iter().map(|s| {
@@ -698,7 +683,11 @@ impl PlayerView {
                 !cfg!(windows) && !w.is_maximized() && !w.is_fullscreen(),
                 |d| d.rounded(px(13.)).border_1().border_color(p.line),
             )
-            .child(header(w, p, self.market_label("market")))
+            .child(header(
+                w,
+                p,
+                self.ui.label(self.plugins.center.window_name()).to_string(),
+            ))
             .child(
                 if store.enlarged
                     && let Some(card) = &card

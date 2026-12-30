@@ -212,6 +212,10 @@ impl PlayerView {
                 market::configured(true) && option_env!("SASSY_PLAYER_TESTING_DIRECTORY").is_some();
             self.plugins.center.store.section = "discover".into()
         }
+        let shown = self.plugins.center.store_sections();
+        if !shown.contains(&self.plugins.center.store.section.as_str()) {
+            self.plugins.center.store.section = "sources".into();
+        }
         if !self.plugins.center.fetching {
             self.refresh_catalog(cx)
         }
@@ -231,7 +235,7 @@ impl PlayerView {
             window_background: gpui::WindowBackgroundAppearance::Transparent,
             titlebar: Some(TitlebarOptions {
                 appears_transparent: true,
-                title: Some(self.ui.label("center.market")),
+                title: Some(self.ui.label(self.plugins.center.window_name())),
                 ..Default::default()
             }),
             ..Default::default()

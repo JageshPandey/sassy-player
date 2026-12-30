@@ -271,6 +271,27 @@ impl Center {
     pub(super) fn has_store(&self) -> bool {
         catalog::market::configured(self.testing()) || !self.sources.is_empty()
     }
+    /// The pages of the plugin window. Without a store there is nothing to browse.
+    fn store_sections(&self) -> &'static [&'static str] {
+        const ALL: &[&str] = &[
+            "discover",
+            "plugin",
+            "themes",
+            "icons",
+            "favorites",
+            "installed",
+            "updates",
+            "sources",
+        ];
+        if self.has_store() { ALL } else { &ALL[5..] }
+    }
+    fn window_name(&self) -> &'static str {
+        if self.has_store() {
+            "center.market"
+        } else {
+            "center.title"
+        }
+    }
     pub(super) fn testing(&self) -> bool {
         self.store.testing
     }

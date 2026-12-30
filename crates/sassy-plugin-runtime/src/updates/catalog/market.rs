@@ -89,8 +89,13 @@ fn key(testing: bool) -> Option<&'static str> {
     }
     .filter(|s| !s.is_empty())
 }
+/// The address of the store. This build has none unless one was given to it.
+const ADDRESS: Option<&str> = option_env!("SASSY_PLAYER_MARKET_URL");
+
+/// Whether there is a store to open. A key alone is not one.
 pub fn configured(testing: bool) -> bool {
-    key(testing).is_some()
+    let place = ADDRESS.is_some() || (testing && fixture_directory().is_some());
+    place && key(testing).is_some()
 }
 fn verify(bytes: &[u8], keys: &str, channel: &str, now: u64) -> Result<Root> {
     ensure!(bytes.len() <= MIB, "Market root too large");
@@ -158,7 +163,7 @@ impl Transport {
         }
         let url = format!(
             "{}/{name}",
-            option_env!("SASSY_PLAYER_MARKET_URL").context("Market address not configured")?
+            ADDRESS.context("Market address not configured")?
         );
         let response = self
             .client
@@ -346,6 +351,10 @@ impl Listing {
             .map(|a| a.file.size)
             .sum()
     }
+}
+#[test]
+fn a_build_without_an_address_has_no_store() {
+    assert_eq!(configured(false), ADDRESS.is_some());
 }
 #[test]
 fn signatures_expiration_and_rollback() -> Result<()> {
